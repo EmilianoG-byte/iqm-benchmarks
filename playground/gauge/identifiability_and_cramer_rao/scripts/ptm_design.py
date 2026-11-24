@@ -786,7 +786,7 @@ def plot_decision(rows, meta, delta=1e-2, z=1.96, tau_index=0, rate_threshold=0.
     m_grid = np.asarray(meta["m_grid"], dtype=float)
     L_list, N_list = sorted({r["L"] for r in rows}), sorted({r["N"] for r in rows})
     best = cheapest.loc[cheapest["N m design (1e6)"].idxmin()]
-    fig, axes = plt.subplots(1, len(L_list), figsize=(3.2 * len(L_list), 3.4), dpi=150, sharey=True, constrained_layout=True)
+    fig, axes = plt.subplots(1, len(L_list), figsize=(3.2 * len(L_list), 3.4), dpi=250, sharey=True, constrained_layout=True)
     x = np.log10(N_list)
     for ax, L in zip(np.atleast_1d(axes), L_list):
         d = per_design[per_design["L_max"] == L]
