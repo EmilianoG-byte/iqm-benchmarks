@@ -14,7 +14,8 @@ absolute tolerance 1, 20 outer iterations, relative precision 1e-3).
 Initial point (--init, OPTIMIZATION.md):
 - "target" (default): the perturbed target of script 07, the cold start a real experiment would use;
 - "truth" or "file": a warm start near where the estimate is expected, `ptm_design.perturbed_initial_gate_set` around
-  the truth (only if it is inside the model) or around the gate set in --init-file (e.g. a pseudo-truth of script 28),
+  the truth (only if it is inside the model, Kraus rank <= 4; padded with zero operators) or around the gate set in
+  --init-file (e.g. a pseudo-truth of script 28),
   displaced by --init-scale statistical widths (0: start exactly there), with seed --init-seed-offset + r. The cap of
   the displacement along unresolved directions is calibrated so that the starts stay in the quadratic region of the
   likelihood (`ptm_design.calibrate_warm_start_cap`).
@@ -94,14 +95,17 @@ target_superops = {"kraus": kraus_tensor_to_mgst(target_operators["kraus"]), "po
 cold_start = get_initial_gate_set_for_optimization(target_superops=target_superops, kraus_rank=kraus_rank, state_rank=dim, povm_rank=dim,
                                                    spam_depolarization=1e-2, project_kraus_to_isometry=True)
 
-if args.init == "truth" and args.truth_rank not in (None, kraus_rank):
-    raise SystemExit(f"--init truth needs a truth inside the model (Kraus rank {kraus_rank}); use --init file with its pseudo-truth")
+if args.init == "truth" and args.truth_rank is not None and args.truth_rank > kraus_rank:
+    raise SystemExit(f"--init truth needs a truth inside the model (Kraus rank <= {kraus_rank}); use --init file with its pseudo-truth")
 if args.init == "file" and args.init_file is None:
     raise SystemExit("--init file needs --init-file")
 if args.init == "target":
     warm_start_center = None
 else:
-    center_data = (K, A, B) if args.init == "truth" else tuple(np.load(args.init_file)[key] for key in ("kraus", "povm", "state"))
+    if args.init == "truth":
+        center_data = (pdz.truncate_kraus_rank(K, kraus_rank), A, B)     # pads a truth of smaller Kraus rank with zero operators
+    else:
+        center_data = tuple(np.load(args.init_file)[key] for key in ("kraus", "povm", "state"))
     warm_start_center = tuple(jax.numpy.asarray(x) for x in center_data)
     center_tangent_basis = np.asarray(ga.tangent_space_basis(*warm_start_center))
     center_fisher = pdz.fisher_decomposition(*warm_start_center, indices_dict["gate_indices"], num_shots=1, basis=center_tangent_basis)

@@ -1,0 +1,53 @@
+design: 600 circuits, seq_len_list [1, 15, 28], mean length 15.2, length histogram {0: 1, 1: 6, 2: 20, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 21, 10: 21, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 23, 17: 23, 18: 23, 19: 23, 20: 23, 21: 23, 22: 23, 23: 23, 24: 23, 25: 23, 26: 23, 27: 23, 28: 24}
+output: /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/ptm_refits/default_s0.3_k4_N600_m2200_L28_d12345_r<r>.npz; 10 of 10 realizations to run
+rough time: 61 s per realization (22 s at N = 400, L_max = 14, scaled by the total number of gates), 10 min in total
+realization 0: 191s, final cost 1.598160e+06, No convergence criteria met yet ⏳.
+realization 1: 134s, final cost 1.598464e+06, No convergence criteria met yet ⏳.
+realization 2: 94s, final cost 1.597869e+06, No convergence criteria met yet ⏳.
+realization 3: 95s, final cost 1.598358e+06, No convergence criteria met yet ⏳.
+realization 4: 95s, final cost 1.599162e+06, No convergence criteria met yet ⏳.
+realization 5: 95s, final cost 1.598965e+06, No convergence criteria met yet ⏳.
+realization 6: 96s, final cost 1.598199e+06, No convergence criteria met yet ⏳.
+realization 7: 96s, final cost 1.599157e+06, No convergence criteria met yet ⏳.
+realization 8: 96s, final cost 1.599192e+06, No convergence criteria met yet ⏳.
+realization 9: 94s, final cost 1.597469e+06, No convergence criteria met yet ⏳.
+design: 600 circuits, seq_len_list [1, 15, 28], mean length 15.2, length histogram {0: 1, 1: 6, 2: 20, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 21, 10: 21, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 23, 17: 23, 18: 23, 19: 23, 20: 23, 21: 23, 22: 23, 23: 23, 24: 23, 25: 23, 26: 23, 27: 23, 28: 24}
+output: /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/ptm_refits/default_s0.3_k16_N600_m2200_L28_d12345_r<r>.npz; 10 of 10 realizations to run
+rough time: 61 s per realization (22 s at N = 400, L_max = 14, scaled by the total number of gates), 10 min in total
+realization 0: 102s, final cost 1.596357e+06, No convergence criteria met yet ⏳.
+realization 1: 165s, final cost 1.597383e+06, No convergence criteria met yet ⏳.
+realization 2: 157s, final cost 1.597295e+06, No convergence criteria met yet ⏳.
+realization 3: 167s, final cost 1.597097e+06, No convergence criteria met yet ⏳.
+realization 4: 197s, final cost 1.597519e+06, No convergence criteria met yet ⏳.
+realization 5: 194s, final cost 1.597516e+06, No convergence criteria met yet ⏳.
+realization 6: 177s, final cost 1.596042e+06, No convergence criteria met yet ⏳.
+realization 7: 110s, final cost 1.596625e+06, No convergence criteria met yet ⏳.
+realization 8: 95s, final cost 1.597868e+06, No convergence criteria met yet ⏳.
+realization 9: 94s, final cost 1.597041e+06, No convergence criteria met yet ⏳.
+design: 600 circuits, seq_len_list [1, 15, 28], mean length 15.2, length histogram {0: 1, 1: 6, 2: 20, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 21, 10: 21, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 23, 17: 23, 18: 23, 19: 23, 20: 23, 21: 23, 22: 23, 23: 23, 24: 23, 25: 23, 26: 23, 27: 23, 28: 24}
+output: /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/ptm_refits/default_s0.3_k8_N600_m2200_L28_d12345_r<r>.npz; 10 of 10 realizations to run
+rough time: 61 s per realization (22 s at N = 400, L_max = 14, scaled by the total number of gates), 10 min in total
+realization 0: 108s, final cost 1.598882e+06, No convergence criteria met yet ⏳.
+realization 1: 96s, final cost 1.598455e+06, No convergence criteria met yet ⏳.
+realization 2: 100s, final cost 1.598755e+06, No convergence criteria met yet ⏳.
+realization 3: 99s, final cost 1.598576e+06, No convergence criteria met yet ⏳.
+realization 4: 98s, final cost 1.599139e+06, No convergence criteria met yet ⏳.
+realization 5: 98s, final cost 1.599488e+06, No convergence criteria met yet ⏳.
+realization 6: 98s, final cost 1.599194e+06, No convergence criteria met yet ⏳.
+realization 7: 98s, final cost 1.598552e+06, No convergence criteria met yet ⏳.
+realization 8: 91s, final cost 1.599743e+06, No convergence criteria met yet ⏳.
+realization 9: 91s, final cost 1.597616e+06, No convergence criteria met yet ⏳.
+design: 600 circuits, seq_len_list [1, 15, 28], mean length 15.2, length histogram {0: 1, 1: 6, 2: 20, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 21, 10: 21, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 23, 17: 23, 18: 23, 19: 23, 20: 23, 21: 23, 22: 23, 23: 23, 24: 23, 25: 23, 26: 23, 27: 23, 28: 24}
+output: /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/ptm_refits/default_s0.3_k2_N600_m2200_L28_d12345_r<r>.npz; 10 of 10 realizations to run
+rough time: 61 s per realization (22 s at N = 400, L_max = 14, scaled by the total number of gates), 10 min in total
+realization 0: 94s, final cost 1.598260e+06, Relative change in reducible cost 9.50e-04 below target relative precision 1.00e-03 🎯.
+realization 1: 84s, final cost 1.596570e+06, Relative change in reducible cost 9.51e-04 below target relative precision 1.00e-03 🎯.
+realization 2: 88s, final cost 1.597618e+06, Relative change in reducible cost 8.95e-04 below target relative precision 1.00e-03 🎯.
+realization 3: 88s, final cost 1.598091e+06, Relative change in reducible cost 7.82e-04 below target relative precision 1.00e-03 🎯.
+realization 4: 83s, final cost 1.597908e+06, Relative change in reducible cost 8.25e-04 below target relative precision 1.00e-03 🎯.
+realization 5: 86s, final cost 1.598358e+06, Relative change in reducible cost 8.30e-04 below target relative precision 1.00e-03 🎯.
+realization 6: 86s, final cost 1.597248e+06, Relative change in reducible cost 8.99e-04 below target relative precision 1.00e-03 🎯.
+realization 7: 86s, final cost 1.597709e+06, No convergence criteria met yet ⏳.
+realization 8: 85s, final cost 1.597890e+06, Relative change in reducible cost 7.94e-04 below target relative precision 1.00e-03 🎯.
+realization 9: 86s, final cost 1.597816e+06, No convergence criteria met yet ⏳.
+30 target DONE

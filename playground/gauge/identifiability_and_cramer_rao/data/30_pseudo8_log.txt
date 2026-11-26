@@ -1,0 +1,3 @@
+pseudo_truth_s0.3_k8_N600_L28_d12345_truncated.npz: KL 1.2438e+00 (init) -> 1.3482e-02 (fit), 300 outer iterations, 1640s, No convergence criteria met yet ⏳.
+pseudo_truth_s0.3_k16_N600_L28_d12345_target.npz: KL 6.6421e+01 (init) -> 1.8005e-02 (fit), 300 outer iterations, 1576s, No convergence criteria met yet ⏳.
+30 pseudo8 DONE
