@@ -1,0 +1,21 @@
+design: 600 circuits, seq_len_list [1, 15, 28], mean length 15.2, length histogram {0: 1, 1: 6, 2: 20, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 21, 10: 21, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 23, 17: 23, 18: 23, 19: 23, 20: 23, 21: 23, 22: 23, 23: 23, 24: 23, 25: 23, 26: 23, 27: 23, 28: 24}
+output: /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/ptm_refits/warm_s0.3_N600_m2200_L28_d12345_r<r>.npz; 10 of 10 realizations to run
+rough time: 61 s per realization (22 s at N = 400, L_max = 14, scaled by the total number of gates), 10 min in total
+warm start around the truth: scale 1.0; cap tau calibrated to 4.081e-03, from
+  cap  directions 0-103  directions 104-207  directions 208-311  directions 312-415  directions 416-519  directions 520-623
+0.065             8.473               2.390               1.457               1.186               1.072               1.210
+0.033             5.499               1.710               1.186               1.070               1.012               1.171
+0.016             2.821               1.211               1.056               1.007               0.987               1.131
+0.008             1.383               1.036               1.025               0.987               0.978               1.073
+0.004             1.007               1.006               1.019               0.981               0.973               1.025
+realization 0: 317s, final cost 1.599581e+06, No convergence criteria met yet ⏳.
+realization 1: 332s, final cost 1.598156e+06, Estimated remaining decrease of the cost function 1.67e-02 below absolute tolerance 2.00e-02 📉.
+realization 2: 517s, final cost 1.599562e+06, Estimated remaining decrease of the cost function 1.97e-02 below absolute tolerance 2.00e-02 📉.
+realization 3: 387s, final cost 1.598403e+06, Estimated remaining decrease of the cost function 1.78e-02 below absolute tolerance 2.00e-02 📉.
+realization 4: 492s, final cost 1.599544e+06, Estimated remaining decrease of the cost function 1.51e-02 below absolute tolerance 2.00e-02 📉.
+realization 5: 255s, final cost 1.598186e+06, Estimated remaining decrease of the cost function 1.98e-02 below absolute tolerance 2.00e-02 📉.
+realization 6: 177s, final cost 1.600026e+06, Estimated remaining decrease of the cost function 1.90e-02 below absolute tolerance 2.00e-02 📉.
+realization 7: 209s, final cost 1.598941e+06, Estimated remaining decrease of the cost function 1.29e-02 below absolute tolerance 2.00e-02 📉.
+realization 8: 298s, final cost 1.599916e+06, No convergence criteria met yet ⏳.
+realization 9: 299s, final cost 1.599003e+06, No convergence criteria met yet ⏳.
+29 warm DONE

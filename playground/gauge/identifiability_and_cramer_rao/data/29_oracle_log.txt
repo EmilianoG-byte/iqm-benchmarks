@@ -1,0 +1,15 @@
+design: 600 circuits, seq_len_list [1, 15, 28], mean length 15.2, length histogram {0: 1, 1: 6, 2: 20, 3: 21, 4: 21, 5: 21, 6: 21, 7: 21, 8: 21, 9: 21, 10: 21, 11: 21, 12: 21, 13: 21, 14: 21, 15: 21, 16: 23, 17: 23, 18: 23, 19: 23, 20: 23, 21: 23, 22: 23, 23: 23, 24: 23, 25: 23, 26: 23, 27: 23, 28: 24}
+output: /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/ptm_refits/oracle_s0.3_N600_m2200_L28_d12345_r<r>.npz; 10 of 10 realizations to run
+rough time: 61 s per realization (22 s at N = 400, L_max = 14, scaled by the total number of gates), 10 min in total
+oracle start: exactly at the truth
+realization 0: 604s, final cost 1.599581e+06, No convergence criteria met yet ⏳.
+realization 1: 458s, final cost 1.598156e+06, Estimated remaining decrease of the cost function 1.43e-02 below absolute tolerance 2.00e-02 📉.
+realization 2: 273s, final cost 1.599562e+06, Estimated remaining decrease of the cost function 1.98e-02 below absolute tolerance 2.00e-02 📉.
+realization 3: 194s, final cost 1.598403e+06, Estimated remaining decrease of the cost function 1.37e-02 below absolute tolerance 2.00e-02 📉.
+realization 4: 294s, final cost 1.599544e+06, Estimated remaining decrease of the cost function 1.05e-02 below absolute tolerance 2.00e-02 📉.
+realization 5: 300s, final cost 1.598186e+06, No convergence criteria met yet ⏳.
+realization 6: 170s, final cost 1.600026e+06, Estimated remaining decrease of the cost function 1.36e-02 below absolute tolerance 2.00e-02 📉.
+realization 7: 270s, final cost 1.598941e+06, Estimated remaining decrease of the cost function 1.74e-02 below absolute tolerance 2.00e-02 📉.
+realization 8: 294s, final cost 1.599916e+06, No convergence criteria met yet ⏳.
+realization 9: 295s, final cost 1.599003e+06, No convergence criteria met yet ⏳.
+29 oracle DONE

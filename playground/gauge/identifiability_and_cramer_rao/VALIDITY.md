@@ -72,7 +72,7 @@ Results of the other three files are referred to as "README 4.5", "DERIVATIONS �
 |---|---|---|---|
 | **1. Design before the experiment** | **Yes, now, for two qubits** | A bracket per Pauli transfer matrix element, evaluated at a prior guess: the LAN width $\sigma_f$ (upper end) and the van Trees width (lower end, PTM_PRECISION 3.7), plus the three validity numbers of [Section 4.5](#45-three-numbers-that-measure-validity-without-fitting) | One refit test at a design where the validity numbers say "asymptotic regime" (scripts 17 and 18 exist and have not been run). A realistic prior guess of the device noise |
 | **2. Error bars after the fit** | **Partly** | On data that follow the model: Fisher interval as a conservative interval, parametric bootstrap for the realistic width (README 6.5). On real data: only next to a model-violation check, and the standard check is miscalibrated here ([Section 5](#5-new-numerical-evidence-goodness-of-fit-of-the-saved-estimates)) | A goodness-of-fit test calibrated by simulation. A test with a wrong model (Kraus rank too small, drift). A check at collapsed Kraus operators |
-| **Four qubits** | **Not yet** | The same formulas. Nothing in the theory depends on the number of qubits | A scalable implementation, the expected-count check with 16 outcomes, and its own refit test ([Section 8](#8-four-qubits)) |
+| **Four qubits** | **Computable; not yet run for design** | The same formulas. Nothing in the theory depends on the number of qubits. Computed by the dense Fisher route (Sections 8.2, 8.3): it reproduces the two-qubit code and agrees with the matrix-free code at four qubits; about 21 minutes per design point on a laptop | Design runs at prior guesses; whether the small eigenvalues of state and effects enter the rate requirement; the expected-count check; a four-qubit refit test ([Section 8.3](#83-implementation-and-validation-of-the-dense-route)) |
 
 ### 1.2 Main learnings
 
@@ -88,7 +88,7 @@ Results of the other three files are referred to as "README 4.5", "DERIVATIONS �
 7. **The standard goodness-of-fit test fails in the same regime.** For data simulated from the model itself, pyGSTi's model-violation measure comes out as $N_\sigma\approx+13$ ([Section 5](#5-new-numerical-evidence-goodness-of-fit-of-the-saved-estimates), new). On real data it would report a model violation that is not there. The reference distribution has to come from simulation.
 8. **29% of the outcomes of the reference design have an expected count below 5**, and 6% are never observed in a given dataset ([Section 5](#5-new-numerical-evidence-goodness-of-fit-of-the-saved-estimates), new). Gaussian approximations of the counts are poor for them. With 16 outcomes per circuit this gets worse for four qubits.
 9. **A wrong model changes what the error bar refers to more than its width.** The estimate converges to the pseudo-truth. To first order in the relative misfit the Fisher width is still right for the well-determined directions. The weakly determined directions absorb the model error whatever the number of shots ([Section 4.7](#47-wrong-model-pseudo-truth-sandwich-covariance-goodness-of-fit)).
-10. **All simulations so far used a truth with exactly the Kraus rank of the model**, so the model was correct by construction (script 07: `rank_kraus=kraus_rank`). Realistic decoherence has full Kraus rank. This case has not been tested.
+10. **All simulations so far used a truth with exactly the Kraus rank of the model**, so the model was correct by construction (script 07: `rank_kraus=kraus_rank`). Realistic decoherence has full Kraus rank. This case has not been tested. *Update 2026-11-25:* at noise strength 0.05 it has been, in [`../model_violation_rank_2q.ipynb`](../model_violation_rank_2q.ipynb). With truths of Kraus rank 2, 8 and 16 (same coherent error and incoherent weight), the rank-4 design still reached $\delta$, the van Trees width stayed calibrated, the pseudo-truth bias was below $6\times10^{-4}$, and the deviance did not detect the violation. Noise strength 0.3 is still open.
 11. **The optimizer tolerance of 1 nat allows a shift of up to $1.4\,\sigma_f$ in the worst case**; a tolerance of 0.02 nat bounds it by $0.2\,\sigma_f$ ([Section 4.6](#46-optimizer-tolerance)). The converged and default runs agree (README 5.5), so the worst case did not occur, but the guarantee needs the tighter tolerance or the certificate given there.
 
 ### 1.3 What to do, in one paragraph
@@ -546,10 +546,10 @@ These counts assume that the generic rank of $J_T$ reaches $n_{\rm id}$ for the 
 
 **Computation** (estimates from operation counts, not measured). For $r_K = r_\rho = r_E = 4$ the tangent space has dimension $D = 10\,752 + 1\,792 + 127 = 12\,671$.
 
-- $W$ has $16N$ rows and $D$ columns: 3.2 GB in double precision at $N = 2000$. Building it takes $D$ forward-mode derivatives of a simulation of $N$ circuits with $16\times16$ matrices. Its singular value decomposition costs of order $16N\cdot D^2\approx5\times10^{12}$ operations times a small constant: minutes to tens of minutes on a workstation.
+- $W$ has $16N$ rows and $D$ columns: 3.2 GB in double precision at $N = 2000$. Building it takes $D$ forward-mode derivatives of a simulation of $N$ circuits with $16\times16$ matrices. Its singular value decomposition costs of order $16N\cdot D^2\approx5\times10^{12}$ operations times a small constant: minutes to tens of minutes on a workstation. (Superseded by Section 8.2: $W$ need not be stored, and reverse mode is about 1100 times cheaper than forward mode here.)
 - For a handful of quantities no decomposition is needed. Solve $(F + \tau^{-2}I)\,x = \mathbf d_f$ by conjugate gradients, using only products of $J_T$ and $J_T^\top$ with vectors (`jax.jvp`, `jax.vjp`). The condition number is at most $1 + \lambda_1\tau^2$. Then $(\sigma_f^{\rm vT})^2 = \mathbf d_f^\top x$, and the LAN width is the limit of large $\tau$.
 - The tangent basis should be built per Stiefel factor instead of from the singular value decomposition of the full constraint Jacobian $Dh$.
-- There are $6\times255\times256 = 391\,680$ non-constant Pauli transfer matrix elements. Choose derived quantities (README 6.5, item 2) rather than all elements.
+- There are $6\times255\times256 = 391\,680$ non-constant Pauli transfer matrix elements for the 6 gates of the table, and $9\times255\times256 = 587\,520$ for the 9 gates of the actual four-qubit gate set (Section 8.1). Choose derived quantities (README 6.5, item 2) rather than all elements. (Section 8.2 shows that all elements are affordable after all.)
 
 **Statistics.**
 
@@ -619,7 +619,7 @@ All van Trees intervals had a relative width of 1% or less.
 1. **The matrix-free route reproduces the dense one**, and the van Trees width is cheap: a few tens of Fisher products per quantity.
 2. **The LAN width is not available at this cost.** After 50 steps the lower bound is far from converged (at two qubits it reached 99% only after 300 steps). The rate resolution is therefore only bounded from above. At noise strength 0.05 that is enough to conclude that the rates are unresolved ($u\le0.54$). At noise strength 0.3 the bound $u\le3.5$ decides nothing.
 3. **Rare outcomes are worse than at two qubits**, as predicted: about half of all outcomes at weak noise.
-4. **Not accessible this way:** the largest width over all $391\,680$ elements (only the root mean square, from random combinations), the rank of $F$, and $n_{\rm eff}$.
+4. **Not accessible this way:** the largest width over all $587\,520$ elements (only the root mean square, from random combinations), the rank of $F$, and $n_{\rm eff}$. Section 8.2 gives a route that makes all three accessible.
 
 **Use.**
 
@@ -637,6 +637,156 @@ kappa = fmf.nonlinearity_ratio(problem, v, m=500)["kappa"]
 ```
 
 **Cost at the real design.** One Fisher product at $N = 10\,000$ takes about 6 s with the grouped contraction (extrapolated from 1.2 s at $N = 2000$), so 50 Lanczos steps take about 5 minutes per quantity, and 300 steps for a converged LAN bound about half an hour. These runs were not done.
+
+### 8.2 Shots per circuit at four qubits: what is needed and how
+
+[Added 2026-11-25. Derived here, except where marked.]
+
+**Question.** At two qubits the shots per circuit $m$ of a design are found from a prior guess of the gate set and a design $(N, L_{\max})$, with the LAN width or the van Trees width depending on the regime (`design_requirements` in [`scripts/ptm_design.py`](scripts/ptm_design.py); notebook [`../ptm_design_pipeline_2q.ipynb`](../ptm_design_pipeline_2q.ipynb)). Can the same be done at four qubits?
+
+**Answer.** Yes. No step uses a property of two qubits. For the current four-qubit model (9 gates; Kraus, state and effect rank 4) the step can be computed on a laptop, but not with the matrix-free code of Section 8.1. It needs the Fisher information as a dense matrix, which is affordable because its size does not depend on $N$.
+
+**Number of elements.** The four-qubit gate set has $9\times255\times256 = 587\,520$ non-constant Pauli transfer matrix elements: rows $i\ge1$ of each $256\times256$ matrix, since row 0 is constant for a trace-preserving gate. The $391\,680$ quoted in earlier versions of Sections 8 and 8.1 was the count for the 6-gate example of the table in Section 8.
+
+**What the two-qubit step computes.** Per design, at the evaluation point:
+
+| Quantity | Formula | Needs |
+|---|---|---|
+| $m_{\rm LAN}$ | $\big(z\max_f\sigma_f^{\rm LAN}(m{=}1)/\delta\big)^2$ | the LAN width of every element |
+| $m_{\rm vT}$ | smallest $m$ with $z\max_f\sigma_f^{\rm vT}(m, 2\tau_0)\le\delta$ | the van Trees width of every element as a function of $m$ |
+| $m_{\rm rate}$ | $\big(\max_j\sigma(\mu_j)/\mu_j\big\rvert_{m=1}/0.5\big)^2$ | the LAN width of every small Choi eigenvalue $\mu_j$ |
+| $\tau_0$ | $\sqrt{\sum_gd\,(1-\mu_{1,g})/(n_{\rm id} - n_{\rm eff})}$ | $n_{\rm eff}$, the number of eigenvalues of $F$ above $\varepsilon^{-2}$ at a reference $m$ (PTM_PRECISION 3.6) |
+| regime | A if the bias cap $3\max_g(1-\mu_{1,g}) < \delta/2$, else B | the Choi eigenvalues of the point only |
+| $m_{\rm design}$ | $m_{\rm vT}$ in regime A; $\max(m_{\rm LAN}, m_{\rm rate})$ in regime B | |
+
+In regime B the rate requirement can be the binding one: at two qubits it was for $\delta\gtrsim1.4\times10^{-2}$ (PTM_PRECISION 5.2). Every row is a function of the one-shot Fisher information $F_1$ and of gradients $\mathbf d_f$, because $F = mF_1$ exactly (claim C1). So **$m$ is never scanned**: one $F_1$ per $(N, L_{\max})$ gives $m_{\rm LAN}$ in closed form, and $m_{\rm vT}$ by a one-dimensional search, because $(\sigma_f^{\rm vT})^2 = \sum_k(\mathbf d_f\cdot v_k)^2/(m\lambda_k + \tau^{-2}) + \tau^2\lVert\text{kernel part of }\mathbf d_f\rVert^2$ decreases monotonically in $m$. The four-qubit search is over a few points in $(N, L_{\max})$ only.
+
+**Why the matrix-free route of Section 8.1 cannot supply these numbers.**
+
+1. *Its LAN width errs on the unsafe side.* The Gauss rule gives a lower bound on $\sigma^{\rm LAN}$: 40–49% of the true value after 30 steps at two qubits (Section 8.1). A lower bound on $\sigma$ is a lower bound on $m_{\rm LAN}$, so the design can come out too small. For the same reason the rate resolution is only bounded from above ($u\le3.5$ at noise strength 0.3).
+2. *The maximum over elements.* One Lanczos run per element costs about a minute at $N = 2000$; for $587\,520$ elements that is about 400 days.
+3. *$\tau_0$* needs $n_{\rm eff}$, a count of eigenvalues.
+
+The regime that matters needs exactly these numbers. The saved four-qubit fit has $1-\mu_1 = 1.2$–$2.7\times10^{-2}$ per gate (Section 8.1), so the bias cap is $\approx0.08$, and regime A holds only for $\delta > 0.16$.
+
+**The dense route.**
+
+- *$F_1$ does not grow with $N$.* $F_1 = \sum_cW_c^\top W_c$, where $W_c = \operatorname{diag}(p_c)^{-1/2}J_{T,c}$ are the 16 whitened rows of circuit $c$. $F_1$ is $D\times D$ for every $N$: $D = 18\,047$, 2.6 GB in double precision. It is summed batch by batch of circuits, so the whitened Jacobian $W$ ($16N\times D$, 23 GB at $N = 10^4$), whose decomposition Section 8 priced, is never stored.
+- *Reverse mode, one circuit at a time.* The two-qubit code computes $J_T$ in forward mode, at a cost proportional to the number of directions, $D$. Reverse mode costs in proportion to the number of outputs, 16 per circuit: about $D/16\approx1100$ times fewer passes at four qubits.
+- *Block-diagonal tangent basis.* The model is a product of Stiefel manifolds (README 4.1), so an orthonormal tangent basis can be built factor by factor: one $2048\times1792$ block per gate, one $2048\times1792$ block for the POVM, one $128\times127$ block for the state.
+- *Then everything of the two-qubit code applies.* The eigendecomposition $F_1 = \sum_k\lambda_kv_kv_k^\top$ gives $\sigma_f^{\rm LAN}$, $\sigma_f^{\rm vT}(m,\tau)$ for all $m$ and $\tau$, $n_{\rm eff}$, the rate resolutions, and the rank. The rank check $n_{\rm id} = 17\,376$ is still open (Section 8).
+- *The elements.* Before gauge fixing, element $(g, i, j)$ depends only on the Kraus operators of gate $g$, so its gradient lives on that gate's 1792 tangent coordinates. The gauge-fixing correction of PTM_PRECISION eq. (2), $-(\partial f/\partial h)^\top H_{hh}^{-1}H_{h\theta}$, is a combination of the same 255 vectors for every element. The projections $\mathbf d_f\cdot v_k$ then cost about $587\,520\times(1792 + 255)\times17\,376\times2\approx4\times10^{13}$ floating-point operations, instead of $3.7\times10^{14}$ for a product with dense gradients.
+
+**Accuracy.** Forming $F_1 = W^\top W$ squares the condition number. A backward-stable symmetric eigensolver returns the exact eigenvalues of $F_1 + E$ with $\lVert E\rVert\le c\,\epsilon\lVert F_1\rVert$, $\epsilon = 2.2\times10^{-16}$, so by Weyl's inequality each eigenvalue has an absolute error of order $\epsilon\lambda_{\max}$ [Source: standard backward-error analysis of the symmetric eigenproblem, e.g. Golub & Van Loan, *Matrix Computations*, Ch. 8; from memory]. Rounding in the sum $W^\top W$ adds an error of the same kind. An eigenvalue $\lambda_k$ therefore has a relative error of order $\epsilon\lambda_{\max}/\lambda_k$, against $\epsilon\sqrt{\lambda_{\max}/\lambda_k}$ from the singular values of $W$ in the two-qubit code. The LAN width rests on the smallest $\lambda_k$, so the dense route is reliable while $\lambda_{\min}/\lambda_{\max}\gg10^{-12}$. This has to be checked near the identifiability threshold (Section 8.3).
+
+**First cost estimate** [Numerical: one-off benchmark of 2026-11-25 on the noise-strength-0.3 four-qubit gate set of script 20, $L_{\max} = 19$, on a laptop with 16 GB of memory and 10 cores. Superseded by the measurements of Section 8.3.]
+
+| Step | $N = 2000$ | $N = 10^4$ |
+|---|---|---|
+| Jacobian in reverse mode, 13 ms per circuit | 0.4 min | 2 min |
+| sum to $F_1$: $2\cdot16N\cdot D^2$ operations at the measured 310 billion operations per second | 1 min | 6 min |
+| eigendecomposition of $F_1$ (measured at $n = 2000$ and $4000$, scaled as $n^3$) | 13–17 min | 13–17 min |
+
+The dense product $F_1v$ agreed with the matrix-free one to a relative difference of $1.9\times10^{-15}$ (200 circuits). Peak memory is 6–11 GB, depending on the eigensolver driver: LAPACK's `evr` needs little workspace, `evd` about $2D^2$ numbers (5.2 GB) more. So about 20–30 minutes per design point.
+
+**What does not carry over by itself.**
+
+1. **Calibration.** At two qubits the refits (T3) showed that the LAN width is nearly calibrated in regime B (median rmse/$\sigma$ = 0.81) and the van Trees width with $\tau = 2\tau_0$ in regime A (0.95). These ratios, and the factor 2 in $\tau$, are empirical two-qubit results. One four-qubit refit test at the chosen design is needed before the predicted $m$ can be trusted.
+2. **Prior guess versus truth.** At two qubits the prior guess gave 0.74–1.01 times the truth's $m_{\rm design}$, hence a margin of 1.2. At four qubits this costs two evaluations of $F_1$, about an hour, and no fits.
+3. **Rare outcomes.** At $N = 2000$ and $m = 500$, 14% (noise strength 0.3) to 53% (noise strength 0.05) of the outcomes have an expected count $mp < 5$ (Section 8.1). The merged-outcome width of the worst element has to be checked (Section 4.5 (c)).
+4. **Model rank.** The bias cap covers only the 3 small Choi eigenvalues that a rank-4 model has. A real four-qubit layer has more incoherent channels; that part is model error (assumption A1), and no $m$ removes it.
+5. **All elements at once.** The Bonferroni $z$ for $587\,520$ elements is 5.36, which costs 7.5 times the shots of the per-element target (4.5 times at two qubits).
+6. **Scope of the dense route.** Kraus rank 5 ($D = 22\,655$, 4.1 GB, about twice the eigendecomposition time) still fits on a 16 GB laptop. Kraus rank 6 or more ($D\ge27\,263$, 6 GB per matrix) needs more memory or a graphics processor.
+
+**Plan.** (i) Implement the dense route as a separate module and validate it against the two-qubit dense code; (ii) validate it at one four-qubit point against the matrix-free van Trees intervals of Section 8.1; (iii) only then evaluate four-qubit designs. Steps (i) and (ii) are in Section 8.3.
+
+### 8.3 Implementation and validation of the dense route
+
+[Numerical: module [`scripts/fisher_dense.py`](scripts/fisher_dense.py). Two-qubit checks in [`../dense_fisher_validation.ipynb`](../dense_fisher_validation.ipynb), Parts A–C (run live, about 1.5 minutes). Four-qubit check by [`scripts/27_dense_fisher_four_qubits.py`](scripts/27_dense_fisher_four_qubits.py) (32 minutes; output `data/27_dense_fisher_four_qubits_noise0.3_N2000*`), shown in Part D of the notebook. Run of 2026-11-25. No four-qubit design requirements were computed.]
+
+**Implementation.** As planned in Section 8.2. Testing at two qubits showed two places where the Gram route needs other tolerances than the singular-value route of `ptm_design.py` [Derived here]:
+
+1. **Rank tolerance.** At the two-qubit reference design $\lambda_{\min}/\lambda_{\max} = 7\times10^{-12}$, while the eigenvalues of the gauge directions come out at about $10^{-16}\lambda_{\max}$. The usual tolerance $D\epsilon\,\lambda_{\max}$ (`numpy.linalg.matrix_rank`) would be $4\times10^{-12}\lambda_{\max}$ at four qubits, which is too close to real eigenvalues. The module uses $10^3\epsilon\,\lambda_{\max} = 2.2\times10^{-13}\lambda_{\max}$, and reports $\lambda_{\min}/\lambda_{\max}$ and the spectral gap, the smallest identifiable eigenvalue over the largest absolute eigenvalue counted as zero.
+2. **Estimability tolerance.** The computed kernel of $F_1 + E$ is tilted towards the weakest identifiable eigenvectors by an angle of at most $\lVert E\rVert/\lambda_{\min}$ [Source: Davis–Kahan $\sin\Theta$ theorem, Davis & Kahan, SIAM J. Numer. Anal. 7, 1 (1970); from memory]. So a gauge-invariant quantity can show a kernel share of up to $(\lVert E\rVert/\lambda_{\min})^2$. At the reference design the small eigenvalues of the state and the effects showed $1.8\times10^{-11}$, above the $10^{-12}$ of `ptm_design.element_widths`, and would have been called not estimable. The module estimates $\lVert E\rVert$ as 10 times the largest kernel eigenvalue and uses the tolerance $\max\big(10^{-12}, (10/\text{spectral gap})^2\big)$: $3.6\times10^{-8}$ there. Below the identifiability threshold ($N = 150$), the smallest kernel share of a non-estimable element is $2.5\times10^{-5}$ in both routes, so the test still separates.
+
+**Two qubits: Gram route against the SVD route** (`ptm_design.fisher_decomposition`; SVD = singular value decomposition). All cases use the noise-seed-42 truth, gauge-fixed to the target. Largest relative differences:
+
+| | reference design (noise 0.05, $N = 400$, $L_{\max} = 14$) | near threshold ($N = 250$) | noise 0.3, $N = 600$, $L_{\max} = 28$ | below threshold ($N = 150$) |
+|---|---|---|---|---|
+| rank, both routes | 624 | 624 | 624 | 450 |
+| $\lambda_{\min}/\lambda_{\max}$ | $7.0\times10^{-12}$ | $1.2\times10^{-12}$ | $1.4\times10^{-7}$ | $7.9\times10^{-9}$ |
+| spectral gap | $5.2\times10^4$ | $1.2\times10^4$ | $7.3\times10^8$ | $1.8\times10^8$ |
+| eigenvalues | $2.9\times10^{-7}$ | $2.3\times10^{-6}$ | $5.6\times10^{-11}$ | $8.6\times10^{-11}$ |
+| gauge-fixed gradients of the 1440 elements (relative to the largest entry) | $3.8\times10^{-15}$ | $3.8\times10^{-15}$ | $3.5\times10^{-15}$ | $3.8\times10^{-15}$ |
+| estimable elements, both routes | 1440 | 1440 | 1440 | 0 |
+| LAN widths of the elements | $7.4\times10^{-8}$ | $3.2\times10^{-7}$ | $1.1\times10^{-11}$ | (none finite) |
+| van Trees widths, all $m$, $\tau = 0.02, 0.01$ | $5.5\times10^{-13}$ | $7.4\times10^{-13}$ | $6.2\times10^{-13}$ | $4.5\times10^{-13}$ |
+| LAN widths of the 18 gate eigenvalues | $4.6\times10^{-9}$ | $1.2\times10^{-7}$ | $3.0\times10^{-13}$ | (none finite) |
+| $\tau_0$ | equal | equal | equal | equal |
+
+- The eigenvalue errors stay about 100 times below the estimate $\epsilon\lambda_{\max}/\lambda_k$ of Section 8.2 (plot in the notebook).
+- At the reference design, further outputs agree:
+
+  | Output | Result |
+  |---|---|
+  | LAN widths of the small eigenvalues of the state and the effects (new) | within $1.5\times10^{-7}$ of the SVD route |
+  | their gradients | within $3.5\times10^{-9}$ of central finite differences |
+  | merged-outcome width of $R_5[5,6]$ | $4.2530\times10^{-3}$ in both routes, as in Section 8.1 |
+  | direction of a quantity | within $1.1\times10^{-8}$ of the conjugate-gradient solution |
+  | nonlinearity ratio $\kappa$ | 0.0551 from both directions |
+
+- **End to end.** `ptm_design.design_requirements` ($\delta = 10^{-2}$, $z = 1.96$) gives the same regime, binding constraint, $m_{\rm LAN}$, $m_{\rm vT}$ and $m_{\rm rate}$ from both routes and from the saved scans of script 24, to $10^{-8}$ or better:
+  - noise strength 0.05, $L_{\max} = 32$, $N = 400$: regime A, $m_{\rm vT} = 148$;
+  - noise strength 0.3, $L_{\max} = 28$, $N = 600$: regime B, $m_{\rm LAN} = 2200$ binding.
+
+**Four qubits: Gram route against the matrix-free route.** The point and design of script 20: noise strength 0.3, $N = 2000$, $L_{\max} = 19$, $m = 500$.
+
+| Check | Result |
+|---|---|
+| tangent projector, $F_1v$, gauge-fixed gradients of 3 elements | relative differences $2.3\times10^{-15}$, $3.6\times10^{-15}$, $\le5.8\times10^{-15}$ |
+| rank | $17\,376 = n_{\rm id}$; spectral gap $5.3\times10^{10}$; $\lambda_{\min}/\lambda_{\max} = 1.2\times10^{-5}$ |
+| van Trees widths of the 4 quantities of Section 8.1, $\tau = 0.01$ and $0.03$ | all 8 inside the Lanczos intervals |
+| LAN widths of the same quantities | 1.30–1.37 times the 50-step Lanczos lower bounds |
+| root-mean-square van Trees width ($\tau = 0.01$) of the CZ–CZ elements | $1.624\times10^{-3}$ exact; $1.642\times10^{-3}$ from one random combination (Section 8.1) |
+| all $587\,520$ elements | estimable; largest kernel share $4\times10^{-26}$ |
+
+This closes the rank check of Section 8 at this point and design: the generic rank reaches $n_{\rm id} = 17\,376$. It also shows that the 50-step Lanczos LAN widths of Section 8.1 were about 25% low. The rate resolution of the smallest CZ–CZ Choi eigenvalue is $u = 2.6$, not the upper bound 3.5 given there.
+
+**First exact four-qubit numbers** (this point and design, $m = 500$; not a design result):
+
+- LAN widths of the elements: median $6.0\times10^{-3}$, largest $8.0\times10^{-3}$ (one-qubit layers) and $7.7\times10^{-3}$ (CZ–CZ).
+- Rate resolution $u = \mu/\sigma^{\rm LAN}(\mu)$:
+
+  | Small eigenvalues of | $u$ |
+  |---|---|
+  | gates | 2.6–3.9 |
+  | state | 1.8–5.8 |
+  | POVM effects | 0.29–1.9 |
+
+  The gate rates are resolved, the small eigenvalues of the effects are not. The two-qubit pipeline (`design_requirements`) requires resolution for the gate rates only. If the effects are included, as the criterion of Section 4.5 (a) says, they set $m_{\rm rate}$, about $(2/0.29)^2\approx48$ times higher here. **This decision is open.**
+- $\tau_0 = 1.37\times10^{-2}$, computed from this design at $m_{\rm ref} = 1000$. Script 24 used a separate reference design.
+- 13.7% of the outcomes have $mp < 5$.
+
+**Cost** (laptop with 16 GB of memory, Apple M2 Pro; measured):
+
+| Step | Time |
+|---|---|
+| tangent basis | 0.5 min |
+| Jacobian, reverse mode | 0.4 min |
+| sum to $F_1$ | 1.4 min |
+| eigendecomposition | 9.1 min |
+| gauge-fixing correction | 0.2 min |
+| widths of all elements, 101 values of $m$, 2 prior widths | 9.3 min |
+| small eigenvalues | 0.05 min |
+| **per design point** | **about 21 min**, peak memory 5.2 GB |
+
+The eigendecomposition was faster than the estimate of Section 8.2 (13–17 minutes). The element widths were slower than estimated: about 2 s per chunk of 2048 elements, much of it outside the main matrix products, so this step can be sped up if needed. At $N = 10^4$ only the Jacobian and the sum grow, to about 9 minutes, so a design point would take about 28 minutes (extrapolated).
+
+**Still open before four-qubit design runs.**
+
+1. Whether the small eigenvalues of the state and the effects enter $m_{\rm rate}$ (above).
+2. Which prior guesses to evaluate. The weak-noise case matters for the precision of the Gram route: there $\lambda_{\min}/\lambda_{\max}$ will be far below the $1.2\times10^{-5}$ found here. The module reports it for every design; values above about $10^{-12}$ were shown to be safe at two qubits.
+3. The items of Section 8.2, "What does not carry over by itself", in particular one four-qubit refit test.
 
 ---
 
@@ -671,4 +821,7 @@ Sources already listed in README Section 8 are not repeated. Status of the new o
 
 **New files**
 - [`scripts/fisher_matrix_free.py`](scripts/fisher_matrix_free.py) and [`scripts/20_matrix_free_check.py`](scripts/20_matrix_free_check.py): matrix-free Fisher analysis for four qubits and its checks (Section 8.1). Modes `validate` (about 4 minutes), `four_qubits` (about 5 minutes at $N = 2000$ and 50 steps), `saved_run` (seconds).
+- [`scripts/fisher_dense.py`](scripts/fisher_dense.py): dense Fisher route for four-qubit design (Sections 8.2, 8.3): block-diagonal tangent basis, reverse-mode Jacobian per circuit, $F_1$ summed in place, eigendecomposition, widths of all Pauli transfer matrix elements and of the small eigenvalues of gates, state and effects, $\tau_0$, rows for `ptm_design.design_requirements`.
+- [`scripts/27_dense_fisher_four_qubits.py`](scripts/27_dense_fisher_four_qubits.py): its four-qubit validation against `fisher_matrix_free.py` (about 35 minutes). Output: `data/27_dense_fisher_four_qubits_noise0.3_N2000.npz` and `..._output.txt`.
+- [`../dense_fisher_validation.ipynb`](../dense_fisher_validation.ipynb): the two-qubit validation against `ptm_design.py` (run live, about 3 minutes) and the four-qubit results of script 27.
 - [`scripts/19_goodness_of_fit_check.py`](scripts/19_goodness_of_fit_check.py): deviance and likelihood-ratio statistic of the saved estimates of script 07, and expected counts at the truth. About 30 s, no fitting. Output: [`data/19_goodness_of_fit_check_output.txt`](data/19_goodness_of_fit_check_output.txt).

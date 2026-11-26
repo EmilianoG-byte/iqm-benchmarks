@@ -23,7 +23,7 @@ import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, LinearSegmentedColormap
 from jax.scipy.linalg import expm
-from scipy.optimize import minimize
+from scipy.optimize import brentq, minimize
 from scipy.stats import norm
 
 jax.config.update("jax_enable_x64", True)
@@ -313,6 +313,207 @@ def fake_backend_gate_set(backend, pair, target_kraus, idle_ns=32.0, spectator_i
     return compressed, full_set, table
 
 
+# ---------------------------------------------------------------- truths of another Kraus rank (model violation)
+
+def canonical_kraus(kraus):
+    """Canonical Kraus operators (orthogonal in the Hilbert-Schmidt inner product), ordered by decreasing norm, and
+    the normalized Choi eigenvalues. Shapes (num_gates, rank, d, d) and (num_gates, rank)."""
+    kraus = jnp.asarray(kraus)
+    gram = jnp.einsum("grab,gsab->grs", kraus.conj(), kraus) / kraus.shape[-1]
+    mu, vecs = jnp.linalg.eigh(gram)
+    return jnp.einsum("grab,grt->gtab", kraus, vecs[:, :, ::-1]), mu[:, ::-1]
+
+
+def truncate_kraus_rank(kraus, rank):
+    """Keep the `rank` largest canonical Kraus operators of every gate and project back onto trace-preserving maps
+    with the polar factor of the stacked operators, as in `fake_backend_gate_set`. Pads with zero operators if the
+    input has a smaller rank."""
+    L = np.asarray(canonical_kraus(kraus)[0])[:, :rank]
+    g, r, d, _ = L.shape
+    if r < rank:
+        L = np.concatenate([L, np.zeros((g, rank - r, d, d), L.dtype)], axis=1)
+    u, _, vh = np.linalg.svd(L.reshape(g, -1, d), full_matrices=False)
+    return jnp.asarray((u @ vh).reshape(L.shape))
+
+
+def controlled_rank_gate_set(gate_set, rank, seed=0):
+    """Gate set of Kraus rank `rank` (>= 2) with the coherent error and the incoherent weight of `gate_set`, gate by
+    gate: the noise family of the model-violation test.
+
+    For each gate g, with U_g the unitary (polar) part of the dominant canonical Kraus operator of gate_set and
+    p_g = 1 - mu_1,g its incoherent weight, the Kraus operators are sqrt(1 - q) U_g and sqrt(q) W_j, j = 1..rank-1,
+    where (W_1; ...; W_{rank-1}) is a Haar-random isometry of shape ((rank - 1) d, d). The map is trace-preserving
+    for every q, and q is solved for so that 1 - mu_1 equals p_g exactly (q is slightly above p_g because the W_j
+    overlap U_g). The incoherent weight is spread roughly evenly over the rank - 1 small Kraus operators, so the Choi
+    weight beyond Kraus rank r is about p_g (rank - r) / (rank - 1). State and POVM are those of gate_set.
+    """
+    kraus, povm, state = gate_set
+    L, mu = (np.asarray(x) for x in canonical_kraus(kraus))
+    num_gates, _, d, _ = L.shape
+    rng = np.random.default_rng([seed, rank])
+    out = np.zeros((num_gates, rank, d, d), dtype=complex)
+    for g in range(num_gates):
+        u, _, vh = np.linalg.svd(L[g, 0])
+        z = rng.normal(size=((rank - 1) * d, d)) + 1j * rng.normal(size=((rank - 1) * d, d))
+        W = np.linalg.qr(z)[0].reshape(rank - 1, d, d)
+        build = lambda q: np.concatenate([np.sqrt(1 - q) * (u @ vh)[None], np.sqrt(q) * W])
+        incoherent = lambda q: 1 - np.linalg.eigvalsh(np.einsum("rab,sab->rs", build(q).conj(), build(q)) / d)[-1]
+        p = 1 - mu[g, 0]
+        out[g] = build(brentq(lambda q: incoherent(q) - p, p, min(1.0, 3 * p), xtol=1e-15))
+    return jnp.asarray(out), jnp.asarray(povm), jnp.asarray(state)
+
+
+# ---------------------------------------------------------------- warm starts and the optimizer certificate (OPTIMIZATION.md)
+
+def retract_to_model(kraus, povm, state):
+    """Closest point of the model to (kraus, povm, state), in the Euclidean metric of the operators.
+
+    The model is a product of Stiefel manifolds (`ga._isometry_constraints`): the stacked Kraus operators of each gate
+    and the stacked POVM roots are isometries, and the state root has unit Frobenius norm. The closest isometry to a
+    stacked matrix is its polar factor U V^dagger; the closest unit-norm state root is the normalized one.
+    """
+    num_gates, kraus_rank, dim, _ = kraus.shape
+    u, _, vh = np.linalg.svd(np.asarray(kraus).reshape(num_gates, kraus_rank * dim, dim), full_matrices=False)
+    kraus_on_model = (u @ vh).reshape(kraus.shape)
+    num_povm, povm_rank, _ = povm.shape
+    u, _, vh = np.linalg.svd(np.asarray(povm).reshape(num_povm * povm_rank, dim), full_matrices=False)
+    povm_on_model = (u @ vh).reshape(povm.shape)
+    state_on_model = np.asarray(state) / np.linalg.norm(state)
+    return jnp.asarray(kraus_on_model), jnp.asarray(povm_on_model), jnp.asarray(state_on_model)
+
+
+def perturbed_initial_gate_set(center_operators, tangent_basis, fisher_per_shot, num_shots, perturbation_scale, prior_width, seed):
+    """Warm start of OPTIMIZATION.md Section 4: a gate set near the expected estimate, displaced at random by about one
+    statistical width.
+
+    Along Fisher eigendirection v_k the displacement is Gaussian with standard deviation
+    perturbation_scale / sqrt(num_shots * lambda_k + prior_width^-2): the statistical width 1 / sqrt(m lambda_k) of the
+    estimate where the data resolve the direction, and at most perturbation_scale * prior_width where they do not.
+    Gauge directions are not displaced. The displaced point is retracted onto the model.
+
+    Args:
+        center_operators: (kraus, povm, state) the fit is expected to land near: the truth, or the pseudo-truth if the
+            truth lies outside the model.
+        tangent_basis: orthonormal tangent basis T at the center (`ga.tangent_space_basis`).
+        fisher_per_shot: `fisher_decomposition(*center_operators, design_indices, num_shots=1, basis=tangent_basis)`.
+        num_shots: shots per circuit m of the datasets that will be fitted.
+        perturbation_scale: c. c = 0 is the oracle start at the center; c = 1 keeps the variance of the returned point
+            right both along converged and along stalled directions (OPTIMIZATION.md 4.2).
+        prior_width: tau, the cap for directions the data do not resolve. Choose it with `calibrate_warm_start_cap`, so
+            that the start stays in the quadratic region of the likelihood.
+        seed: seed of the random displacement.
+
+    Returns:
+        (kraus, povm, state) on the model.
+    """
+    lam_per_shot = fisher_per_shot["lam"]
+    displacement_std = perturbation_scale / np.sqrt(num_shots * lam_per_shot + prior_width ** -2)
+    displacement_in_eigenbasis = displacement_std * np.random.default_rng(seed).standard_normal(len(lam_per_shot))
+    tangent_displacement = np.asarray(tangent_basis) @ (fisher_per_shot["V"] @ displacement_in_eigenbasis)
+    shapes = _shapes(*center_operators)
+    displaced = to_ops(to_vec(*center_operators) + tangent_displacement, shapes)
+    return retract_to_model(*displaced)
+
+
+def calibrate_warm_start_cap(center_operators, tangent_basis, fisher_per_shot, num_shots, gates, perturbation_scale=1.0,
+                             initial_cap=None, max_inflation=1.1, num_blocks=6, num_samples=5, seed=0):
+    """Largest cap tau for `perturbed_initial_gate_set` for which the warm starts stay in the quadratic region of the
+    likelihood (OPTIMIZATION.md 4.3).
+
+    Large displacements along weakly determined directions change the probabilities at second order, and these changes
+    add up and show up along the strongly determined directions. The check: split the Fisher eigendirections into
+    num_blocks consecutive blocks and compare, in each, the rms Fisher coordinate of the starts (`fisher_coordinates`,
+    measured from their probabilities) with the intended one, perturbation_scale * sqrt(m lambda / (m lambda + tau^-2)).
+    Starting from initial_cap (default: 2 tau_0 with tau_0 from `prior_width` at the same design), tau is halved until
+    every block is within max_inflation.
+
+    Args:
+        center_operators, tangent_basis, fisher_per_shot, num_shots, perturbation_scale: as in `perturbed_initial_gate_set`.
+        gates: `pad_sequences` of the design of fisher_per_shot.
+        initial_cap: first tau tried.
+        max_inflation: largest accepted ratio of measured to intended rms Fisher coordinate in a block.
+        num_blocks: number of blocks of Fisher directions.
+        num_samples: number of random starts per tau.
+        seed: seed of the first sample; the samples use seed, seed + 1, ...
+
+    Returns:
+        (cap, table): the accepted tau and a DataFrame with the ratio per block for every tau tried.
+    """
+    lam_per_shot = fisher_per_shot["lam"]
+    if perturbation_scale <= 0:
+        raise ValueError("A start without displacement (perturbation_scale = 0) needs no cap.")
+    blocks = np.array_split(np.arange(len(lam_per_shot)), num_blocks)
+    cap = 2 * prior_width(center_operators[0], fisher_per_shot) if initial_cap is None else initial_cap
+    rows = []
+    for _ in range(30):
+        intended = perturbation_scale * np.sqrt(num_shots * lam_per_shot / (num_shots * lam_per_shot + cap ** -2))
+        measured = np.array([fisher_coordinates(perturbed_initial_gate_set(center_operators, tangent_basis, fisher_per_shot, num_shots,
+                                                                           perturbation_scale, cap, seed + i), fisher_per_shot, num_shots, gates)
+                             for i in range(num_samples)])
+        inflation = [np.sqrt((measured[:, b] ** 2).mean() / (intended[b] ** 2).mean()) for b in blocks]
+        rows.append({"cap": cap, **{f"directions {b[0]}-{b[-1]}": x for b, x in zip(blocks, inflation)}})
+        if max(inflation) <= max_inflation:
+            return cap, pd.DataFrame(rows)
+        cap /= 2
+    raise RuntimeError("no cap kept the warm starts in the quadratic region")
+
+
+def log_likelihood(operators, frequencies, num_shots, gates):
+    """sum_c sum_i m f_ci log p_ci(operators). frequencies: shape (num_circuits, num_povm); gates: `pad_sequences`."""
+    probabilities = ga._circuit_probabilities(*operators, gates)
+    return num_shots * jnp.sum(jnp.where(frequencies > 0, frequencies * jnp.log(jnp.where(frequencies > 0, probabilities, 1.0)), 0.0))
+
+
+def fisher_coordinates(operators, reference_fisher, num_shots, gates):
+    """Coordinates e_k = sqrt(m) u_k^T diag(p_ref)^-1/2 (p(operators) - p_ref) of a gate set along the Fisher
+    eigendirections of a reference point (script 09). To first order e_k = sqrt(m lambda_k) v_k . (z - z_ref), the
+    displacement along v_k in units of its statistical width. They use only probabilities, so they are invariant under
+    the gauge and under unitary mixing of Kraus operators.
+
+    reference_fisher: `fisher_decomposition(..., num_shots=1)` at the reference point, for the same circuits as gates.
+    """
+    probabilities = np.asarray(ga._circuit_probabilities(*operators, gates)).reshape(-1)
+    p_ref = reference_fisher["p"]
+    return np.sqrt(num_shots) * reference_fisher["U"].T @ ((probabilities - p_ref) / np.sqrt(p_ref))
+
+
+def optimizer_shift_certificate(operators, frequencies, num_shots, indices_list, target_ptms):
+    """How far the returned point of a fit can be from the exact maximum of the likelihood (VALIDITY 4.6).
+
+    With g the Riemannian gradient of the log-likelihood at the returned point and F the Fisher information there, the
+    quadratic model of the likelihood puts the exact maximum at F^+ g (in tangent coordinates). This gives
+    - remaining_gain = g^T F^+ g / 2, the likelihood (in nats) still to be gained;
+    - shift_in_sigma = |d_f^T F^+ g| / sigma_f for every non-constant gauge-fixed PTM element f: how far f still has to
+      move, in units of its LAN width sigma_f = sqrt(d_f^T F^+ d_f). Values well below 1 certify the fit for f.
+    Valid where the quadratic model holds; at points with near-zero Fisher eigenvalues (estimates at the positivity
+    boundary) F^+ amplifies tiny gradients and the numbers are not meaningful.
+
+    Args:
+        operators: (kraus, povm, state) returned by the fit.
+        frequencies: observed frequencies, shape (num_circuits, num_povm).
+        num_shots: shots per circuit m.
+        indices_list: gate sequences of the design (`generate_sequence_indices(...)["gate_indices"]`).
+        target_ptms: Pauli transfer matrices of the target, for the gauge fixing.
+
+    Returns:
+        dict with remaining_gain (float), shift_in_sigma and sigma_lan (one entry per element).
+    """
+    gauge_fixed, _ = gauge_fix_to_target(*operators, target_ptms)
+    tangent_basis = np.asarray(ga.tangent_space_basis(*gauge_fixed))
+    gates = pad_sequences(indices_list)
+    fisher = fisher_decomposition(*gauge_fixed, indices_list, num_shots=num_shots, basis=tangent_basis)
+    shapes = _shapes(*gauge_fixed)
+    euclidean_gradient = jax.grad(lambda theta: log_likelihood(to_ops(theta, shapes), jnp.asarray(frequencies), num_shots, gates))(to_vec(*gauge_fixed))
+    gradient_in_eigenbasis = fisher["V"].T @ (tangent_basis.T @ np.asarray(euclidean_gradient))
+    newton_step_in_eigenbasis = gradient_in_eigenbasis / fisher["lam"]
+    ptm_gradients = gauge_fixed_ptm_gradient(*gauge_fixed, target_ptms) @ tangent_basis
+    ptm_gradients = ptm_gradients[np.linalg.norm(ptm_gradients, axis=1) > 1e-10]
+    ptm_gradients_in_eigenbasis = ptm_gradients @ fisher["V"]
+    sigma_lan = np.sqrt((ptm_gradients_in_eigenbasis ** 2 / fisher["lam"]).sum(axis=1))
+    return dict(remaining_gain=0.5 * float(gradient_in_eigenbasis @ newton_step_in_eigenbasis),
+                shift_in_sigma=np.abs(ptm_gradients_in_eigenbasis @ newton_step_in_eigenbasis) / sigma_lan, sigma_lan=sigma_lan)
+
+
 # ---------------------------------------------------------------- near-gauge directions and depth check
 
 def pauli_representation(theta, shapes):
@@ -594,6 +795,10 @@ def design_requirements(rows, meta, delta, z=1.96, regime_label=None, num_gates=
             m_lan = np.array([(z * r["sigma_lan1"].max() / delta) ** 2 for r in rs])
             m_vt = np.array([required_shots(z * r["max_vt"][tau_index], m_grid, delta) for r in rs])
             m_rate = np.array([((r["rate_sigma1"] / mu).max() / rate_threshold) ** 2 for r in rs])
+            # Here is the number of shots desicision
+            # Use Van Trees bound if regime A, otherwise use the maximum of LAN and rate resolution for regime B
+            # Reminder: regime A is when the small eigenvalues do not contribute significantly to the estimation error
+            # Regime B is when the small eigenvalues do contribute significantly, so we need to consider both LAN and rate resolution
             m_design = m_vt if label == "A" else np.maximum(m_lan, m_rate)
             rec = {"L_max": L, "N": N, "seeds": len(rs), "regime": label, "m LAN": np.median(m_lan), "m vT": np.median(m_vt),
                    "m rate": np.median(m_rate), "m design": np.median(m_design),

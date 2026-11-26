@@ -1,0 +1,42 @@
+[    13 s, peak  1.7 GB] point: noise strength 0.3, gauge cost 2.5615e+01; design: 2000 circuits, seq_len_list [1, 10, 19]; 17376 identifiable parameters, 18047 tangent directions
+[    46 s, peak  4.6 GB] matrix-free: Fisher products of 2 random vectors done
+[   114 s, peak  4.6 GB] matrix-free: smallest Choi eigenvalue, CZ-CZ: 50 Lanczos steps in 68 s
+[   182 s, peak  4.6 GB] matrix-free: smallest Choi eigenvalue, Rx on qubit 0: 50 Lanczos steps in 67 s
+[   252 s, peak  4.6 GB] matrix-free: entanglement infidelity, CZ-CZ: 50 Lanczos steps in 71 s
+[   320 s, peak  4.6 GB] matrix-free: random combination of the 65280 elements of CZ-CZ: 50 Lanczos steps in 67 s
+[   322 s, peak  4.6 GB] matrix-free reference done; its compiled functions were released
+[   352 s, peak  4.6 GB] tangent basis: dimension 18047; projector versus matrix-free: relative differences 2.3e-15, 2.3e-15
+  Fisher information: 256 of 2000 circuits, Jacobian 3 s, accumulation 11 s
+  Fisher information: 512 of 2000 circuits, Jacobian 7 s, accumulation 22 s
+  Fisher information: 640 of 2000 circuits, Jacobian 8 s, accumulation 27 s
+  Fisher information: 896 of 2000 circuits, Jacobian 11 s, accumulation 37 s
+  Fisher information: 1024 of 2000 circuits, Jacobian 13 s, accumulation 42 s
+  Fisher information: 1280 of 2000 circuits, Jacobian 16 s, accumulation 53 s
+  Fisher information: 1408 of 2000 circuits, Jacobian 17 s, accumulation 58 s
+  Fisher information: 1664 of 2000 circuits, Jacobian 20 s, accumulation 70 s
+  Fisher information: 1920 of 2000 circuits, Jacobian 23 s, accumulation 80 s
+  Fisher information: 2000 of 2000 circuits, Jacobian 25 s, accumulation 84 s
+[   463 s, peak  4.6 GB] Fisher information: Jacobian 25 s, accumulation 84 s; F_1 v versus matrix-free: relative differences 3.4e-15, 3.6e-15
+[  1009 s, peak  4.6 GB] eigendecomposition: rank 17376 (expected 17376), spectral gap 5.3e+10, lambda_min / lambda_max 1.2e-05, kernel share resolution 1.0e-12, 546 s
+  smallest Choi eigenvalue, CZ-CZ: van Trees(0.01) dense 3.1333e-04 in [3.1333e-04, 3.1333e-04]; van Trees(0.03) dense 7.0915e-04 in [7.0859e-04, 7.0989e-04]; LAN dense 1.9212e-03 >= Lanczos bound 1.4106e-03 (ratio 1.36)
+  smallest Choi eigenvalue, Rx on qubit 0: van Trees(0.01) dense 3.1874e-04 in [3.1874e-04, 3.1874e-04]; van Trees(0.03) dense 7.1628e-04 in [7.1567e-04, 7.1715e-04]; LAN dense 1.9064e-03 >= Lanczos bound 1.4142e-03 (ratio 1.35)
+  entanglement infidelity, CZ-CZ: van Trees(0.01) dense 5.2227e-04 in [5.2227e-04, 5.2227e-04]; van Trees(0.03) dense 9.6391e-04 in [9.6277e-04, 9.6553e-04]; LAN dense 1.9245e-03 >= Lanczos bound 1.4802e-03 (ratio 1.30)
+  random combination of the 65280 elements of CZ-CZ: van Trees(0.01) dense 4.1955e-01 in [4.1955e-01, 4.1955e-01]; van Trees(0.03) dense 6.5938e-01 in [6.5859e-01, 6.6044e-01]; LAN dense 1.5271e+00 >= Lanczos bound 1.1135e+00 (ratio 1.37)
+[  1035 s, peak  4.6 GB] gauge correction: smallest eigenvalue of H_hh 786.5; element gradients versus matrix-free: relative differences 4.2e-15, 5.6e-16, 5.8e-15
+[  1035 s, peak  4.6 GB] prior width tau_0 = 1.3667e-02 (from this design at m_ref = 1000)
+  element widths: gate 1 of 9 done, 65 s
+  element widths: gate 2 of 9 done, 129 s
+  element widths: gate 3 of 9 done, 194 s
+  element widths: gate 4 of 9 done, 256 s
+  element widths: gate 5 of 9 done, 317 s
+  element widths: gate 6 of 9 done, 376 s
+  element widths: gate 7 of 9 done, 436 s
+  element widths: gate 8 of 9 done, 498 s
+  element widths: gate 9 of 9 done, 556 s
+[  1933 s, peak  4.7 GB] all 587520 elements: estimable 100.0%, largest LAN width at m = 500: 7.966e-03; root-mean-square van Trees(0.01) width of the CZ-CZ elements 1.624e-03 (random-combination estimate 1.642e-03)
+  gate eigenvalues: 27, rate resolution u at m = 500: 2.59 to 3.94; smallest relative gap 2.4e-02; estimable 100%
+  state eigenvalues: 3, rate resolution u at m = 500: 1.82 to 5.77; smallest relative gap 3.3e-01; estimable 100%
+  effect eigenvalues: 48, rate resolution u at m = 500: 0.29 to 1.91; smallest relative gap 9.9e-02; estimable 100%
+[  1935 s, peak  5.2 GB] done
+saved /Users/emiliano.godinez/Documents/phd/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/27_dense_fisher_four_qubits_noise0.3_N2000.npz
+python 27_dense_fisher_four_qubits.py --noise-strength 0.3 --num-circuits 200  11760.52s user 1982.95s system 708% cpu 32:20.44 total
