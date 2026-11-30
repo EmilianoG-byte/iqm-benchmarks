@@ -161,6 +161,26 @@ So a design needs the *scale* of the noise per gate (incoherent infidelity, SPAM
 | $m_{\rm vT}$(high prior)/$m_{\rm vT}$(estimate) over the scan grid | 0.72–1.02 | 0.84–1.04 |
 | deviance: data vs bootstrap | 51.5 vs 40.1 ± 8.0 (z = 1.4) | 775 vs 683 ± 35 (**z = 2.6**, no replicate above) |
 
+**Figures** (from the notebooks; blue dashed = pre-registered vT prediction at the high prior, orange dotted = LAN prediction, aqua dash-dot = vT at the device estimate, black = device result; grey line = $\delta$).
+
+*Fraction of (element, replicate) pairs with |error| within a tolerance $t$, for every $t$.* The pre-registered vT curve lies on the device curve at every tolerance, also in the tail (right panels, log scale); the LAN curve is far off. Top 1Q, bottom 2Q.
+
+![Fraction of errors within a tolerance, 1Q](figures/device_1q_coverage.png)
+
+![Fraction of errors within a tolerance, 2Q](figures/device_2q_coverage.png)
+
+*The design curve at the chosen design: width of the worst element against shots per circuit.* $m_{\rm vT}$ is where the blue curve crosses $\delta$; the run used $1.5\,m_{\rm vT}$; the diamond is the device's worst element, on the predicted curve. Top 1Q, bottom 2Q.
+
+![Design curve, 1Q](figures/device_1q_design_curve.png)
+
+![Design curve, 2Q](figures/device_2q_design_curve.png)
+
+*Design transfer: shots required by the prior against shots required by the device estimate, for every design of the scan.* All designs (15 of 15 at 1Q, 24 of 24 at 2Q) lie below the 1.5× line, i.e. inside what the margin covers; the run design (diamond) is on the diagonal. Top 1Q, bottom 2Q.
+
+![Design transfer, 1Q](figures/device_1q_transfer.png)
+
+![Design transfer, 2Q](figures/device_2q_transfer.png)
+
 1. **The design reached $\delta$ in both systems, and the Fisher information predicted by how much.** The pre-registered fraction and worst width match the bootstrap to within 0.05 percentage points and 2%. This is the first test with a truth that is not in the random-noise family the design was tuned on.
 2. **vT predicts, LAN is conservative.** As in 3.2, the incoherent rates are not resolved at these designs and the LAN width overstates the spread 5–19×. vT with $\tau = 2\tau_0$ of the prior is within about 20% (median), per element between 0.45 and 1.05 of the prediction at 1Q.
 3. **Calibration underestimates the incoherent noise and overestimates SPAM.** GST's incoherent weight $1-\mu_1$ per gate is 1.1–3.7× the nominal prior at 1Q and 1.0–3.1× at 2Q; for Rx and Ry at 1Q and for the Idle, Rx on QB2 and Ry on QB1 at 2Q it exceeds even the high prior. The gauge-fixed Rx/Ry infidelities at 1Q are about 2× the RB prx error. The SPAM infidelity (state + POVM) is half the calibration value in both runs ($6.6$ vs $12.8\times10^{-3}$; $1.9$ vs $3.9\times10^{-2}$).
