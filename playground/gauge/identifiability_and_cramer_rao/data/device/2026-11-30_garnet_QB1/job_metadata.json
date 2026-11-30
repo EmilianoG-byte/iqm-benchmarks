@@ -1,0 +1,22 @@
+[
+ {
+  "job_id": "01a22e5e-01fa-757a-8829-ba98aad8c5de",
+  "calibration_set_id": "3dc26f68-137a-464b-9fb4-e835859d472a",
+  "timestamps": {
+   "compile_start": "2026-11-30T21:30:42.764706Z",
+   "compile_end": "2026-11-30T21:30:43.257036Z",
+   "execution_start": "2026-11-30T21:30:43.341743Z",
+   "execution_end": "2026-11-30T21:30:52.548062Z",
+   "compilation_ended": "2026-11-30T21:30:43.257036Z",
+   "compilation_started": "2026-11-30T21:30:42.764706Z",
+   "execution_ended": "2026-11-30T21:30:52.548062Z",
+   "execution_started": "2026-11-30T21:30:43.341743Z",
+   "post_processing_ended": "2026-11-30T21:30:52.568421Z",
+   "post_processing_started": "2026-11-30T21:30:52.549661Z",
+   "ready": "2026-11-30T21:30:52.572586Z",
+   "received": "2026-11-30T21:30:42.656823Z",
+   "validation_ended": "2026-11-30T21:30:42.741657Z",
+   "validation_started": "2026-11-30T21:30:42.679505Z"
+  }
+ }
+]

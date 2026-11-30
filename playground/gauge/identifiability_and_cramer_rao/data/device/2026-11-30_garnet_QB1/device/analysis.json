@@ -1,0 +1,81 @@
+{
+ "data": "device",
+ "num_replicates": 100,
+ "delta": 0.01,
+ "num_elements": 36,
+ "rates_available_at_estimate": true,
+ "tau0_estimate": 0.01966672713723196,
+ "R1": {
+  "pairs within delta": 0.9988888888888889,
+  "elements with 1.96 s <= delta": 1.0,
+  "worst 1.96 s": 0.008167916214561545,
+  "passed (pairs >= 0.95)": true,
+  "pre-registered prediction (vT high prior)": 0.9984050715732613
+ },
+ "R2": {
+  "vT high prior": {
+   "median s/sigma": 0.8262666094414639,
+   "predicted fraction within delta": 0.9984050715732613,
+   "worst 1.96 sigma": 0.008177607862128237
+  },
+  "vT nominal prior": {
+   "median s/sigma": 1.0824581264887887,
+   "predicted fraction within delta": 0.999382853508613,
+   "worst 1.96 sigma": 0.0072874480757431515
+  },
+  "vT estimate": {
+   "median s/sigma": 0.8202752571006717,
+   "predicted fraction within delta": 0.9985244027294414,
+   "worst 1.96 sigma": 0.008130547098483352
+  },
+  "LAN estimate": {
+   "median s/sigma": 0.053788908536868685,
+   "predicted fraction within delta": 0.4370795491520369,
+   "worst 1.96 sigma": 1.1081152378584125
+  },
+  "LAN high prior": {
+   "median s/sigma": 0.20079306397234353,
+   "predicted fraction within delta": 0.6542892696082846,
+   "worst 1.96 sigma": 0.15974274346905395
+  }
+ },
+ "R4": {
+  "gate infidelity estimate": [
+   0.0004159494866782243,
+   0.0009108178704275716,
+   0.0007452786576599794
+  ],
+  "gate infidelity target (calibration)": [
+   0.00044605533411679055,
+   0.00044605533411679055,
+   0.00044605533411679055
+  ],
+  "incoherent weight estimate": [
+   0.0006206393267120802,
+   0.0013600130441697722,
+   0.001113588879442018
+  ],
+  "incoherent weight nominal prior": [
+   0.0005496163503025953,
+   0.00042212862304835674,
+   0.0003049173421785234
+  ],
+  "state infidelity estimate": 0.0018274725952773796,
+  "state infidelity target": 0.00225785653056243,
+  "povm infidelity estimate": 0.004755580052939301,
+  "povm infidelity target": 0.010499999999999954,
+  "spam infidelity sum estimate": 0.006583052648216681,
+  "spam infidelity sum target": 0.012757856530562384
+ },
+ "R5": {
+  "data deviance": 51.541465568388276,
+  "bootstrap deviance mean": 40.07761312418455,
+  "bootstrap deviance sd": 8.047857697181824,
+  "z": 1.4244601328149855,
+  "fraction of bootstrap deviances above the data": 0.07
+ },
+ "certificate": {
+  "remaining gain (nats)": 1.7410190932863365,
+  "max shift (sigma)": 1.7541916329389264
+ }
+}

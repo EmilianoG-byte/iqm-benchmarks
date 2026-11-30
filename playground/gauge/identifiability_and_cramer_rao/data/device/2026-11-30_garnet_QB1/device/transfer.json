@@ -1,0 +1,25 @@
+{
+ "tau0_estimate": 0.01966672713723196,
+ "selection": "smallest feasible N, then smallest m_design",
+ "chosen at estimate": {
+  "L_max": 64,
+  "N": 60,
+  "m design": 472.87748219443733
+ },
+ "pre-registered": {
+  "L_max": 64,
+  "N": 60,
+  "design_seed": 0,
+  "seq_len_list": [
+   1,
+   33,
+   64
+  ],
+  "num_shots": 500
+ },
+ "median ratio m_vT(high prior) / m_vT(estimate)": 0.8408692408888037,
+ "range of the ratio": [
+  0.7247944841008848,
+  1.0170353998774306
+ ]
+}

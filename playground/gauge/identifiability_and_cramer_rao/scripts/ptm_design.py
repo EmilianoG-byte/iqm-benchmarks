@@ -75,8 +75,26 @@ def _act(h, theta, shapes):
     return to_vec(jnp.einsum("ab,grbc,dc->grad", U, kraus, U.conj()), povm @ U.conj().T, U @ state)
 
 
-def _gauge_cost(h, theta, shapes, target_ptms):
-    return jnp.sum((pauli_transfer_matrices(to_ops(_act(h, theta, shapes), shapes)[0]) - target_ptms) ** 2)
+def _gauge_cost(h, theta, shapes, target_ptms, target_spam=None, weights=None):
+    """sum_g w_g |R_g - R_g^target|_F^2 + w_spam (sum_i |E_i - E_i^target|_F^2 + |rho - rho^target|_F^2).
+
+    The SPAM term is only included if target_spam = (target_effects (num_povm, d, d), target_rho (d, d)) is given.
+    weights: length num_gates + 1 (last entry = SPAM), default all ones. The PTMs are the superoperators in the
+    orthonormal Pauli basis, so the gate terms equal the Frobenius distances of the superoperators in any orthonormal
+    basis.
+    """
+    kraus, povm, state = to_ops(_act(h, theta, shapes), shapes)
+    num_gates = kraus.shape[0]
+    weights = jnp.ones(num_gates + 1) if weights is None else weights
+    gate_distances = jnp.sum((pauli_transfer_matrices(kraus) - target_ptms) ** 2, axis=(1, 2))
+    cost = jnp.sum(weights[:num_gates] * gate_distances)
+    if target_spam is None:
+        return cost
+    target_effects, target_rho = target_spam
+    effects = jnp.einsum("irb,irc->ibc", povm.conj(), povm)
+    rho = state @ state.conj().T
+    spam_distance = jnp.sum(jnp.abs(effects - target_effects) ** 2) + jnp.sum(jnp.abs(rho - target_rho) ** 2)
+    return cost + weights[num_gates] * spam_distance
 
 
 _gauge_cost_and_grad = jax.jit(jax.value_and_grad(_gauge_cost), static_argnums=2)
@@ -86,39 +104,57 @@ def _shapes(kraus, povm, state):
     return tuple(tuple(x.shape) for x in (kraus, povm, state))
 
 
-def gauge_fix_to_target(kraus, povm, state, target_ptms):
-    """Pi: apply the Hilbert-space unitary that minimizes sum_g |R_g - R_g^target|_F^2 (BFGS, twice).
+def _gauge_targets(num_gates, target_ptms, target_spam, weights):
+    """Targets and weights as JAX arrays; weights must have length num_gates + 1 (last entry = SPAM)."""
+    if target_spam is not None:
+        target_spam = tuple(jnp.asarray(x) for x in target_spam)
+    if weights is not None:
+        weights = jnp.asarray(weights, dtype=float)
+        if weights.shape != (num_gates + 1,):
+            raise ValueError(f"weights must have length num_gates + 1 = {num_gates + 1}, got shape {weights.shape}.")
+    return jnp.asarray(target_ptms), target_spam, weights
+
+
+def gauge_fix_to_target(kraus, povm, state, target_ptms, target_spam=None, weights=None):
+    """Pi: apply the Hilbert-space unitary that minimizes the cost of `_gauge_cost` (BFGS, twice).
+
+    Without target_spam this is sum_g |R_g - R_g^target|_F^2. With target_spam = (target_effects, target_rho) the
+    distance of the effects E_i = sum_r A_ir^dagger A_ir and of rho = B B^dagger to the target is added, weighted by
+    weights[-1] (weights: length num_gates + 1, default all ones).
 
     Returns:
         (kraus, povm, state) after the gauge transformation, and a dict with the final cost and gradient norm.
     """
     shapes = _shapes(kraus, povm, state)
     theta, h0 = to_vec(kraus, povm, state), np.zeros(state.shape[0] ** 2 - 1)
-    target_ptms = jnp.asarray(target_ptms)
+    target_ptms, target_spam, weights = _gauge_targets(kraus.shape[0], target_ptms, target_spam, weights)
     for _ in range(2):
-        fun = lambda h: tuple(np.asarray(v, dtype=float) for v in _gauge_cost_and_grad(jnp.asarray(h), theta, shapes, target_ptms))
+        fun = lambda h: tuple(np.asarray(v, dtype=float) for v in _gauge_cost_and_grad(jnp.asarray(h), theta, shapes, target_ptms, target_spam, weights))
         res = minimize(fun, h0, jac=True, method="BFGS", options=dict(gtol=1e-12, maxiter=2000))
         theta = _act(jnp.asarray(res.x), theta, shapes)
     return tuple(to_ops(theta, shapes)), dict(cost=float(res.fun), grad=float(np.abs(res.jac).max()))
 
 
-def gauge_fixed_ptm_gradient(kraus, povm, state, target_ptms):
+def gauge_fixed_ptm_gradient(kraus, povm, state, target_ptms, target_spam=None, weights=None):
     """Rows: gradients of the gauge-fixed elements f o Pi in the real coordinates of `to_vec`, at a gauge-fixed point.
 
     Implicit function theorem (PTM_PRECISION eq. 2): grad(f o Pi) = grad f - (df/dh) H_hh^-1 H_h,theta.
     Shape (num_gates * 4^n * 4^n, num_real_parameters); element (g, i, j) is row (g * 4^n + i) * 4^n + j.
+    target_spam and weights must be the ones used in `gauge_fix_to_target` (they define Pi).
     """
     shapes = _shapes(kraus, povm, state)
-    theta, target_ptms = to_vec(kraus, povm, state), jnp.asarray(target_ptms)
+    theta = to_vec(kraus, povm, state)
+    target_ptms, target_spam, weights = _gauge_targets(kraus.shape[0], target_ptms, target_spam, weights)
+    cost = lambda h, t: _gauge_cost(h, t, shapes, target_ptms, target_spam, weights)
     h0 = jnp.zeros(state.shape[0] ** 2 - 1)
-    stationarity = float(jnp.abs(jax.grad(_gauge_cost)(h0, theta, shapes, target_ptms)).max())
+    stationarity = float(jnp.abs(jax.grad(cost)(h0, theta)).max())
     if stationarity > 1e-6:
         raise ValueError(f"The point is not gauge-fixed (gauge gradient {stationarity:.1e}); call gauge_fix_to_target first.")
     ptm_vector = lambda t: pauli_transfer_matrices(to_ops(t, shapes)[0]).reshape(-1)
     jac_theta = np.asarray(jax.jacfwd(ptm_vector)(theta))
     jac_h = np.asarray(jax.jacfwd(lambda h: ptm_vector(_act(h, theta, shapes)))(h0))
-    H_hh = np.asarray(jax.hessian(_gauge_cost, argnums=0)(h0, theta, shapes, target_ptms))
-    H_htheta = np.asarray(jax.jacfwd(jax.grad(_gauge_cost, argnums=0), argnums=1)(h0, theta, shapes, target_ptms))
+    H_hh = np.asarray(jax.hessian(cost, argnums=0)(h0, theta))
+    H_htheta = np.asarray(jax.jacfwd(jax.grad(cost, argnums=0), argnums=1)(h0, theta))
     return jac_theta - jac_h @ np.linalg.solve(H_hh, H_htheta)
 
 
@@ -477,7 +513,7 @@ def fisher_coordinates(operators, reference_fisher, num_shots, gates):
     return np.sqrt(num_shots) * reference_fisher["U"].T @ ((probabilities - p_ref) / np.sqrt(p_ref))
 
 
-def optimizer_shift_certificate(operators, frequencies, num_shots, indices_list, target_ptms):
+def optimizer_shift_certificate(operators, frequencies, num_shots, indices_list, target_ptms, target_spam=None, weights=None):
     """How far the returned point of a fit can be from the exact maximum of the likelihood (VALIDITY 4.6).
 
     With g the Riemannian gradient of the log-likelihood at the returned point and F the Fisher information there, the
@@ -494,11 +530,12 @@ def optimizer_shift_certificate(operators, frequencies, num_shots, indices_list,
         num_shots: shots per circuit m.
         indices_list: gate sequences of the design (`generate_sequence_indices(...)["gate_indices"]`).
         target_ptms: Pauli transfer matrices of the target, for the gauge fixing.
+        target_spam, weights: optional SPAM target and weights of the gauge fixing, see `gauge_fix_to_target`.
 
     Returns:
         dict with remaining_gain (float), shift_in_sigma and sigma_lan (one entry per element).
     """
-    gauge_fixed, _ = gauge_fix_to_target(*operators, target_ptms)
+    gauge_fixed, _ = gauge_fix_to_target(*operators, target_ptms, target_spam, weights)
     tangent_basis = np.asarray(ga.tangent_space_basis(*gauge_fixed))
     gates = pad_sequences(indices_list)
     fisher = fisher_decomposition(*gauge_fixed, indices_list, num_shots=num_shots, basis=tangent_basis)
@@ -506,7 +543,7 @@ def optimizer_shift_certificate(operators, frequencies, num_shots, indices_list,
     euclidean_gradient = jax.grad(lambda theta: log_likelihood(to_ops(theta, shapes), jnp.asarray(frequencies), num_shots, gates))(to_vec(*gauge_fixed))
     gradient_in_eigenbasis = fisher["V"].T @ (tangent_basis.T @ np.asarray(euclidean_gradient))
     newton_step_in_eigenbasis = gradient_in_eigenbasis / fisher["lam"]
-    ptm_gradients = gauge_fixed_ptm_gradient(*gauge_fixed, target_ptms) @ tangent_basis
+    ptm_gradients = gauge_fixed_ptm_gradient(*gauge_fixed, target_ptms, target_spam, weights) @ tangent_basis
     ptm_gradients = ptm_gradients[np.linalg.norm(ptm_gradients, axis=1) > 1e-10]
     ptm_gradients_in_eigenbasis = ptm_gradients @ fisher["V"]
     sigma_lan = np.sqrt((ptm_gradients_in_eigenbasis ** 2 / fisher["lam"]).sum(axis=1))
@@ -627,13 +664,13 @@ def required_shots(z_sigma, m_grid, delta):
     return float(np.exp(x0 + (np.log(delta) - y0) * (x1 - x0) / (y1 - y0)))
 
 
-def prepare_point(gate_set, target_ptms):
+def prepare_point(gate_set, target_ptms, target_spam=None, weights=None):
     """Everything about the evaluation point that does not depend on the design: the gauge-fixed operators, the tangent
     basis T, the gradients D of the non-constant gauge-fixed Pauli transfer matrix elements and of the small Choi
-    eigenvalues (both in tangent coordinates)."""
-    (kraus, povm, state), info = gauge_fix_to_target(*gate_set, target_ptms)
+    eigenvalues (both in tangent coordinates). target_spam, weights: see `gauge_fix_to_target`."""
+    (kraus, povm, state), info = gauge_fix_to_target(*gate_set, target_ptms, target_spam, weights)
     T = np.asarray(ga.tangent_space_basis(kraus, povm, state))
-    D_all = gauge_fixed_ptm_gradient(kraus, povm, state, target_ptms) @ T
+    D_all = gauge_fixed_ptm_gradient(kraus, povm, state, target_ptms, target_spam, weights) @ T
     keep = np.linalg.norm(D_all, axis=1) > 1e-10                   # the constant first rows vanish on the tangent space
     mu_small, rate_grad = small_choi_gradient(kraus, povm, state)
     return dict(operators=(kraus, povm, state), gauge_info=info, T=T, D=D_all[keep], keep=keep,

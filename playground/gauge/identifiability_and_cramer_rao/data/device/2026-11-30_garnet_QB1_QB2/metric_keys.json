@@ -1,0 +1,4 @@
+{"prx_gate_error": ["fidelity_1qb_gates_averaged", "fidelity"],
+ "assignment_error": ["metrics.ssro.measure.assignment_error", "error"],
+ "initialization_error": ["characterization.model.init_error:herald=measure:measure=measure_fidelity", "error"],
+ "cz_gate_error": ["cz_gate_fidelity", "fidelity"]}

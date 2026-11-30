@@ -1,0 +1,180 @@
+{
+ "written_at": "2026-11-30T22:30:39+0100",
+ "calibration": "data/device/2026-11-30_garnet_QB1/calibration.json",
+ "snapshot": {
+  "backend": "garnet",
+  "source": "resonance REST",
+  "downloaded_at": "2026-11-30T22:29:37+0100",
+  "metric_keys": {
+   "prx_gate_error": [
+    "fidelity_1qb_gates_averaged",
+    "fidelity"
+   ],
+   "assignment_error": [
+    "metrics.ssro.measure.assignment_error",
+    "error"
+   ],
+   "initialization_error": [
+    "characterization.model.init_error:herald=measure:measure=measure_fidelity",
+    "error"
+   ],
+   "cz_gate_error": [
+    "cz_gate_fidelity",
+    "fidelity"
+   ]
+  },
+  "qubits": {
+   "QB1": {
+    "prx_gate_error": 0.00044605533411679055,
+    "assignment_error": 0.010499999999999954,
+    "initialization_error": 0.00225785653056243
+   }
+  },
+  "pairs": {}
+ },
+ "gate_set": "1QXYI",
+ "qubits": [
+  "QB1"
+ ],
+ "kraus_rank": 2,
+ "noise_seed": 7,
+ "high_scale": 2.0,
+ "margin": 1.5,
+ "delta": 0.01,
+ "budget": {
+  "max_total_shots": 1000000.0,
+  "max_shots_per_circuit": 10000.0
+ },
+ "grid": {
+  "L_list": [
+   16,
+   24,
+   32,
+   48,
+   64
+  ],
+  "N_list": [
+   60,
+   120,
+   240
+  ]
+ },
+ "target_infidelities": {
+  "gates": [
+   0.00044605533411679055,
+   0.00044605533411679055,
+   0.00044605533411679055
+  ],
+  "state": 0.00225785653056243,
+  "povm": 0.010499999999999954
+ },
+ "prior_reports": {
+  "nominal": {
+   "gate_set_name": "1QXYI",
+   "kraus_rank": 2,
+   "noise_seed": 7,
+   "scale": 1.0,
+   "gate_noise_strengths": [
+    0.05756076354644789,
+    0.06495041373775988,
+    0.045240183680967716
+   ],
+   "state_noise_strength": 0.09122938314975014,
+   "povm_noise_strength": 0.3407677148943416,
+   "requested_gate_infidelities": [
+    0.00044605533411679055,
+    0.00044605533411679055,
+    0.00044605533411679055
+   ],
+   "achieved_gate_infidelities": [
+    0.00044605533411686454,
+    0.0004460553341167165,
+    0.0004460553341176047
+   ],
+   "requested_state_infidelity": 0.00225785653056243,
+   "achieved_state_infidelity": 0.0022578565305614307,
+   "requested_povm_infidelity": 0.010499999999999954,
+   "achieved_povm_infidelity": 0.010499999999775023,
+   "incoherent_weight_per_gate": [
+    0.0005496163503025953,
+    0.00042212862304835674,
+    0.0003049173421785234
+   ]
+  },
+  "high": {
+   "gate_set_name": "1QXYI",
+   "kraus_rank": 2,
+   "noise_seed": 7,
+   "scale": 2.0,
+   "gate_noise_strengths": [
+    0.08143517354017415,
+    0.09182972975066434,
+    0.06397655647002291
+   ],
+   "state_noise_strength": 0.12900056902842374,
+   "povm_noise_strength": 0.48954387522751963,
+   "requested_gate_infidelities": [
+    0.0008921106682335811,
+    0.0008921106682335811,
+    0.0008921106682335811
+   ],
+   "achieved_gate_infidelities": [
+    0.0008921106682329889,
+    0.0008921106682328409,
+    0.0008921106682344693
+   ],
+   "requested_state_infidelity": 0.00451571306112486,
+   "achieved_state_infidelity": 0.004515713060707749,
+   "requested_povm_infidelity": 0.020999999999999908,
+   "achieved_povm_infidelity": 0.02099999999992619,
+   "incoherent_weight_per_gate": [
+    0.001099028804358193,
+    0.0008424385464473882,
+    0.0006106141673485332
+   ]
+  }
+ },
+ "tau0": {
+  "nominal": 0.012632608180463512,
+  "high": 0.01786085635599081
+ },
+ "identifiability_threshold": 30,
+ "reference_N": 60,
+ "regime_high": "A",
+ "bias_cap_high": 0.003297086413075896,
+ "selection": "smallest feasible N, then smallest m_design",
+ "design": {
+  "L_max": 64,
+  "N": 60,
+  "design_seed": 0,
+  "seq_len_list": [
+   1,
+   33,
+   64
+  ],
+  "num_shots": 500
+ },
+ "m": {
+  "vT_high": 320.6220927977681,
+  "vT_nominal": 252.3605994562446,
+  "LAN_high": 127588.72045509987,
+  "rate_high": 13355.957122797725,
+  "design": 480.9331391966522
+ },
+ "predictions": {
+  "nominal": {
+   "estimable_fraction": 1.0,
+   "within_delta_vt": 0.999382853508613,
+   "within_delta_lan": 0.6780750021253623,
+   "worst_vt": 0.0037180857529301795,
+   "worst_lan": 0.07623980904766572
+  },
+  "high": {
+   "estimable_fraction": 1.0,
+   "within_delta_vt": 0.9984050715732613,
+   "within_delta_lan": 0.6542892696082846,
+   "worst_vt": 0.0041722489092491,
+   "worst_lan": 0.08150139972910916
+  }
+ }
+}

@@ -1,0 +1,219 @@
+{
+ "written_at": "2026-11-30T23:13:57+0100",
+ "calibration": "data/device/2026-11-30_garnet_QB1_QB2/calibration.json",
+ "snapshot": {
+  "backend": "garnet",
+  "source": "resonance REST",
+  "downloaded_at": "2026-11-30T23:09:58+0100",
+  "metric_keys": {
+   "prx_gate_error": [
+    "fidelity_1qb_gates_averaged",
+    "fidelity"
+   ],
+   "assignment_error": [
+    "metrics.ssro.measure.assignment_error",
+    "error"
+   ],
+   "initialization_error": [
+    "characterization.model.init_error:herald=measure:measure=measure_fidelity",
+    "error"
+   ],
+   "cz_gate_error": [
+    "cz_gate_fidelity",
+    "fidelity"
+   ]
+  },
+  "qubits": {
+   "QB1": {
+    "prx_gate_error": 0.00044605533411679055,
+    "assignment_error": 0.010499999999999954,
+    "initialization_error": 0.00225785653056243
+   },
+   "QB2": {
+    "prx_gate_error": 0.00039127011910089493,
+    "assignment_error": 0.01749999999999996,
+    "initialization_error": 0.008937871778425643
+   }
+  },
+  "pairs": {
+   "QB1-QB2": {
+    "cz_gate_error": 0.0025584638188076436
+   }
+  }
+ },
+ "gate_set": "2QXYICZ",
+ "qubits": [
+  "QB1",
+  "QB2"
+ ],
+ "kraus_rank": 4,
+ "noise_seed": 7,
+ "high_scale": 2.0,
+ "margin": 1.5,
+ "delta": 0.01,
+ "budget": {
+  "max_total_shots": 1000000.0,
+  "max_shots_per_circuit": 10000.0
+ },
+ "grid": {
+  "L_list": [
+   14,
+   18,
+   23,
+   28,
+   36,
+   48
+  ],
+  "N_list": [
+   300,
+   400,
+   600,
+   1000
+  ]
+ },
+ "target_infidelities": {
+  "gates": [
+   0.0010047905438612225,
+   0.0010047905438612225,
+   0.0010047905438612225,
+   0.0010047905438612225,
+   0.0010047905438612225,
+   0.0025584638188076436
+  ],
+  "state": 0.011175547876823844,
+  "povm": 0.027816249999999876
+ },
+ "prior_reports": {
+  "nominal": {
+   "gate_set_name": "2QXYICZ",
+   "kraus_rank": 4,
+   "noise_seed": 7,
+   "scale": 1.0,
+   "gate_noise_strengths": [
+    0.06121120192427095,
+    0.06362519281822022,
+    0.06677996305222138,
+    0.06440893165293204,
+    0.06422555871724368,
+    0.11356603018104258
+   ],
+   "state_noise_strength": 0.20036232668209328,
+   "povm_noise_strength": 0.3374926050244376,
+   "requested_gate_infidelities": [
+    0.0010047905438612225,
+    0.0010047905438612225,
+    0.0010047905438612225,
+    0.0010047905438612225,
+    0.0010047905438612225,
+    0.0025584638188076436
+   ],
+   "achieved_gate_infidelities": [
+    0.0010047905438625548,
+    0.0010047905438619331,
+    0.0010047905438599792,
+    0.0010047905438605122,
+    0.0010047905438613114,
+    0.0025584638188076883
+   ],
+   "requested_state_infidelity": 0.011175547876823844,
+   "achieved_state_infidelity": 0.01117554787682351,
+   "requested_povm_infidelity": 0.027816249999999876,
+   "achieved_povm_infidelity": 0.027816250004776943,
+   "incoherent_weight_per_gate": [
+    0.000860156782586774,
+    0.000883367884651598,
+    0.0009812579211057049,
+    0.0008705402659042738,
+    0.0010356964527937773,
+    0.001966100729018705
+   ]
+  },
+  "high": {
+   "gate_set_name": "2QXYICZ",
+   "kraus_rank": 4,
+   "noise_seed": 7,
+   "scale": 2.0,
+   "gate_noise_strengths": [
+    0.08660189048642229,
+    0.09001171401305662,
+    0.09448760087039039,
+    0.09108218081069373,
+    0.09085686014630691,
+    0.16081278005442853
+   ],
+   "state_noise_strength": 0.28435173482475024,
+   "povm_noise_strength": 0.48018114696529607,
+   "requested_gate_infidelities": [
+    0.002009581087722445,
+    0.002009581087722445,
+    0.002009581087722445,
+    0.002009581087722445,
+    0.002009581087722445,
+    0.005116927637615287
+   ],
+   "achieved_gate_infidelities": [
+    0.0020095810876126666,
+    0.0020095810877174716,
+    0.002009581087723156,
+    0.0020095810877200472,
+    0.0020095810877208465,
+    0.005116927637615465
+   ],
+   "requested_state_infidelity": 0.022351095753647687,
+   "achieved_state_infidelity": 0.0223510957536478,
+   "requested_povm_infidelity": 0.05563249999999975,
+   "achieved_povm_infidelity": 0.05563250000042663,
+   "incoherent_weight_per_gate": [
+    0.0017200071708259879,
+    0.0017678277865771364,
+    0.0019625765773672033,
+    0.0017406241999198269,
+    0.0020707960665822256,
+    0.003937859581778502
+   ]
+  }
+ },
+ "tau0": {
+  "nominal": 0.007279348593953294,
+  "high": 0.01030703355523103
+ },
+ "identifiability_threshold": null,
+ "reference_N": 400,
+ "regime_high": "B",
+ "bias_cap_high": 0.011813578745336565,
+ "selection": "smallest feasible N, then smallest m_design",
+ "design": {
+  "L_max": 48,
+  "N": 300,
+  "design_seed": 0,
+  "seq_len_list": [
+   1,
+   25,
+   48
+  ],
+  "num_shots": 350
+ },
+ "m": {
+  "vT_high": 227.43621656534987,
+  "vT_nominal": 166.48553875218698,
+  "LAN_high": 3472.8660057516636,
+  "rate_high": 329542.17452588584,
+  "design": 341.15432484802477
+ },
+ "predictions": {
+  "nominal": {
+   "estimable_fraction": 1.0,
+   "within_delta_vt": 0.99958749825645,
+   "within_delta_lan": 0.7268830645316442,
+   "worst_vt": 0.0037141524522539097,
+   "worst_lan": 0.014337583828581251
+  },
+  "high": {
+   "estimable_fraction": 1.0,
+   "within_delta_vt": 0.9986281586674204,
+   "within_delta_lan": 0.6660962830276942,
+   "worst_vt": 0.0042424702058871935,
+   "worst_lan": 0.016071407760067193
+  }
+ }
+}

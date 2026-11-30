@@ -1,0 +1,31 @@
+{
+ "backend": "garnet",
+ "source": "resonance REST",
+ "downloaded_at": "2026-11-30T22:29:37+0100",
+ "metric_keys": {
+  "prx_gate_error": [
+   "fidelity_1qb_gates_averaged",
+   "fidelity"
+  ],
+  "assignment_error": [
+   "metrics.ssro.measure.assignment_error",
+   "error"
+  ],
+  "initialization_error": [
+   "characterization.model.init_error:herald=measure:measure=measure_fidelity",
+   "error"
+  ],
+  "cz_gate_error": [
+   "cz_gate_fidelity",
+   "fidelity"
+  ]
+ },
+ "qubits": {
+  "QB1": {
+   "prx_gate_error": 0.00044605533411679055,
+   "assignment_error": 0.010499999999999954,
+   "initialization_error": 0.00225785653056243
+  }
+ },
+ "pairs": {}
+}
