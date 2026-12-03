@@ -212,7 +212,7 @@ Revised 2026-11-30 after the device test (3.6), which ran items 1–3, 5 and 6 a
 - **Mismatch in one component only,** e.g. the right coherent error but a worse $T_1$: `noise_strength` scales everything together.
 - **Drift, leakage and non-Markovian noise** (VALIDITY 6). On the device they are present but not separated: the 2Q deviance excess (3.6) is not attributed to any of them.
 - **Statistics:** one noise seed per strength, one design seed, 10 refits per case (each rmse ±24%). Device: one run per system, one calibration set, one qubit and one pair; no repeated runs, so drift between runs and the spread from model violation are not measured directly.
-- **More qubits:** the 4Q pipeline (matrix-free Fisher, scripts 20 and 27) has not been run with a rough prior.
+- **More qubits:** the 4Q pipeline (matrix-free Fisher, scripts 20 and 27) has not been run with a rough prior. The plan of the four-qubit device run, and its results as they come in, are in [FOUR_QUBIT_DEVICE.md](FOUR_QUBIT_DEVICE.md).
 
 ---
 

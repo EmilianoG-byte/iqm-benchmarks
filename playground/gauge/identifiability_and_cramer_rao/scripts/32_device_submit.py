@@ -29,7 +29,7 @@ import ptm_design as pdz
 import device_run
 from mGST.simulate import generate_sequence_indices
 
-NUM_GATES = {"1QXYI": 3, "2QXYICZ": 6}
+NUM_GATES = {"1QXYI": 3, "2QXYICZ": 6, "4QXYCZ": 9}
 
 
 def connect(calibration_set_id=None, url=device_run.GARNET_URL):

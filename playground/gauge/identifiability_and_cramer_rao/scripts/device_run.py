@@ -26,8 +26,9 @@ IDLE_ANGLE = 1e-9
 
 def device_gate_set(gate_set_name):
     """The gates of `gate_set_name` as qiskit circuits on the logical qubits, in the order of the mGST targets
-    (`get_target_operators_gate_set_name`): 1QXYI = [Idle, Rx(pi/2), Ry(pi/2)];
-    2QXYICZ = [Idle, Rx(pi/2) q0, Rx(pi/2) q1, Ry(pi/2) q0, Ry(pi/2) q1, CZ]."""
+    (`device_prior.target_gate_set`): 1QXYI = [Idle, Rx(pi/2), Ry(pi/2)];
+    2QXYICZ = [Idle, Rx(pi/2) q0, Rx(pi/2) q1, Ry(pi/2) q0, Ry(pi/2) q1, CZ];
+    4QXYCZ = [Rx(pi/2) q0..q3, Ry(pi/2) q0..q3, CZ(q0, q1) CZ(q2, q3)], the order of `create_4q_gst_config` (no Idle)."""
     rx, ry = RGate(np.pi / 2, 0), RGate(np.pi / 2, np.pi / 2)
     if gate_set_name == "1QXYI":
         placements = [[(RGate(IDLE_ANGLE, 0), [0])], [(rx, [0])], [(ry, [0])]]
@@ -36,6 +37,10 @@ def device_gate_set(gate_set_name):
         placements = [[(RGate(IDLE_ANGLE, 0), [0]), (RGate(IDLE_ANGLE, 0), [1])], [(rx, [0])], [(rx, [1])], [(ry, [0])], [(ry, [1])],
                       [(CZGate(), [0, 1])]]
         num_qubits = 2
+    elif gate_set_name == "4QXYCZ":
+        placements = ([[(rx, [qubit])] for qubit in range(4)] + [[(ry, [qubit])] for qubit in range(4)]
+                      + [[(CZGate(), [0, 1]), (CZGate(), [2, 3])]])
+        num_qubits = 4
     else:
         raise ValueError(f"unknown gate set {gate_set_name}")
     gates = []

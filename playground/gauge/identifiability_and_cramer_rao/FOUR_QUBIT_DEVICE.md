@@ -1,0 +1,504 @@
+# Four qubits on IQM Garnet: experiment design, device run, fit and bootstrap
+
+Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md), [PTM_PRECISION.md](PTM_PRECISION.md) and [OPTIMIZATION.md](OPTIMIZATION.md), written 2026-12-03 with Claude. It starts as the plan of the four-qubit run. Sections 6–8 are filled at the three checkpoints of the plan. It answers one question:
+
+> The design recipe of TRANSFERABILITY §4 reached its target on Garnet at one and two qubits. Which four-qubit design $(N, m, L_{\max})$ does it give, does the four-qubit fit and bootstrap work as at two qubits, and does the design reach $\delta$ on the device?
+
+**Provenance convention** as in the other files: **[Source: …]** literature, marked **(checked)** if compared with the text; **[Derived here]**; **[Numerical: …]**.
+
+---
+
+## Contents
+
+0. [Terms](#0-terms)
+1. [Plan in brief](#1-plan-in-brief)
+2. [Status: what is at the level of the one- and two-qubit runs](#2-status-what-is-at-the-level-of-the-one--and-two-qubit-runs)
+3. [Design points, and why](#3-design-points-and-why)
+4. [Stages and checkpoints](#4-stages-and-checkpoints)
+5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
+6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan)
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal)
+8. [Checkpoint 3: device](#8-checkpoint-3-device)
+
+---
+
+## 0. Terms
+
+| Term | Meaning |
+|---|---|
+| 1Q, 2Q, 4Q | one, two, four qubits |
+| GST, PTM, RB | gate set tomography; Pauli transfer matrix; randomized benchmarking |
+| SPAM, POVM | state preparation and measurement; positive operator-valued measure (the measurement model) |
+| $N$, $m$, $L_{\max}$ | number of circuits; shots per circuit; maximal sequence length |
+| $\delta$ | $10^{-2}$, the target half-width per PTM element |
+| $F_1$ | one-shot Fisher information in tangent coordinates, $D\times D$ with $D = 18\,047$ at 4Q with ranks 4/4/4 |
+| LAN width | local-asymptotic-normality width $\sigma_f^{\rm LAN} = \sqrt{\mathbf d_f^\top F^+\mathbf d_f}$, $\mathbf d_f$ the gauge-fixed gradient of element $f$ |
+| vT width | van Trees width $\sigma_f^{\rm vT}(\tau)$ with prior width $\tau = 2\tau_0$ ([3.3](#33-the-prior-width-tau_0-and-its-reference-design)) |
+| $m_{\rm vT}$ | the smallest $m$ with $1.96\max_f\sigma_f^{\rm vT}\le\delta$ |
+| $n_{\rm id}$, $N_{\rm id}$ | number of identifiable parameters; $\lceil n_{\rm id}/15\rceil$, the smallest $N$ that can reach full rank with 16 outcomes |
+| prior ×1, ×2, ×4 | rough prior (TRANSFERABILITY §0) matched to 1, 2 or 4 times the calibration infidelities; ×1 = nominal, ×2 = high |
+| $m_{\rm run}$ | $\lfloor10^6/N\rfloor$, rounded down to a multiple of 10: the full shot budget |
+| margin | $m_{\rm run}/(1.5\,m_{\rm vT})$; a design is feasible if the margin is at least 1 |
+| T3 settings | optimizer settings of the 2Q refit test: 20 outer iterations, stop below 1 nat or $10^{-3}$ relative change (script 17 "default") |
+| deviance | $D = 2m\sum f\log(f/p)$ over circuits and outcomes; $\Lambda = D(\text{truth}) - D(\text{estimate})$ |
+| Baldur | the remote compute server: about 100 GB of free memory; core count to be recorded in Stage 0 |
+| BLAS, JIT | the linear-algebra library behind numpy/scipy; just-in-time compilation (JAX) |
+
+---
+
+## 1. Plan in brief
+
+- **System.** Garnet qubits QB1, QB2, QB4, QB5, a square of the lattice. The gate set of `create_4q_gst_config`:
+  - $R_x(\pi/2)$ on each qubit;
+  - $R_y(\pi/2)$ on each qubit;
+  - one CZ–CZ layer on QB1–QB2 and QB4–QB5.
+
+  Nine gates; this is the layout of both earlier 4Q runs (October 2025, February 2026). Model ranks: Kraus 4, state 4, POVM 4.
+- **Budget.** All of it: $Nm = 10^6$, $m\le10^4$.
+- **Recipe.** As at 2Q (TRANSFERABILITY §4):
+  - a rough prior from four calibration numbers per qubit;
+  - design at ×2, check at ×1;
+  - $m\ge1.5\,m_{\rm vT}$;
+  - one fit from the perturbed target with the T3 settings;
+  - a parametric bootstrap.
+- **Selection.** Among feasible designs, the largest margin. Designs within 20% of the best margin count as tied, and among them the smallest $N L_{\max}$ wins, because fit time grows with it. The selection is a proposal; the design is fixed at checkpoint 1.
+- **Three checkpoints.** At each one all outputs are saved, fetched from Baldur and plotted in a notebook, and the learnings are written here. Then the next step is decided.
+  1. **Design scan**, before any fit: designs, predicted errors, the two priors compared, costs.
+  2. **Rehearsal**: two simulated fits at the chosen design, with convergence trajectories.
+  3. **Device**: fit, bootstrap and the results R1–R5 of the 2Q run.
+- **No automatic escalation.** If a rehearsal fit does not converge satisfactorily, the trajectories are inspected and the plan is revised. The tight stopping rule (60 outer iterations, 0.02 nat) is not applied by default.
+
+---
+
+## 2. Status: what is at the level of the one- and two-qubit runs
+
+[Derived here, from a read of the scripts and of VALIDITY 8.1–8.3 on 2026-12-03.]
+
+**The design side is, once the existing pieces are connected. The fitting side is not.**
+
+| Step of the 1Q/2Q recipe | 4Q status |
+|---|---|
+| Rough prior from calibration (`device_prior.py`) | **Missing.** It knows only the 1Q/2Q gate-set names and the 2Q embedding factor 6/5. State and POVM rank are fixed at $d$, which is 16 at 4Q (`device_prior.py:210`) |
+| Fisher information per design | **Validated.** `fisher_dense.py` matches the 2Q SVD route to $10^{-8}$, including `design_requirements`. At 4Q it matches the matrix-free route, and the rank reached $n_{\rm id}$ (VALIDITY 8.3). Never run at Garnet-level noise, so $\lambda_{\min}/\lambda_{\max}\gg10^{-12}$ has to be checked there |
+| $\tau_0$, $m_{\rm vT}$, selection, predicted fraction within $\delta$ (`device_design.py`, script 31) | **Not connected.** `fisher_dense.design_scan_row` feeds `ptm_design.design_requirements` (`num_gates=9`, gate rates only). Scripts 31 and 33 call the SVD route, which needs arrays of 23–97 GB at 4Q |
+| Simulated refit test of the rule | 2Q: T3, noise mismatch, model violation, warm starts (TRANSFERABILITY 3.1–3.5). **4Q: none** (VALIDITY 8.2, "What does not carry over", item 1) |
+| Fit: log-likelihood, T3 settings, perturbed-target start | 2Q: 63 s. **4Q: never run.** The only rank-4/4/4 4Q fit minimized least squares, with code older than the JIT objective: 7.75 h at $N = 10^4$, $L_{\max} = 19$, 3 outer iterations [Numerical: `../../4q_gst/high_num_sequences_higher_rank.ipynb`] |
+| Bootstrap | 2Q: 50 replicates of 26 s each. **4Q:** depends on the fit time. Script 33 runs serially and simulates with an eager Python loop. Its optimizer certificate and its GL-gauge diagnosis (GL: the full group of gauge frame changes) need arrays of 0.1–0.3 TB at 4Q |
+| Submission (`32_device_submit.py`, `device_run.py`) | **Small gap:** no 4Q gate-set branch. Bit order and the transpilation checks already work for any number of qubits |
+
+- **Design.** It needs wiring and one precision check, no new numerics.
+- **Fitting.** The 4Q fit is the gap. Its run time sets the bootstrap size, and its accuracy has never been measured. The fit probe (Stage 2) and the rehearsal (Stage 3) close it before any device time is spent.
+- **Already settled by the recipe.** VALIDITY 8.3 left open whether the small eigenvalues of the state and the effects enter the rate criterion. In the recipe the rate criterion is context only, because it raised false alarms (TRANSFERABILITY 3.2, §4.3), so the question does not affect the decision.
+
+---
+
+## 3. Design points, and why
+
+All numbers in this section use the Garnet calibration set `3dc26f68-137a-464b-9fb4-e835859d472a` (2026-11-30, saved in `data/device/2026-11-30_garnet_QB1_QB2/calibration_raw.json`) for QB1, QB2, QB4, QB5. **This is a provisional snapshot.** The calibration of the run day replaces it in Stage 4.
+
+### 3.1 Target infidelities at four qubits
+
+[Derived here, generalizing the docstring of `device_prior.py`.]
+
+- From $F_{\rm avg} = (DF_e + 1)/(D + 1)$ [Source: Horodecki et al. 1999; Nielsen 2002; from memory, not checked, as in `device_prior.py`]: $r_{\rm avg} = \tfrac{D}{D+1}\,r_e$ with $r_e = 1 - F_e$.
+- For a trace-preserving channel with PTM $R$, $F_e = \operatorname{tr}R/D^2$. Since $\operatorname{tr}(R_A\otimes R_B) = \operatorname{tr}R_A\operatorname{tr}R_B$:
+  - $F_e$ is multiplicative under tensor products;
+  - a channel tensored with the identity keeps its $F_e$;
+  - $r_e$ of a product adds to first order.
+- **One-qubit gate in four qubits:** $r_{\rm avg,4Q} = \tfrac{16}{17}\cdot\tfrac32\,r_{\rm avg,1Q} = \tfrac{24}{17}\,r_{\rm avg,1Q}$. At $D = 4$ the same formula gives the $\tfrac65$ of the 2Q run.
+- **CZ in four qubits:** $r_{\rm avg,4Q} = \tfrac{16}{17}\cdot\tfrac54\,r_{\rm cz} = \tfrac{20}{17}\,r_{\rm cz}$.
+- As at 2Q, each one-qubit slot counts the errors of all qubits: the spectators idle for one prx duration, and their error is taken as their prx error.
+
+| Operator | Rule | ×1 | ×2 |
+|---|---|---|---|
+| each of the 8 $R_x$/$R_y$ slots | $\tfrac{24}{17}\sum_qr_{{\rm prx},q}$, with $\sum_q r_{{\rm prx},q} = 2.13\times10^{-3}$ | $3.0\times10^{-3}$ | $6.0\times10^{-3}$ |
+| CZ–CZ | $\tfrac{20}{17}(2.56 + 5.05)\times10^{-3}$ | $9.0\times10^{-3}$ | $1.8\times10^{-2}$ |
+| state | $1 - \prod_q(1 - \epsilon_q)$ | $1.8\times10^{-2}$ | $3.6\times10^{-2}$ |
+| POVM | $1 - \prod_q(1 - e_q)$; QB5 has a readout assignment error of 4.1% | $7.5\times10^{-2}$ | $1.5\times10^{-1}$ |
+
+### 3.2 Why two priors, and a third at the chosen design
+
+- **The 1Q/2Q recipe.** Design at ×2 and check at ×1: $m\ge1.5\,m_{\rm vT}$ at both.
+- **Why ×2 decides.** A design holds for every less noisy truth and fails for noisier ones beyond a factor of about 1.4 in noise strength, i.e. about 2 in infidelity (TRANSFERABILITY 3.2). The ×1 check therefore rarely binds: at 2Q, $m_{\rm vT}$ was 227 at ×2 and 166 at ×1 (`data/device/2026-11-30_garnet_QB1_QB2/design.json`).
+- **What the device showed** (TRANSFERABILITY 3.6, points 3 and 4).
+  - Its incoherent weight per gate was 1–3.7 times the ×1 prior. For several gates it exceeded even ×2: $R_x$ and $R_y$ at 1Q; the Idle, $R_x$ on QB2 and $R_y$ on QB1 at 2Q.
+  - At the chosen designs the device needed 0.98–0.99 times the ×2 prior's $m_{\rm vT}$. Over the whole grid it needed up to 1.4 times.
+  - So neither the doubling alone nor the 1.5 margin alone was conservative everywhere; together they were.
+- **Here.**
+  - Both priors at **every** scan point, so that checkpoint 1 shows how far they differ and whether that changes the design.
+  - A **×4 prior at the selected design only.** Together with ×1 and ×2 it shows how much noisier than its calibration the device may be before the design misses $\delta$ at the full budget.
+
+### 3.3 The prior width $\tau_0$ and its reference design
+
+- **Why a prior width is needed.** The van Trees width needs a prior width $\tau$ for the directions that the data barely constrain, which are the incoherent rates. Without it those widths are LAN widths, which at 2Q overstated the real spread 5–19 times (TRANSFERABILITY 3.6, point 2).
+- **The formula.** The recipe uses $\tau = 2\tau_0$ (PTM_PRECISION 3.6; `fisher_dense.prior_width`), with
+
+  $$
+  \tau_0 = \sqrt{\frac{d\sum_g(1-\mu_{1,g})}{n_{\rm id} - n_{\rm eff}}},\qquad n_{\rm eff} = \#\{k:\ 1000\,\lambda_k > \varepsilon^{-2}\},\ \varepsilon = 10^{-2}.
+  $$
+
+  This is the squared norm of the prior's incoherent part, spread evenly over the directions that the data do not resolve.
+- **Why a reference design.** $n_{\rm eff}$ depends on the design. So $\tau_0$ is computed once per prior at one fixed reference design and then used for every design; this way all designs are compared under the same prior.
+- **The choice.**
+  - At 2Q the reference was $N = 400\approx2N_{\rm id}$, $L_{\max} = 14$.
+  - At 4Q it is **$(N, L_{\max}) = (2300, 24)$**: about $2N_{\rm id}$, at the shallowest depth of the grid.
+  - This is the first scan point, so the reference costs no extra evaluation.
+  - Each prior (×1, ×2, ×4) gets its own $\tau_0$, because $\tau$ must follow the assumed noise (TRANSFERABILITY 3.2).
+
+### 3.4 The grid
+
+**Number of circuits: $N\in\{1750, 2300, 3500\} = \{1.5, 2, 3\}\times N_{\rm id}$**, so $m_{\rm run}\in\{570, 430, 280\}$.
+
+- $n_{\rm id}$ by the counting of VALIDITY 8, with 9 gates, $d = n_{\rm out} = 16$ and all ranks 4:
+
+  $$
+  n_{\rm id} = 9\,(2\cdot256\cdot4 - 256 - 16) + (2\cdot16\cdot4 - 16 - 1) + (2\cdot16\cdot16\cdot4 - 256 - 16\cdot16) - 255 = 17\,376,
+  $$
+
+  so $N_{\rm id} = 1159$. At $N = 2000$ the numerical rank reached this value (VALIDITY 8.3).
+- 1.5× is close to the 2Q device's 1.44× ($N = 300$ against 208), which reached $\delta$.
+- 2× is the recommendation of VALIDITY 7.1, item 5.
+- 3× is where the 2Q scan stopped improving. At $L_{\max} = 48$, $N\,m_{\rm vT}$ was $68\times10^3$, $55\times10^3$, $50\times10^3$ and $50\times10^3$ for $N = 300$, 400, 600 and 1000 [Numerical: `data/device/2026-11-30_garnet_QB1_QB2/requirements_high.csv`].
+
+**Maximal depth: $L_{\max}\in\{24, 40, 64\}$.**
+
+- **Rule.** The useful depth is about $L^*\approx1/(2\bar r)$, with $\bar r$ the incoherent rate per gate (PTM_PRECISION 4.3, a heuristic). At 2Q, noise 0.3 ($1-\mu_1\approx2\times10^{-2}$), it predicts 20–25, and the gain stopped at about $L_{\max} = 23$ (`../depth_check_2q.ipynb`, conclusion 2).
+- **Proxy for $\bar r$.** The target infidelity: in the 2Q priors the incoherent weight per gate was 0.77–1.03 times its target [Numerical: 2Q `design.json`, `incoherent_weight_per_gate`].
+- **Values** [Derived here]. Averaged over a random sequence, $\bar r = (8\,r_{1Q} + r_{\rm CZCZ})/9$:
+  - $L^*\approx136$ at ×1;
+  - $L^*\approx68$ at ×2;
+  - $L^*\approx28$ for CZ–CZ alone at ×2.
+- **Cap at 64.**
+  - The 2Q device's incoherent weight was 1–3.7 times ×1.
+  - Leakage and drift are outside the model and can only lower $L^*$.
+  - 64 is just below the ×2 value and equals the 1Q device cap.
+- **The other depths.** 24 lies below the worst gate's $L^*$ at ×2; 40 is between.
+- **Fit cost.** It grows about linearly with $L_{\max}$, because sequences are padded to $L_{\max}$ in the contraction; the tie-break of the selection accounts for this.
+
+### 3.5 Order of evaluation
+
+One evaluation is one prior at one design: $F_1$, its eigendecomposition, and the widths of all 587 520 elements on the 101-point $m$ grid. On the M2 Pro laptop this took about 21 min and 5.2 GB (VALIDITY 8.3); the Baldur numbers come from round 1.
+
+1. **Round 1, 6 evaluations in parallel.**
+   - $(2300, 24)$, $(2300, 40)$, $(2300, 64)$, each at ×1 and ×2.
+   - The widths step of each process waits for the $\tau_0$ of its prior from the reference point, so all six eigendecompositions run at once.
+2. **Round 2, 4 evaluations.** $N = 1750$ and $3500$ at ×1 and ×2, at the depth with the largest margin at $N = 2300$.
+3. **Round 3, 3 evaluations.** Two diagnostics at the design that the selection proposes.
+   - **×4 prior** (2 evaluations: its $\tau_0$ at the reference, then the design), for the reason of 3.2.
+   - **Rare outcomes** (1 evaluation).
+     - *Why.* At 4Q many outcomes have expected counts $mp < 5$: 46% in the February 2026 device data and 14–53% in simulation (VALIDITY 8.1). The Fisher information treats every outcome as if its count were large, which is poor below about 5.
+     - *The check* (VALIDITY 4.5(c)). Per circuit, merge all outcomes with $mp < 5$ at $m_{\rm run}$ into one, recompute $F_1$ and the width of the worst element.
+     - *Reading.* If the width barely changes (2Q: +2.7%, VALIDITY 8.1), the prediction does not rely on rare outcomes. VALIDITY 8.2 lists this check as open at 4Q.
+
+If round 1 shows that Baldur runs about 9 evaluations at once without slowing down, rounds 1 and 2 become a full $3\times3$ grid in one round.
+
+### 3.6 Criterion
+
+- $m_{\rm vT}$ as at 2Q, per prior, with $\tau = 2\tau_0$ of that prior.
+- A design is **feasible** if:
+  - $1.5\max\big(m_{\rm vT}(\times2), m_{\rm vT}(\times1)\big)\le m_{\rm run}$;
+  - the numerical rank is 17 376;
+  - every element is estimable;
+  - $\lambda_{\min}/\lambda_{\max}\gg10^{-12}$ (the precision bound of the Gram route, VALIDITY 8.2–8.3).
+- Among feasible designs, the selection of Section 1 applies.
+
+---
+
+## 4. Stages and checkpoints
+
+### Stage 0: Baldur setup
+
+1. **Code and data.** Push the branch and pull it on Baldur (`~/iqm-benchmarks`, venv `~/venvs/qcvv-env`, installed as in `../../baldur/qcvv-requirements-minimal.txt`). Copy `data/device/2026-11-30_*`.
+2. **Machine.** Record `nproc`, free memory, `numpy.show_config()` and the jax version (x64 enabled).
+3. **Runner** `../../baldur/run.sh <name> <command>`:
+   - starts the command in tmux;
+   - sets the threads per process (OMP, OpenBLAS, MKL, XLA intra-op), so that parallel processes do not oversubscribe the cores;
+   - logs to `logs/<name>.log` with `/usr/bin/time -v`, which records wall time and peak memory.
+   - Every script skips outputs that already exist, so interrupted runs resume.
+4. **Retrieval.** `../../baldur/fetch.sh` copies `data/design_4q/`, `data/rehearsal_4q/`, `data/device/…` and `logs/` back with rsync. Large arrays stay out of git; the notebooks read the local copies.
+
+**How to run Stage 2 on Baldur** (implemented 2026-12-03; `../../baldur/stage2_design.sh` calls scripts 34 and 35 through `run.sh`, one tmux session per process, cores split evenly):
+
+```bash
+cd ~/iqm-benchmarks && git pull
+playground/baldur/stage2_design.sh setup     # snapshot of 2026-11-30, QB1 QB2 QB4 QB5 -> data/design_4q/2026-12-03_provisional
+playground/baldur/stage2_design.sh priors    # priors x1, x2, x4 in parallel
+playground/baldur/stage2_design.sh round1    # 6 evaluations at N = 2300 and the fit probes at L_max = 24, 64
+playground/baldur/stage2_design.sh status    # running sessions and finished evaluations (tail -f logs/<name>.log)
+playground/baldur/stage2_design.sh select    # requirements table and proposed depth
+playground/baldur/stage2_design.sh round2    # N = 1750, 3500 at that depth
+playground/baldur/stage2_design.sh select    # proposed design
+playground/baldur/stage2_design.sh round3    # x4 prior and rare-outcome check at the proposed design
+playground/baldur/stage2_design.sh select
+# on the workstation:
+BALDUR=<ssh host> playground/baldur/fetch.sh
+```
+
+Stage 3 on Baldur, after the design is fixed at checkpoint 1 (`../../baldur/stage3_rehearsal.sh`):
+
+```bash
+playground/baldur/stage3_rehearsal.sh setup    # rehearsal folder from the design run and its selection.json
+playground/baldur/stage3_rehearsal.sh truth    # the truth: prior x2 with noise seed 42
+playground/baldur/stage3_rehearsal.sh run      # fits of datasets 0 and 1, and the vT widths at the truth, in parallel
+```
+
+**Implementation status (2026-12-03).**
+
+| Piece | Status |
+|---|---|
+| `scripts/device_prior.py`: 4QXYCZ, embedding rule general in $D$, state and POVM rank, CZ pairs in the snapshot | done; self-check passed |
+| `scripts/device_design_dense.py`, `scripts/34_device_design_4q.py` (setup, prior, point, merged, select) | done; tested at 2Q |
+| `scripts/device_fit.py`, `scripts/35_rehearsal_4q.py` (probe, setup, fit) | done; tested at 2Q |
+| `../../baldur/run.sh`, `stage2_design.sh`, `stage3_rehearsal.sh`, `fetch.sh` | written; bash syntax checked; first real run on Baldur |
+| notebooks `../device_design_4q.ipynb`, `../rehearsal_4q.ipynb` | done; executed on the 2Q test outputs |
+| `device_run.py`, `32_device_submit.py`: 4QXYCZ branch | done; the 9 placed gates equal the mGST targets ($|\operatorname{tr}U^\dagger U_{\rm target}|/d = 1$ to $10^{-12}$) |
+| Stage 4 `pin` (run-day re-evaluation and pre-registration), script 36, `../device_transferability_4q.ipynb` | not yet; written while Stages 2–3 run |
+
+**Checks of the new code** [Numerical: 2026-12-03, laptop; outputs in the session scratchpad, not kept].
+
+- *Embedding rule* (`device_prior.py selfcheck`): depolarizing channels embedded by tensor product give $r_{\rm avg}$ ratios 1.200000 (1Q in 2Q), 1.411765 = 24/17 (1Q in 4Q) and 1.176471 = 20/17 (2Q in 4Q); the rule agrees to $1.5\times10^{-14}$. The targets of the saved 1Q and 2Q runs are reproduced exactly.
+- *Four-qubit priors* (`selfcheck --four-qubits`, example calibration numbers with POVM targets up to 0.39, above Garnet's 0.30 at ×4): every operator within $3\times10^{-10}$ of its target at ×1, ×2 and ×4. POVM noise strengths 0.62, 0.90 and 1.36, inside the search interval [0, 2]. $1-\mu_1$ is 0.78 times the target for the one-qubit slots and for CZ–CZ, inside the 0.77–1.03 of the 2Q priors. 13–16 min per prior on a shared laptop.
+- *Design pipeline at two qubits* (script 34 on the 2Q gate set with the 2Q snapshot and reference design $(400, 14)$). It reproduces the saved 2Q design of TRANSFERABILITY 3.6:
+
+  | | new code | saved 2Q run |
+  |---|---|---|
+  | $\tau_0$ at ×2 / ×1 | $1.0307\times10^{-2}$ / $7.2793\times10^{-3}$ | 0.010307 / 0.0072793 |
+  | $(400, 14)$ at ×2: $m_{\rm vT}$, $m_{\rm LAN}$, $m_{\rm rate}$ | 945, 7721, $5.47\times10^5$ | 944.9, 7721.1, $5.47\times10^5$ |
+  | $(300, 48)$: $m_{\rm vT}$ at ×2 / ×1, $m_{\rm LAN}$ at ×2 | 227 / 166, 3473 | 227.4 / 166.5, 3472.9 |
+
+  The selection proposes $(300, 48)$, the design that ran on the device. The rare-outcome check merges nothing at 2Q and returns the unmerged widths (LAN ratio 1.0000000000, vT ratio 0.99994).
+- *Fit and rehearsal at two qubits* (script 35 at $(300, 48)$, $m = 3330$, truth = 2Q prior ×2 with seed 42).
+  - The T3 fit stopped on its relative-change tolerance after 19 outer iterations, in 2.6 min. The trajectory recorder gave the time of every block: about 7 s per outer iteration, and 11 s of setup before the first block.
+  - $\Lambda = 365$, i.e. $0.58\,n_{\rm id}$.
+  - All elements are within $\delta$.
+  - Median $|{\rm error}|/\sigma^{\rm vT}$ is 0.86 times the Gaussian 0.674 at the design prior, and 0.81 at the truth (2Q device: 0.81–1.08).
+
+**Sizes.** A four-qubit point file holds about 30 MB of per-element arrays. `data/design_4q/` and `data/rehearsal_4q/` ignore `*.npz` in git; the JSON summaries, which hold every number of the tables, can be committed.
+
+### Stage 1: four-qubit rough prior (extend `scripts/device_prior.py`)
+
+- **Gate set.** A playground-only name `"4QXYCZ"`. Targets are built as in `four_qubit_gate_set` of `scripts/27_dense_fisher_four_qubits.py`: `create_4q_gst_config`, `target_kraus_tensor_from_configuration`, `generate_target_povm(16)`, `generate_target_state(16)`.
+- **Infidelities.** `target_infidelities` becomes general in $D$, with the rules of 3.1. The snapshot accepts any list of qubits plus the CZ pairs of the gate set.
+- **Ranks.** `state_rank` and `povm_rank` become arguments: 4 at 4Q, default $d$ so that 1Q and 2Q are unchanged.
+- **Strength search.** The POVM target is 0.15 at ×2 and 0.30 at ×4. Check that the infidelity is monotone in the noise strength and that the search interval [0, 2] reaches the target; widen it if not. If the search is slow (about 1200 four-qubit assemblies), cache the noise tensors per strength.
+- **Self-check.**
+  - A depolarizing 1Q channel and a 2Q channel embedded in four qubits reproduce 24/17 and 20/17.
+  - Every operator of each prior is within 1% of its target.
+
+### Stage 2: design scan and fit probe
+
+**Design scan** (new module `scripts/device_design_dense.py`, new script `scripts/34_device_design_4q.py`).
+
+- **Module.** Thin wrappers over `fisher_dense`:
+  - `evaluate_design` at the prior gauge-fixed by `fisher_matrix_free.gauge_fix_to_target`;
+  - $\tau_0$ from `prior_width` at the reference;
+  - `design_scan_row`, with the rates restricted to the gate eigenvalues;
+  - `ptm_design.design_requirements(..., num_gates=9, tau_index=0)`;
+  - the margin selection.
+- **Script modes.**
+  - `prior`: snapshot, then `priors.npz` at ×1, ×2 and ×4.
+  - `point --N --L --scale`: one process per evaluation.
+  - `merged`: the rare-outcome check.
+  - `select`: requirements table and proposed design.
+  - `pin`: run day, Stage 4.
+- **Saved per evaluation** (`data/design_4q/points/N<N>_L<L>_x<scale>.npz`, about 50 MB):
+  - configuration and circuit indices;
+  - wall time and peak memory per step (tangent basis, Jacobian, $F_1$, eigendecomposition, gauge correction, element widths, rates);
+  - all eigenvalues, rank, $\lambda_{\min}/\lambda_{\max}$, spectral gap, $\tau_0$, $n_{\rm eff}$;
+  - per element: estimability, kernel share, LAN width, vT width at $m_{\rm run}$ and at $m_{\rm vT}$;
+  - the worst vT width over the $m$ grid and its element;
+  - small eigenvalues of gates, state and effects, with widths and rate resolutions;
+  - shares of outcomes with $mp < 5$ and $mp < 1$ at $m_{\rm run}$;
+  - $m_{\rm vT}$, $m_{\rm LAN}$, $m_{\rm rate}$, regime, margin, and the predicted fraction of elements within $\delta$ at $m_{\rm run}$.
+- Scripts 31 and 33 stay unchanged; they produced the 1Q/2Q results.
+
+**Fit probe** (new module `scripts/device_fit.py`, in parallel with round 1).
+
+- **The fit function used everywhere after this** (rehearsal, device, bootstrap): `run_optimization_workflow` with:
+  - the log-likelihood, the T3 settings, `gauge_optimize=False`;
+  - a perturbed-target start: `get_compressed_perturbed_kraus_from_superop` with seed 42, and state and POVM perturbed, then truncated to rank 4;
+  - `compute_least_squares` off (a Python loop after every block);
+  - no optimizer certificate. It is not meaningful with the LAN widths (TRANSFERABILITY 3.6, point 6) and is infeasible at 4Q.
+- **Trajectory.** After every block (POVM, Kraus, state) of every outer iteration: wall-clock time, cost converted to deviance, and gradient norm where available, plus the stopping reason. If `run_optimization_workflow` does not expose this, an additive callback goes into the playground wrapper; failing that, a minimal optional hook into `src/mGST/trust_region.py`.
+- **Simulation.** Probabilities from `gauge_analysis._circuit_probabilities` (vectorized), then multinomial sampling. This replaces the eager loop of `compute_probability_matrices`.
+- **Probe.**
+  - At $(2300, 24)$ and $(2300, 64)$, one dataset from the ×2 prior.
+  - Time the JIT compilation, one cost and gradient, and one outer iteration; record peak memory.
+  - This extrapolates the fit time per design: at most 20 outer iterations.
+- **Compilation.** If it takes more than about 10% of a fit, the data become arguments of the jitted objective instead of constants (`src/mGST/jitted_objective.py`). Only if needed.
+
+### ■ Checkpoint 1: design report
+
+**Notebook** `../device_design_4q.ipynb`, read-only, from the fetched outputs. Figures:
+
+1. Scan map: worst-element $1.96\,\sigma^{\rm vT}$ at $m_{\rm run}$ against $L_{\max}$, one line per $N$, at ×1 and ×2, with a line at $\delta$.
+2. Margins: $m_{\rm run}$ against $1.5\,m_{\rm vT}$ per design and prior, feasible designs marked.
+3. Design curves: worst-element width against $m$ per design (×1, ×2, and ×4 at the selected design), with $\delta$ and $m_{\rm run}$.
+4. Predicted fraction of elements within a tolerance $t$, for every $t$, at the selected design and each prior. The device bootstrap is compared with this curve later.
+5. Priors compared:
+   - $m_{\rm vT}(\times2)/m_{\rm vT}(\times1)$ per design;
+   - per-element widths at ×2 against ×1;
+   - the width at $m_{\rm run}$ against the noise factor (×1, ×2, ×4), and the factor at which the design reaches $\delta$.
+6. Where the widths come from: the worst element per gate ($R_x$, $R_y$, CZ–CZ) and a histogram of widths per gate.
+7. Health:
+   - eigenvalue spectra ($\lambda_k/\lambda_{\max}$ and the distance to $10^{-12}$);
+   - rate resolutions of gates, state and effects;
+   - share of rare outcomes against depth;
+   - the merged-outcome result.
+8. Baldur:
+   - wall time and peak memory per step and per evaluation;
+   - speed-up from parallel processes;
+   - probe fit times and the extrapolated fit time per design.
+
+**Learnings:** [Section 6](#6-checkpoint-1-design-scan), with the main figures embedded (`figures/4q_design_*.png`): answers in brief, the scan tables, the two priors compared, the noise factor the design tolerates, costs on Baldur, and the decision.
+
+**Decisions.**
+- **D2:** the design.
+- An early estimate of fit and bootstrap cost.
+- If no design is feasible: the constraints (budget, $\delta$, qubits, ranks) are discussed with the hardware side before anything else is run.
+
+### Stage 3: rehearsal, two simulated fits (new script `scripts/35_rehearsal_4q.py`)
+
+- **Truth.** The 4Q rough prior at ×2 with noise seed 42, against seed 7 for the design prior. This is the T4 analog: a different noise structure, at the noisy end, because the 2Q device had up to 3.7 times the ×1 incoherent weight.
+- **Data.** Two datasets at the selected design $(N, L_{\max}, m_{\rm run})$, sampling seeds 0 and 1.
+- **Fits.** Two fits with the Stage 2 fit function, run in parallel.
+  - Alongside, one dense evaluation at the truth gives $\sigma^{\rm vT}$ at the truth. It separates the calibration of the width from the transfer of the design.
+- **Why two fits.** With one, a fluke of one dataset cannot be told from a systematic miss. The second costs no extra wall time.
+- **Saved per fit:**
+  - the trajectory of Stage 2;
+  - compile time, total time, peak memory;
+  - the final operators and the gauge-fixed PTMs;
+  - per-element errors against the truth;
+  - the deviance at the estimate and at the truth;
+  - the stopping reason.
+
+### ■ Checkpoint 2: rehearsal report
+
+**Notebook** `../rehearsal_4q.ipynb`. Figures:
+
+1. **Convergence.**
+   - $D(\text{estimate at iteration }k) - D(\text{truth})$ against outer iteration and against wall time, both fits.
+   - Lines at 0 (the estimate is as likely as the truth) and at $-n_{\rm id}$, the expected level of the maximum under LAN (2Q, truth inside the model: $-0.97\,n_{\rm id}$, TRANSFERABILITY 3.4).
+   - The steps of each block (POVM, Kraus, state) are marked.
+2. **Errors.** Fraction of elements with |error| $\le t$ for every $t$, for both fits. It is compared with the vT prediction at the design prior and at the truth, as in the 2Q coverage figure, with a log-scale tail panel.
+3. Histogram of |error|$/\sigma^{\rm vT}$ against a half-normal; per-gate errors; state and POVM errors.
+4. Time per outer iteration and per block; compile time; memory.
+
+**Learnings:** [Section 7](#7-checkpoint-2-rehearsal), with figures embedded (`figures/4q_rehearsal_*.png`).
+
+**Converged satisfactorily** means all of:
+1. the T3 rule stopped on its tolerance, not on the cap of 20 outer iterations;
+2. $\Lambda = D(\text{truth}) - D(\text{estimate}) > 0$: the estimate is at least as likely as the truth. $\Lambda/n_{\rm id}$ is reported;
+3. at least 95% of the pairs are within $\delta$, close to the vT prediction of the design prior (2Q device: within 0.05 percentage points);
+4. the median of |error|$/\sigma^{\rm vT}$ is near 0.674, the median of $|Z|$ for a Gaussian (2Q device: ratio 0.81–1.08).
+
+**Decisions.**
+- **D3:** device, or replan. If any criterion fails, the trajectories and errors are inspected together and the plan is revised. No tight rule or other change is applied before that.
+- **D1:** bootstrap size $B$ and number of parallel workers $P$, from the measured fit time $T_{\rm fit}$:
+  - $B = 50$ (as at 2Q) if $B\,T_{\rm fit}/P\le48$ h;
+  - otherwise the largest $B\ge20$ that fits in 48 h;
+  - below 20, discuss.
+
+### Stage 4: device run (extend `scripts/32_device_submit.py` and `scripts/device_run.py`)
+
+1. **Pin** (`34 … pin`), on the run day, shortly before submission.
+   - Fresh calibration snapshot, priors ×1 and ×2.
+   - $\tau_0$ at the reference and the widths at the chosen design for both: 4 evaluations in 2 parallel rounds, about 1 h.
+2. **Pre-register** `data/device/<date>_garnet_QB1_QB2_QB4_QB5/design.json` with $m_{\rm run}$ and the predictions: fraction within $\delta$ and worst-element width at both priors. If the design fails at the ×2 prior of the run day, stop and discuss.
+3. **4Q branch.**
+   - `NUM_GATES["4QXYCZ"] = 9`.
+   - `device_gate_set` places $[R_x\,q_0..q_3]$, $[R_y\,q_0..q_3]$, $[{\rm CZ}(0,1), {\rm CZ}(2,3)]$ in the order of the targets.
+   - `--qubits QB1 QB2 QB4 QB5`.
+4. **Submit.**
+   - At most 100 circuits per job: 18–35 jobs of about 15 s each (2Q jobs: 11 s).
+   - Pinned calibration set, shuffled circuit order.
+   - Check the first job: format, calibration-set id, and a sane deviance from the initial to the final point. A bit-order error shows as a huge deviance.
+   - Submit from the workstation as before (`IQM_TOKEN`), then copy the counts to Baldur.
+
+### Stage 5: post-processing on Baldur (new script `scripts/36_device_fit_bootstrap_4q.py`, using `device_fit.py`)
+
+1. **Fit.** One perturbed-target start (seed 42), with the settings fixed at checkpoint 2, trajectory saved. A short look before the bootstrap: the trajectory has flattened and the stopping reason is the tolerance.
+2. **Bootstrap.**
+   - $B$ replicates from the estimate, with the same circuits, $m$ and fit procedure.
+   - `--first/--count` per worker, $P$ workers, resumable `replicates/b<b>.npz`.
+   - Deviance and trajectory saved per replicate.
+3. **Analysis**, as R1–R5 of the 2Q run. Each replicate is gauge-fixed with `fisher_matrix_free.gauge_fix_to_target`.
+   - **R1:** bootstrap pairs within $\delta$ ($587\,520\times B$ pairs).
+   - **R2:** $s_f$ against $\sigma^{\rm vT}$ (×2, ×1, estimate) and $\sigma^{\rm LAN}$ (estimate).
+   - **R3:** design transfer, with the 5 scan points re-evaluated at the estimate. These include the reference and the chosen design, so R2 needs nothing extra.
+   - **R4:** infidelity and $1-\mu_1$ per gate against the targets; the same for SPAM.
+   - **R5:**
+     - deviance of the data against the bootstrap deviances;
+     - the spread inflated by $\sqrt{D_{\rm data}/\bar D_{\rm boot}}$ and by 1.25, as at 2Q;
+     - the excess per depth: growth with depth means a structured model violation (VALIDITY 7.2, item 4).
+   - **Not done at 4Q:** `gl_gauge_residuals`, which needs a matrix of about 310 GB.
+
+### ■ Checkpoint 3: device report
+
+- Notebook `../device_transferability_4q.ipynb`, read-only: the 2Q figures (coverage, design curve, transfer) plus the fit trajectory.
+- [Section 8](#8-checkpoint-3-device) of this file.
+- Summary §3.7 in TRANSFERABILITY.md with the figures embedded. Updates to §1, §4 (24/17, 20/17, the $\tau_0$ reference, the depth rule) and §5.
+- VALIDITY 8.3, "Still open": close the 4Q refit test and the precision check.
+
+---
+
+## 5. Compute, files, verification, risks
+
+### 5.1 Compute
+
+Estimates at laptop speed (VALIDITY 8.3). The Baldur speed is measured in round 1.
+
+| | dense Fisher evaluations (about 21 min each) | fits |
+|---|---|---|
+| Stage 2, checkpoint 1 | 13, in 3 rounds | probe: up to about 1 h |
+| Stage 3, checkpoint 2 | 1 | 2 in parallel: one fit time |
+| Stage 4, run day | 4, in 2 rounds | — |
+| Stage 5, checkpoint 3 | 5 | $1 + B\,T_{\rm fit}/P$ ($\le48$ h by D1) |
+
+Memory: about 5–6 GB per evaluation (11 GB with LAPACK's `evd` driver) and a few GB per fit. 100 GB covers every parallel layout above.
+
+### 5.2 Files
+
+| | |
+|---|---|
+| **New** | `scripts/device_fit.py`, `scripts/device_design_dense.py`, `scripts/34_device_design_4q.py`, `scripts/35_rehearsal_4q.py`, `scripts/36_device_fit_bootstrap_4q.py`; `../../baldur/run.sh`, `../../baldur/fetch.sh`; notebooks `../device_design_4q.ipynb`, `../rehearsal_4q.ipynb`, `../device_transferability_4q.ipynb` |
+| **Changed** | `scripts/device_prior.py` (4Q gate set, general embedding, ranks, self-check); `scripts/device_run.py`, `scripts/32_device_submit.py` (4Q branch only); TRANSFERABILITY.md and VALIDITY.md at checkpoint 3. Only if needed: `src/mGST/jitted_objective.py` (data as arguments), a trajectory hook in `src/mGST/trust_region.py` |
+| **Unchanged** | `scripts/ptm_design.py`, `scripts/fisher_dense.py`, `scripts/fisher_matrix_free.py`, scripts 31 and 33 |
+| **Reused** | `fisher_dense.{evaluate_design, prior_width, design_scan_row, ptm_element_widths, dense_fisher_information(merged_outcome_mask=…), small_eigenvalues}`; `fisher_matrix_free.gauge_fix_to_target`; `ptm_design.{design_requirements, required_shots, seq_len_list}`; `device_design.select_design` (template); `mGST.simulate.{generate_sequence_indices, run_optimization_workflow, get_random_noisy_kraus_tensors_for_gate_set, apply_noisy_kraus_tensors_to_target_gate_set}`; `mGST.utility_functions_comparisons.{create_4q_gst_config, get_compressed_rep_from_mgst_output, get_compressed_perturbed_kraus_from_superop}`; `mGST.gauge_analysis._circuit_probabilities`; `device_run.{design_circuits, transpile_for_device, submit_in_jobs, retrieve_counts, counts_to_frequencies}` |
+
+### 5.3 Verification
+
+1. **Stage 1.** The self-check passes. The embedding factors match 24/17 and 20/17 to $10^{-6}$, and every prior operator is within 1% of its target.
+2. **Stage 2**, at every point:
+   - the rank is 17 376, $\lambda_{\min}/\lambda_{\max}\gg10^{-12}$, and every element is estimable;
+   - at the first point, $m_{\rm vT}$ from `design_requirements` equals the value read directly from the saved worst-element vT curve.
+3. **Checkpoints 1 and 2.** The notebooks run from the fetched data alone.
+4. **Stage 4.** The first-job checks pass, and the pre-registered `design.json` exists before the first job is submitted.
+5. **Stage 5.** R1–R5 are produced. The new analysis code, applied to the 2Q data, reproduces the 2Q R1 to $10^{-3}$.
+
+### 5.4 Risks
+
+| Risk | Mitigation |
+|---|---|
+| 4Q fits take many hours, so $B$ is small | D1 rule ($B\ge20$); tie-break toward small $NL_{\max}$; compilation fix if it dominates |
+| Gram-route precision at Garnet-level noise | $\lambda_{\min}/\lambda_{\max}$ reported per point; values above $10^{-12}$ were safe at 2Q |
+| Strength search for POVM targets of 15–30% | monotonicity check, wider interval |
+| Kraus rank 4 out of 256 possible (assumption A1, the main 4Q risk, VALIDITY 8) | 1.5 margin and the full budget; deviance per depth in R5; a violation is a result in itself |
+| Rare outcomes (46% with $mp < 5$ in the February 2026 data) | merged-outcome check at checkpoint 1; the bootstrap includes them |
+| Calibration changes between scan and run | the run-day pin re-evaluates the design; pinned calibration set |
+| Leakage at depth 64 | outside the model; shows as deviance growing with depth |
+| The target start ends at a worse maximum | convergence figure and criteria 1–2 at checkpoint 2 |
+
+---
+
+## 6. Checkpoint 1: design scan
+
+*To be filled at checkpoint 1.*
+
+## 7. Checkpoint 2: rehearsal
+
+*To be filled at checkpoint 2.*
+
+## 8. Checkpoint 3: device
+
+*To be filled at checkpoint 3.*

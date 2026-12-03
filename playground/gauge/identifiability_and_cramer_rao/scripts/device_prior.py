@@ -19,14 +19,20 @@ Target infidelities [Derived here]:
 - Average and process infidelity. With F_e the entanglement (process) fidelity and F_avg the average gate fidelity,
   F_avg = (d F_e + 1) / (d + 1) [Horodecki, Horodecki, Horodecki, PRA 60, 1888 (1999); Nielsen, Phys. Lett. A 303,
   249 (2002); from memory, to be checked], so r_avg = 1 - F_avg = d / (d + 1) * (1 - F_e) = d / (d + 1) * r_proc.
-- A 1Q channel embedded in 2Q (identity on the other qubit) has the same F_e, so its 2Q average infidelity is
-  (4 / 5) * r_proc = (4 / 5) * (3 / 2) * r_avg,1Q = (6 / 5) * r_avg,1Q.
-- For small errors on both qubits, 1 - F_e(A (x) B) = 1 - F_e(A) F_e(B) ~ r_proc,A + r_proc,B (first order).
+- Embedding. For a trace-preserving channel with PTM R, F_e = tr(R) / D^2. Since tr(R_A (x) R_B) = tr(R_A) tr(R_B),
+  F_e is multiplicative under tensor products, and a channel tensored with the identity keeps its F_e. A channel on a
+  local system of dimension d_loc embedded in dimension D therefore has
+      r_avg,D = D / (D + 1) * r_proc = D / (D + 1) * (d_loc + 1) / d_loc * r_avg,loc     (`embedded_average_infidelity`).
+  1Q channel in 2Q: (4 / 5)(3 / 2) = 6 / 5. 1Q channel in 4Q: (16 / 17)(3 / 2) = 24 / 17. CZ in 4Q: (16 / 17)(5 / 4) = 20 / 17.
+- For small errors on several factors, 1 - F_e(A (x) B) = 1 - F_e(A) F_e(B) ~ r_proc,A + r_proc,B (first order).
 - 1Q gate set 1QXYI (Idle, Rx, Ry): every gate gets r_prx. The Idle is a zero-amplitude prx slot of the same duration
   (RGate(1e-9, 0)), so its error is at most r_prx; using r_prx keeps the prior at the noisy end.
 - 2Q gate set 2QXYICZ (Idle, Rx q0, Rx q1, Ry q0, Ry q1, CZ): the one-qubit gates and the Idle get
   (6 / 5) (r_prx,q0 + r_prx,q1), counting the spectator qubit, which idles during a prx slot (error at most its r_prx);
   CZ gets r_cz.
+- 4Q gate set 4QXYCZ (`create_4q_gst_config`: Rx(pi/2) on q0..q3, Ry(pi/2) on q0..q3, CZ-CZ on (q0, q1) and (q2, q3)):
+  each of the 8 one-qubit slots gets (24 / 17) sum_q r_prx,q (the three spectators idle for one prx duration, error at
+  most their r_prx); CZ-CZ gets (20 / 17) (r_cz,(q0,q1) + r_cz,(q2,q3)).
 - State: 1 - <0..0|rho|0..0> = 1 - prod_q (1 - eps_q) (independent initialization errors).
 - POVM: mean over basis states i of 1 - tr(E_i |i><i|) = 1 - prod_q (1 - e_q) (independent symmetric readout errors).
 
@@ -51,7 +57,12 @@ from mGST.simulate import apply_noisy_kraus_tensors_to_target_gate_set, get_rand
 from mGST.utility_functions_comparisons import get_compressed_rep_from_mgst_output, get_target_operators_gate_set_name
 
 RESONANCE_CALIBRATION_URL = "https://api.resonance.meetiqm.com/quantum-computers/v1/{backend_name}/calibrations"
-GATE_SET_NUM_QUBITS = {"1QXYI": 1, "2QXYICZ": 2}
+GATE_SET_NUM_QUBITS = {"1QXYI": 1, "2QXYICZ": 2, "4QXYCZ": 4}
+# Kind of every gate, in gate-set order: "slot" = a one-qubit gate (or the Idle) with the other qubits idling for one prx
+# duration; "cz_layer" = CZ gates on all pairs of GATE_SET_CZ_PAIRS at once.
+GATE_SET_GATE_KINDS = {"1QXYI": ["slot"] * 3, "2QXYICZ": ["slot"] * 5 + ["cz_layer"], "4QXYCZ": ["slot"] * 8 + ["cz_layer"]}
+# Logical qubit pairs of the CZ layer (logical qubit 0 = left tensor factor).
+GATE_SET_CZ_PAIRS = {"1QXYI": [], "2QXYICZ": [(0, 1)], "4QXYCZ": [(0, 1), (2, 3)]}
 
 
 # ---------------------------------------------------------------- calibration snapshot
@@ -89,7 +100,7 @@ def list_resonance_metrics(raw_calibration):
     return summary
 
 
-def snapshot_from_resonance(raw_calibration, metric_keys, qubits, backend_name="garnet"):
+def snapshot_from_resonance(raw_calibration, metric_keys, qubits, backend_name="garnet", pairs=None):
     """Calibration snapshot (the format of `load_calibration_snapshot`) from a raw Resonance response.
 
     Args:
@@ -99,6 +110,9 @@ def snapshot_from_resonance(raw_calibration, metric_keys, qubits, backend_name="
             errors as 1 - value. Fields: prx_gate_error, assignment_error, initialization_error, cz_gate_error.
         qubits: physical qubit names, e.g. ["QB5"] or ["QB5", "QB6"] (left tensor factor first).
         backend_name: stored in the snapshot.
+        pairs: physical qubit pairs whose CZ error is stored, e.g. [("QB1", "QB2"), ("QB4", "QB5")]. Default: the one
+            pair of a two-qubit snapshot, none otherwise. Each pair is looked up in both orders and stored as "QBa-QBb"
+            in the order given.
     """
     values_by_key = {}
     for calibration in raw_calibration["calibrations"]:
@@ -118,8 +132,10 @@ def snapshot_from_resonance(raw_calibration, metric_keys, qubits, backend_name="
                 "metric_keys": metric_keys, "qubits": {}, "pairs": {}}
     for qubit in qubits:
         snapshot["qubits"][qubit] = {field: lookup(field, qubit) for field in ("prx_gate_error", "assignment_error", "initialization_error")}
-    if len(qubits) == 2:
-        pair_forward, pair_backward = f"{qubits[0]}-{qubits[1]}", f"{qubits[1]}-{qubits[0]}"
+    if pairs is None:
+        pairs = [(qubits[0], qubits[1])] if len(qubits) == 2 else []
+    for first_qubit, second_qubit in pairs:
+        pair_forward, pair_backward = f"{first_qubit}-{second_qubit}", f"{second_qubit}-{first_qubit}"
         try:
             cz_error = lookup("cz_gate_error", pair_forward)
         except KeyError:
@@ -138,13 +154,31 @@ def load_calibration_snapshot(path):
 
 # ---------------------------------------------------------------- target infidelities
 
+def embedded_average_infidelity(local_average_infidelity, local_dimension, total_dimension):
+    """Average gate infidelity of a channel on a local system of dimension d_loc, tensored with the identity on the
+    rest of a system of dimension D (derivation in the module docstring):
+
+        r_avg,D = D / (D + 1) * (d_loc + 1) / d_loc * r_avg,loc.
+
+    Args:
+        local_average_infidelity: r_avg,loc of the channel on its own system.
+        local_dimension: d_loc (2 for a one-qubit gate, 4 for CZ).
+        total_dimension: D (2 ** number of qubits of the gate set).
+    """
+    return total_dimension / (total_dimension + 1) * (local_dimension + 1) / local_dimension * local_average_infidelity
+
+
 def target_infidelities(snapshot, qubits, gate_set_name):
     """Target infidelity of every operator, from the calibration numbers (derivation in the module docstring).
+
+    One-qubit slots get the sum over all qubits of their embedded prx error (the spectators idle for one prx duration,
+    error at most their prx error); the CZ layer gets the sum over its pairs of the embedded CZ error. At 1Q and 2Q this
+    reproduces r_prx, (6 / 5)(r_prx,0 + r_prx,1) and r_cz.
 
     Args:
         snapshot: calibration snapshot.
         qubits: physical qubit names in the order of the gate set's logical qubits (qubit 0 = left tensor factor).
-        gate_set_name: "1QXYI" or "2QXYICZ".
+        gate_set_name: "1QXYI", "2QXYICZ" or "4QXYCZ".
 
     Returns:
         dict with "gates" (average gate infidelity per gate, in gate-set order), "state" (1 - <0..0|rho|0..0>) and
@@ -156,13 +190,16 @@ def target_infidelities(snapshot, qubits, gate_set_name):
     prx_errors = [entry["prx_gate_error"] for entry in per_qubit]
     state_infidelity = 1.0 - np.prod([1.0 - entry["initialization_error"] for entry in per_qubit])
     povm_infidelity = 1.0 - np.prod([1.0 - entry["assignment_error"] for entry in per_qubit])
-    if gate_set_name == "1QXYI":
-        gate_infidelities = [prx_errors[0]] * 3                                   # Idle, Rx, Ry
-    else:
+    total_dimension = 2 ** len(qubits)
+    one_qubit_slot = sum(embedded_average_infidelity(error, 2, total_dimension) for error in prx_errors)
+    cz_layer = 0.0
+    for first, second in GATE_SET_CZ_PAIRS[gate_set_name]:
         pairs = snapshot["pairs"]
-        pair_entry = pairs.get(f"{qubits[0]}-{qubits[1]}") or pairs.get(f"{qubits[1]}-{qubits[0]}")
-        one_qubit_slot = 6 / 5 * (prx_errors[0] + prx_errors[1])
-        gate_infidelities = [one_qubit_slot] * 5 + [pair_entry["cz_gate_error"]]  # Idle, Rx q0, Rx q1, Ry q0, Ry q1, CZ
+        pair_entry = pairs.get(f"{qubits[first]}-{qubits[second]}") or pairs.get(f"{qubits[second]}-{qubits[first]}")
+        if pair_entry is None:
+            raise KeyError(f"no CZ error for the pair {qubits[first]}-{qubits[second]} in the snapshot")
+        cz_layer += embedded_average_infidelity(pair_entry["cz_gate_error"], 4, total_dimension)
+    gate_infidelities = [one_qubit_slot if kind == "slot" else cz_layer for kind in GATE_SET_GATE_KINDS[gate_set_name]]
     return {"gates": np.array(gate_infidelities, dtype=float), "state": float(state_infidelity), "povm": float(povm_infidelity)}
 
 
@@ -193,13 +230,35 @@ def povm_infidelity(povm_psd):
 
 # ---------------------------------------------------------------- the rough prior
 
-def _assemble_gate_set(target, gate_noise_strengths, state_noise_strength, povm_noise_strength, kraus_rank, noise_seed):
+def target_gate_set(gate_set_name):
+    """Target operators {"kraus": (num_gates, 1, d, d), "povm": (d, d^2), "state": (d^2,)} of a gate set.
+
+    1QXYI and 2QXYICZ come from `get_target_operators_gate_set_name` (the benchmark's GSTConfiguration). 4QXYCZ is not a
+    GSTConfiguration gate set; it is built as in script 27: the circuits of `create_4q_gst_config` (Rx(pi/2) q0..q3,
+    Ry(pi/2) q0..q3, CZ-CZ on (q0, q1) and (q2, q3)) and the computational-basis state and POVM.
+    """
+    if gate_set_name != "4QXYCZ":
+        target, _ = get_target_operators_gate_set_name(gate_set_name=gate_set_name)
+        return {key: np.asarray(value) for key, value in target.items()}
+    import warnings
+    from mGST.utility_functions_comparisons import (create_4q_gst_config, generate_target_povm, generate_target_state,
+                                                    target_kraus_tensor_from_configuration)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        configuration = create_4q_gst_config(kraus_rank=1, num_gate_sequences=100, shots=100)
+        target_kraus, _ = target_kraus_tensor_from_configuration(configuration, backend="iqmfakeapollo")
+    return {"kraus": np.asarray(target_kraus), "povm": np.asarray(generate_target_povm(16)), "state": np.asarray(generate_target_state(16))}
+
+
+def _assemble_gate_set(target, gate_noise_strengths, state_noise_strength, povm_noise_strength, kraus_rank, noise_seed,
+                       state_rank=None, povm_rank=None):
     """Target followed by random noise of Kraus rank `kraus_rank`, one strength per gate and for state and POVM.
 
     Gate g uses the g-th noise tensor of `get_random_noisy_kraus_tensors_for_gate_set` at strength s_g, the state and
     the POVM the "state" / "povm" noise at their strengths, all with the same seed, so the noise structure is fixed by
-    the seed and only its size changes. Returns (kraus, povm, state) in the compressed mGST format with state and POVM
-    rank d."""
+    the seed and only its size changes. Returns (kraus, povm, state) in the compressed mGST format with the given state
+    and POVM ranks (default d). A rank of at least `kraus_rank` loses nothing: a pure state or a projector passed through
+    a channel of Kraus rank r has rank at most r."""
     num_gates, dim = target["kraus"].shape[0], target["kraus"].shape[-1]
     noise_for = lambda strength: get_random_noisy_kraus_tensors_for_gate_set(num_gates=num_gates, dim=dim, rank_kraus=kraus_rank,
                                                                              noise_strength=float(strength), seed=noise_seed)
@@ -207,7 +266,8 @@ def _assemble_gate_set(target, gate_noise_strengths, state_noise_strength, povm_
     noise = {"kraus": gate_noise, "state": np.asarray(noise_for(state_noise_strength)["state"]),
              "povm": np.asarray(noise_for(povm_noise_strength)["povm"])}
     superops = apply_noisy_kraus_tensors_to_target_gate_set(kraus_tensors_noisy=noise, target_gate_set=target, is_target_vectorized=True)
-    kraus, povm, state = get_compressed_rep_from_mgst_output(*superops.values(), kraus_rank=kraus_rank, state_rank=dim, povm_rank=dim)
+    kraus, povm, state = get_compressed_rep_from_mgst_output(*superops.values(), kraus_rank=kraus_rank,
+                                                             state_rank=state_rank or dim, povm_rank=povm_rank or dim)
     return jnp.asarray(kraus), jnp.asarray(povm), jnp.asarray(state)
 
 
@@ -228,43 +288,50 @@ def _solve_strength(infidelity_of_strength, target_infidelity, upper_strength=2.
     return float(brentq(lambda s: infidelity_of_strength(s) - target_infidelity, 0.0, bracket_upper, xtol=1e-10, rtol=1e-10))
 
 
-def rough_prior_from_calibration(targets, gate_set_name, kraus_rank, noise_seed=7, scale=1.0):
+def rough_prior_from_calibration(targets, gate_set_name, kraus_rank, noise_seed=7, scale=1.0, state_rank=None, povm_rank=None,
+                                 max_noise_strength=2.0):
     """The rough prior: target gate set plus random noise whose size per operator matches scale x the target
     infidelities (see the module docstring).
 
     Args:
         targets: output of `target_infidelities`.
-        gate_set_name: "1QXYI" or "2QXYICZ".
-        kraus_rank: Kraus rank of the noise and of the model (2 at 1Q, 4 at 2Q: rank = d).
+        gate_set_name: "1QXYI", "2QXYICZ" or "4QXYCZ".
+        kraus_rank: Kraus rank of the noise and of the model (2 at 1Q, 4 at 2Q and 4Q).
         noise_seed: seed of the noise structure (7 = the "prior" seed of the simulations).
         scale: factor on every target infidelity (1 = nominal, 2 = the high prior of the design).
+        state_rank, povm_rank: ranks of the state and the POVM effects (default d; 4 at 4Q).
+        max_noise_strength: upper end of the search interval of every noise strength.
 
     Returns:
         (gate_set, report): gate_set = (kraus, povm, state); report = dict with the noise strengths, the requested and
         achieved infidelities and the Choi eigenvalue table (1 - mu_1 per gate).
     """
-    target, _ = get_target_operators_gate_set_name(gate_set_name=gate_set_name)
-    target = {key: np.asarray(value) for key, value in target.items()}
-    num_gates = target["kraus"].shape[0]
+    target = target_gate_set(gate_set_name)
+    num_gates, dim = target["kraus"].shape[0], target["kraus"].shape[-1]
+    state_rank, povm_rank = state_rank or dim, povm_rank or dim
+    assemble = lambda gates, state_strength, povm_strength: _assemble_gate_set(target, gates, state_strength, povm_strength, kraus_rank,
+                                                                                noise_seed, state_rank, povm_rank)
     requested = {"gates": scale * targets["gates"], "state": scale * targets["state"], "povm": scale * targets["povm"]}
 
     def gate_infidelity(gate, strength):
         strengths = np.zeros(num_gates)
         strengths[gate] = strength
-        kraus, _, _ = _assemble_gate_set(target, strengths, 0.0, 0.0, kraus_rank, noise_seed)
+        kraus, _, _ = assemble(strengths, 0.0, 0.0)
         return average_gate_infidelities(kraus, target["kraus"])[gate]
 
     def spam_infidelity(which, strength):
         state_strength, povm_strength = (strength, 0.0) if which == "state" else (0.0, strength)
-        _, povm, state = _assemble_gate_set(target, np.zeros(num_gates), state_strength, povm_strength, kraus_rank, noise_seed)
+        _, povm, state = assemble(np.zeros(num_gates), state_strength, povm_strength)
         return state_infidelity(state) if which == "state" else povm_infidelity(povm)
 
-    gate_strengths = np.array([_solve_strength(lambda s, g=gate: gate_infidelity(g, s), requested["gates"][gate]) for gate in range(num_gates)])
-    state_strength = _solve_strength(lambda s: spam_infidelity("state", s), requested["state"])
-    povm_strength = _solve_strength(lambda s: spam_infidelity("povm", s), requested["povm"])
-    kraus, povm, state = _assemble_gate_set(target, gate_strengths, state_strength, povm_strength, kraus_rank, noise_seed)
+    gate_strengths = np.array([_solve_strength(lambda s, g=gate: gate_infidelity(g, s), requested["gates"][gate], max_noise_strength)
+                               for gate in range(num_gates)])
+    state_strength = _solve_strength(lambda s: spam_infidelity("state", s), requested["state"], max_noise_strength)
+    povm_strength = _solve_strength(lambda s: spam_infidelity("povm", s), requested["povm"], max_noise_strength)
+    kraus, povm, state = assemble(gate_strengths, state_strength, povm_strength)
     choi = np.asarray(pdz.choi_eigenvalues(kraus))
-    report = {"gate_set_name": gate_set_name, "kraus_rank": kraus_rank, "noise_seed": noise_seed, "scale": scale,
+    report = {"gate_set_name": gate_set_name, "kraus_rank": kraus_rank, "state_rank": state_rank, "povm_rank": povm_rank,
+              "noise_seed": noise_seed, "scale": scale,
               "gate_noise_strengths": gate_strengths.tolist(), "state_noise_strength": state_strength, "povm_noise_strength": povm_strength,
               "requested_gate_infidelities": requested["gates"].tolist(), "achieved_gate_infidelities": average_gate_infidelities(kraus, target["kraus"]).tolist(),
               "requested_state_infidelity": requested["state"], "achieved_state_infidelity": state_infidelity(state),
@@ -273,31 +340,47 @@ def rough_prior_from_calibration(targets, gate_set_name, kraus_rank, noise_seed=
     return (kraus, povm, state), report
 
 
-def self_check():
-    """Self-checks with typical numbers (no device access): the 6/5 rule, and the bisection hitting its targets."""
+def self_check(four_qubits=False):
+    """Self-checks with typical numbers (no device access).
+
+    Always: the embedding rule of `embedded_average_infidelity` against depolarizing channels embedded by tensor product
+    (1Q in 2Q: 6/5; 1Q in 4Q: 24/17; 2Q in 4Q: 20/17), and the bisection of the 1Q and 2Q priors hitting their targets.
+    With `four_qubits`: the 4QXYCZ prior at scales 1, 2 and 4 with state and POVM rank 4 (about 10 minutes per scale on
+    a laptop), which also checks that the strength search reaches POVM targets of 15-30%.
+    """
     from mGST.simulate import depolarizing_kraus_operators
 
     depolarizing_strength = 0.01
-    one_qubit = np.asarray(depolarizing_kraus_operators(depolarizing_strength, 1))
-    embedded = np.stack([np.kron(k, np.eye(2)) for k in one_qubit])[None]
-    r_1q = average_gate_infidelities(one_qubit[None], np.eye(2)[None, None])[0]
-    r_2q = average_gate_infidelities(embedded, np.eye(4)[None, None])[0]
-    print(f"embedded 1Q channel: r_avg,2Q / r_avg,1Q = {r_2q / r_1q:.6f} (expected 6/5 = 1.2)")
-    assert abs(r_2q / r_1q - 1.2) < 1e-9
+    for local_qubits, total_qubits, expected in [(1, 2, 6 / 5), (1, 4, 24 / 17), (2, 4, 20 / 17)]:
+        local_dimension, total_dimension = 2 ** local_qubits, 2 ** total_qubits
+        local_channel = np.asarray(depolarizing_kraus_operators(depolarizing_strength, local_qubits))
+        embedded = np.stack([np.kron(kraus_operator, np.eye(total_dimension // local_dimension)) for kraus_operator in local_channel])[None]
+        local_infidelity = average_gate_infidelities(local_channel[None], np.eye(local_dimension)[None, None])[0]
+        embedded_infidelity = average_gate_infidelities(embedded, np.eye(total_dimension)[None, None])[0]
+        rule = embedded_average_infidelity(local_infidelity, local_dimension, total_dimension)
+        print(f"{local_qubits}Q channel in {total_qubits}Q: r_avg ratio {embedded_infidelity / local_infidelity:.6f} "
+              f"(expected {expected:.6f}); rule vs direct {rule / embedded_infidelity - 1:+.1e}")
+        assert abs(embedded_infidelity / local_infidelity - expected) < 1e-6 and abs(rule / embedded_infidelity - 1) < 1e-6
 
     example = {"backend": "example", "qubits": {"QB1": {"prx_gate_error": 1e-3, "assignment_error": 2e-2, "initialization_error": 1e-2},
-                                                "QB2": {"prx_gate_error": 1.5e-3, "assignment_error": 3e-2, "initialization_error": 1.5e-2}},
-               "pairs": {"QB1-QB2": {"cz_gate_error": 6e-3}}}
-    for name, qubits, rank in [("1QXYI", ["QB1"], 2), ("2QXYICZ", ["QB1", "QB2"], 4)]:
+                                                "QB2": {"prx_gate_error": 1.5e-3, "assignment_error": 3e-2, "initialization_error": 1.5e-2},
+                                                "QB4": {"prx_gate_error": 8e-4, "assignment_error": 1e-2, "initialization_error": 5e-3},
+                                                "QB5": {"prx_gate_error": 5e-4, "assignment_error": 4e-2, "initialization_error": 7e-3}},
+               "pairs": {"QB1-QB2": {"cz_gate_error": 6e-3}, "QB4-QB5": {"cz_gate_error": 5e-3}}}
+    cases = [("1QXYI", ["QB1"], 2, None, [1.0]), ("2QXYICZ", ["QB1", "QB2"], 4, None, [1.0])]
+    if four_qubits:
+        cases.append(("4QXYCZ", ["QB1", "QB2", "QB4", "QB5"], 4, 4, [1.0, 2.0, 4.0]))
+    for name, qubits, rank, spam_rank, scales in cases:
         targets = target_infidelities(example, qubits, name)
-        t0 = time.time()
-        _, report = rough_prior_from_calibration(targets, name, kraus_rank=rank)
-        achieved = np.array(report["achieved_gate_infidelities"] + [report["achieved_state_infidelity"], report["achieved_povm_infidelity"]])
-        requested = np.array(report["requested_gate_infidelities"] + [report["requested_state_infidelity"], report["requested_povm_infidelity"]])
-        print(f"{name}: strengths {np.round(report['gate_noise_strengths'], 4)}, state {report['state_noise_strength']:.4f}, "
-              f"povm {report['povm_noise_strength']:.4f}; max relative miss {np.abs(achieved / requested - 1).max():.1e}; "
-              f"1 - mu_1 {np.round(report['incoherent_weight_per_gate'], 5)}; {time.time() - t0:.0f}s")
-        assert np.abs(achieved / requested - 1).max() < 1e-2
+        for scale in scales:
+            t0 = time.time()
+            _, report = rough_prior_from_calibration(targets, name, kraus_rank=rank, scale=scale, state_rank=spam_rank, povm_rank=spam_rank)
+            achieved = np.array(report["achieved_gate_infidelities"] + [report["achieved_state_infidelity"], report["achieved_povm_infidelity"]])
+            requested = np.array(report["requested_gate_infidelities"] + [report["requested_state_infidelity"], report["requested_povm_infidelity"]])
+            print(f"{name} x{scale:g}: strengths {np.round(report['gate_noise_strengths'], 4)}, state {report['state_noise_strength']:.4f}, "
+                  f"povm {report['povm_noise_strength']:.4f}; max relative miss {np.abs(achieved / requested - 1).max():.1e}; "
+                  f"1 - mu_1 {np.round(report['incoherent_weight_per_gate'], 5)}; {time.time() - t0:.0f}s", flush=True)
+            assert np.abs(achieved / requested - 1).max() < 1e-2
     print("passed")
 
 
@@ -307,27 +390,30 @@ def main():
 
     parser = argparse.ArgumentParser(description="Calibration snapshot and rough-prior tools for the real-device test.")
     sub = parser.add_subparsers(dest="command")
-    sub.add_parser("selfcheck")
+    selfcheck = sub.add_parser("selfcheck")
+    selfcheck.add_argument("--four-qubits", action="store_true", help="also build the 4QXYCZ prior at scales 1, 2, 4 (slow)")
     fetch = sub.add_parser("fetch", help="download the raw calibration metrics (needs IQM_TOKEN) and list the metric keys")
     fetch.add_argument("--backend", default="garnet")
     fetch.add_argument("--out", type=Path, required=True, help="raw JSON output path")
     snap = sub.add_parser("snapshot", help="build a calibration snapshot from a raw response")
     snap.add_argument("--raw", type=Path, required=True)
     snap.add_argument("--qubits", nargs="+", required=True)
+    snap.add_argument("--pairs", nargs="*", default=None, help="CZ pairs as QBa-QBb (default: the pair of a two-qubit snapshot)")
     snap.add_argument("--keys", type=Path, required=True,
                       help='JSON {"prx_gate_error": ["<api key>", "error"|"fidelity"], "assignment_error": [...], '
                            '"initialization_error": [...], "cz_gate_error": [...]}')
     snap.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.command in (None, "selfcheck"):
-        self_check()
+        self_check(four_qubits=getattr(args, "four_qubits", False))
     elif args.command == "fetch":
         raw = fetch_resonance_calibration(args.backend, args.out)
         for key, info in sorted(list_resonance_metrics(raw).items()):
             print(f"{key:45s} {info['entries']:4d} entries, e.g. {info['example']}")
     else:
         metric_keys = {field: tuple(value) for field, value in json.loads(args.keys.read_text()).items()}
-        snapshot = snapshot_from_resonance(json.loads(args.raw.read_text()), metric_keys, args.qubits)
+        pairs = None if args.pairs is None else [tuple(pair.split("-")) for pair in args.pairs]
+        snapshot = snapshot_from_resonance(json.loads(args.raw.read_text()), metric_keys, args.qubits, pairs=pairs)
         args.out.write_text(json.dumps(snapshot, indent=1))
         print(json.dumps(snapshot, indent=1))
 

@@ -1,0 +1,2 @@
+# Per-element arrays (about 30 MB per evaluation) are fetched from Baldur with playground/baldur/fetch.sh, not committed.
+*.npz
