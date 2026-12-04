@@ -16,8 +16,8 @@
 #   select   requirements table and proposed design (run after every round)                         seconds
 #   round2   N = 1750 and 3500 at the depth proposed by `select` after round 1, at x1 and x2           ~30 min
 #            (ROUND2_N="1400 1750" and ROUND2_L=... choose other N values and another depth)
-#   round3   at the design proposed after round 2: the x4 prior (tau_0 at the reference, then the
-#            design) and the rare-outcome check at x2                                                ~30 min
+#   round3   at the design proposed after round 2 (or ROUND3_N=..., ROUND3_L=...): the x4 prior (tau_0 at
+#            the reference, then the design) and the rare-outcome check at x2 and x1                ~30 min
 #   status   running sessions and finished evaluations
 set -euo pipefail
 
@@ -112,9 +112,10 @@ case "$STEP" in
         launch_all "${jobs[@]}"
         ;;
     round3)
-        N="$(selected N)"; L="$(selected L_max)"
+        N="${ROUND3_N:-$(selected N)}"; L="${ROUND3_L:-$(selected L_max)}"
         jobs=("point_N${N}_L${L}_x4|python 34_device_design_4q.py point --run-dir $RUN_DIR --N $N --L $L --scale 4"
-              "merged_N${N}_L${L}_x2|python 34_device_design_4q.py merged --run-dir $RUN_DIR --N $N --L $L --scale 2")
+              "merged_N${N}_L${L}_x2|python 34_device_design_4q.py merged --run-dir $RUN_DIR --N $N --L $L --scale 2"
+              "merged_N${N}_L${L}_x1|python 34_device_design_4q.py merged --run-dir $RUN_DIR --N $N --L $L --scale 1")
         if [[ "$N" != "$(reference N)" || "$L" != "$(reference L)" ]]; then
             jobs+=("tau0_x4|python 34_device_design_4q.py point --run-dir $RUN_DIR --N $(reference N) --L $(reference L) --scale 4 --tau0-only")
         fi
