@@ -1,0 +1,55 @@
+{
+ "written_at": "2026-12-04T16:37:07+0200",
+ "gate_set": "4QXYCZ",
+ "qubits": [
+  "QB1",
+  "QB2",
+  "QB4",
+  "QB5"
+ ],
+ "pairs": [
+  "QB1-QB2",
+  "QB4-QB5"
+ ],
+ "kraus_rank": 4,
+ "state_rank": 4,
+ "povm_rank": 4,
+ "noise_seed": 7,
+ "design_seed": 0,
+ "delta": 0.01,
+ "margin": 1.5,
+ "max_total_shots": 1000000.0,
+ "max_shots_per_circuit": 10000.0,
+ "reference": {
+  "N": 2300,
+  "L": 24
+ },
+ "grid": {
+  "N_list": [
+   1750,
+   2300,
+   3500
+  ],
+  "L_list": [
+   24,
+   40,
+   64
+  ]
+ },
+ "calibration_source": "../data/device/2026-11-30_garnet_QB1_QB2/calibration_raw.json",
+ "target_infidelities": {
+  "gates": [
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.008956569276122022
+  ],
+  "state": 0.018137120107779903,
+  "povm": 0.07542047171394994
+ }
+}
