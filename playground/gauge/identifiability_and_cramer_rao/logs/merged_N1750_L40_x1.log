@@ -1,0 +1,16 @@
+INFO:2026-12-04 21:21:14,332:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-04 21:21:14,332 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-04 21:21:14,333:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-04 21:21:14,333 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] N1750_L40_x1: merging 18.9% of the outcomes (m_run p < 5, m_run = 570)
+  Fisher information: 256 of 1750 circuits, Jacobian 12 s, accumulation 21 s
+  Fisher information: 384 of 1750 circuits, Jacobian 18 s, accumulation 31 s
+  Fisher information: 640 of 1750 circuits, Jacobian 31 s, accumulation 52 s
+  Fisher information: 768 of 1750 circuits, Jacobian 37 s, accumulation 63 s
+  Fisher information: 896 of 1750 circuits, Jacobian 43 s, accumulation 73 s
+  Fisher information: 1152 of 1750 circuits, Jacobian 54 s, accumulation 94 s
+  Fisher information: 1280 of 1750 circuits, Jacobian 60 s, accumulation 104 s
+  Fisher information: 1408 of 1750 circuits, Jacobian 65 s, accumulation 114 s
+  Fisher information: 1664 of 1750 circuits, Jacobian 77 s, accumulation 135 s
+  Fisher information: 1750 of 1750 circuits, Jacobian 83 s, accumulation 142 s
+[   1735 s, peak  11.9 GB] {"label": "N1750_L40_x1", "num_shots_run": 570, "share_merged": 0.189, "num_elements": 200, "worst_vt_unmerged": 0.001907843517192474, "worst_vt_merged": 0.0019221911586954287, "ratio_vt_median": 1.0073968739490087, "ratio_vt_max": 1.007520345024978, "ratio_lan_median": 1.4299250527733496, "rank_merged": 17376, "seconds": 1734.5762860949617, "peak_memory_gigabytes": 11.86214}

@@ -1,0 +1,14 @@
+{
+ "label": "N1750_L40_x2",
+ "num_shots_run": 570,
+ "share_merged": 0.019964285714285716,
+ "num_elements": 200,
+ "worst_vt_unmerged": 0.002318202710959966,
+ "worst_vt_merged": 0.002318793924689243,
+ "ratio_vt_median": 1.0002332034923653,
+ "ratio_vt_max": 1.0003147983758167,
+ "ratio_lan_median": 1.0090707481725714,
+ "rank_merged": 17376,
+ "seconds": 1741.487657279009,
+ "peak_memory_gigabytes": 11.8446
+}

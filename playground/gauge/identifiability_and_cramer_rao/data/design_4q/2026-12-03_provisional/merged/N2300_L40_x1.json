@@ -1,0 +1,14 @@
+{
+ "label": "N2300_L40_x1",
+ "num_shots_run": 430,
+ "share_merged": 0.3314130434782609,
+ "num_elements": 200,
+ "worst_vt_unmerged": 0.0018190971957702327,
+ "worst_vt_merged": 0.0018601268052664684,
+ "ratio_vt_median": 1.0226012304184726,
+ "ratio_vt_max": 1.0228150422735498,
+ "ratio_lan_median": 1.8064597770244002,
+ "rank_merged": 17376,
+ "seconds": 1475.0470906349365,
+ "peak_memory_gigabytes": 11.87236
+}
