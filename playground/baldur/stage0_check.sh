@@ -24,6 +24,9 @@ TOTAL_CORES="$(nproc)"
 echo "=== 1. machine ($(hostname), $(date -Iseconds))"
 echo "cores available to this shell (nproc): $TOTAL_CORES"
 lscpu 2>/dev/null | grep -E "^(Model name|Socket\(s\)|Core\(s\) per socket|Thread\(s\) per core|NUMA node\(s\)|NUMA node[0-9]+ CPU)" || echo "lscpu not available"
+echo "logical CPUs sharing one physical core (thread siblings):"
+cat /sys/devices/system/cpu/cpu*/topology/thread_siblings_list 2>/dev/null | sort -u -t- -n | tr '\n' ' ' || echo "not available"
+echo
 echo; free -g 2>/dev/null || echo "free not available"
 echo; df -h "$REPO" | tail -1 | awk '{print "disk at the repository: " $4 " free of " $2}'
 echo; echo "load average (1, 5, 15 min): $(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null || uptime)"

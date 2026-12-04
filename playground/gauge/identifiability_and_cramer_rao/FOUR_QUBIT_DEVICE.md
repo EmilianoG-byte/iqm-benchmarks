@@ -41,7 +41,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 | margin | $m_{\rm run}/(1.5\,m_{\rm vT})$; a design is feasible if the margin is at least 1 |
 | T3 settings | optimizer settings of the 2Q refit test: 20 outer iterations, stop below 1 nat or $10^{-3}$ relative change (script 17 "default") |
 | deviance | $D = 2m\sum f\log(f/p)$ over circuits and outcomes; $\Lambda = D(\text{truth}) - D(\text{estimate})$ |
-| Baldur | the remote compute server: about 100 GB of free memory; core count to be recorded in Stage 0 |
+| Baldur | the remote compute server, shared with other users: 8 physical cores (16 logical CPUs through two threads per core), 70 GB of available memory (Stage 0, 2026-12-04) |
 | BLAS, JIT | the linear-algebra library behind numpy/scipy; just-in-time compilation (JAX) |
 
 ---
@@ -210,6 +210,23 @@ If round 1 shows that Baldur runs about 9 evaluations at once without slowing do
 
 1. **Code and data.** Push the branch and pull it on Baldur (`~/iqm-benchmarks`, venv `~/venvs/qcvv-env`, installed as in `../../baldur/qcvv-requirements-minimal.txt`). Copy `data/device/2026-11-30_*`.
 2. **Machine.** Record `nproc`, free memory, `numpy.show_config()` and the jax version (x64 enabled).
+
+**Stage 0 result** [Measured: `logs/stage0_check_baldur_2026-12-04_1618.log`, commit ac74ab7].
+- *Machine.* One AMD EPYC 7262: 8 physical cores with 2 threads each (`nproc` = 16), one memory domain. 251 GB of memory, of which other users held 180 GB; **70 GB available**. Load 0.7, with several other users' Python processes running.
+- *Tools and environment.* tmux, taskset and rsync are present; GNU time is not (optional: the scripts log their own times and peak memory). Python 3.11.2, numpy 1.26.4 with OpenBLAS, scipy 1.15.0, jax 0.4.38 with 64-bit floats, qiskit 1.1.2, iqm.qiskit_iqm 15.6; mGST is imported from the repository. nbformat is missing; it is only needed for the notebooks, which run on the laptop.
+- *Eigendecomposition* (scipy `eigh`, driver `evr`, $n = 4000$, scaled by $(18047/4000)^3$ to the four-qubit $F_1$):
+
+  | threads (pinned to CPUs 0 … threads−1) | 1 | 4 | 8 | 16 |
+  |---|---|---|---|---|
+  | minutes at $D = 18\,047$ | 17.1 | 7.4 | 6.3 | 36.0 |
+  | speed-up against 1 thread | 1 | 2.3 | 2.7 | 0.48 |
+
+  Laptop (M2 Pro): 9.1 min (VALIDITY 8.3).
+
+**Consequences** [Inferred from the table].
+- **At most 8 cores, one process per physical core block.** 16 threads are 5.7× slower than 8: two threads per physical core (and the other users' processes) make the threaded LAPACK steps wait for each other. So every launcher runs with `MAX_CORES=8`. This needs CPUs 0–7 to be 8 different physical cores, which they are: the thread-sibling map pairs CPU $k$ with CPU $k+8$ (checked 2026-12-04; `stage0_check.sh` now prints this map).
+- **Few threads per process are the efficient choice.** Going from 4 to 8 threads gains only 15%. Eight processes on 1 core each would finish the most evaluations per hour, but would need about 55 of the 70 GB.
+- **Round 1 runs in two waves** of four processes on 2 cores each (`round1a`: $L_{\max}$ 24 and 64; `round1b`: $L_{\max}$ 40 and the two fit probes), about 28 GB per wave. Expected eigendecomposition time on 2 cores: between the 17.1 and 7.4 min above; the full evaluation time is measured in wave a.
 3. **Runner** `../../baldur/run.sh <name> <command>`:
    - starts the command in tmux;
    - sets the threads per process (OMP, OpenBLAS, MKL, XLA intra-op), so that parallel processes do not oversubscribe the cores;
@@ -217,26 +234,28 @@ If round 1 shows that Baldur runs about 9 evaluations at once without slowing do
    - Every script skips outputs that already exist, so interrupted runs resume.
 4. **Retrieval.** `../../baldur/fetch.sh` copies `data/design_4q/`, `data/rehearsal_4q/`, `data/device/…` and `logs/` back with rsync. Large arrays stay out of git; the notebooks read the local copies.
 
-**How to run Stages 0–2 on Baldur** (implemented 2026-12-03). `../../baldur/stage2_design.sh` calls scripts 34 and 35 through `run.sh`: one tmux session per process, the allowed cores split evenly between the processes of a step. Environment options of the launchers:
+**How to run Stages 0–2 on Baldur** (implemented 2026-12-03). The exact order of the commands, with what to wait for between them, is in [`../../baldur/README.md`](../../baldur/README.md); below is the short form. `../../baldur/stage2_design.sh` calls scripts 34 and 35 through `run.sh`: one tmux session per process, the allowed cores split evenly between the processes of a step. Environment options of the launchers:
 - `MAX_CORES=n FIRST_CORE=k`: use only cores $k$ to $k+n-1$; set this when others use Baldur;
 - `DRY_RUN=1`: print the jobs and their cores without starting them.
 
 ```bash
+# <n>: a whole number of cores; 8 on Baldur (Stage 0 result above)
 # Stage 0: code and a read-only check of the machine (about 5 min)
 cd ~/iqm-benchmarks && git pull
 playground/baldur/stage0_check.sh            # cores, memory, load, tools, BLAS, jax x64, eigendecomposition benchmark
                                              # -> logs/stage0_check_<host>_<date>.log; decide MAX_CORES from it
 # Stage 1: the rough priors (also the first real run of the runner; 10-20 min)
 playground/baldur/stage2_design.sh setup     # snapshot of 2026-11-30, QB1 QB2 QB4 QB5 -> data/design_4q/2026-12-03_provisional
-MAX_CORES=... playground/baldur/stage2_design.sh priors    # priors x1, x2, x4 in parallel; check logs/prior_x*.log
+MAX_CORES=<n> playground/baldur/stage2_design.sh priors    # priors x1, x2, x4 in parallel; check logs/prior_x*.log
 # Stage 2
-DRY_RUN=1 MAX_CORES=... playground/baldur/stage2_design.sh round1   # look at the core split first
-MAX_CORES=... playground/baldur/stage2_design.sh round1    # 6 evaluations at N = 2300 and the fit probes at L_max = 24, 64
+DRY_RUN=1 MAX_CORES=<n> playground/baldur/stage2_design.sh round1a  # look at the core split first
+MAX_CORES=<n> playground/baldur/stage2_design.sh round1a   # wave a: (2300, 24) and (2300, 64) at x1 and x2
+MAX_CORES=<n> playground/baldur/stage2_design.sh round1b   # wave b, after wave a: (2300, 40) at x1, x2 and the fit probes at L_max = 24, 64
 playground/baldur/stage2_design.sh status    # running sessions and finished evaluations (tail -f logs/<name>.log)
 playground/baldur/stage2_design.sh select    # requirements table and proposed depth
-playground/baldur/stage2_design.sh round2    # N = 1750, 3500 at that depth
+MAX_CORES=<n> playground/baldur/stage2_design.sh round2    # N = 1750, 3500 at that depth
 playground/baldur/stage2_design.sh select    # proposed design
-playground/baldur/stage2_design.sh round3    # x4 prior and rare-outcome check at the proposed design
+MAX_CORES=<n> playground/baldur/stage2_design.sh round3    # x4 prior and rare-outcome check at the proposed design
 playground/baldur/stage2_design.sh select
 # on the workstation:
 BALDUR=<ssh host> playground/baldur/fetch.sh
@@ -463,7 +482,7 @@ Estimates at laptop speed (VALIDITY 8.3). The Baldur speed is measured in round 
 | Stage 4, run day | 4, in 2 rounds | — |
 | Stage 5, checkpoint 3 | 5 | $1 + B\,T_{\rm fit}/P$ ($\le48$ h by D1) |
 
-Memory: about 5–6 GB per evaluation (11 GB with LAPACK's `evd` driver) and a few GB per fit. 100 GB covers every parallel layout above.
+Memory: about 5–6 GB per evaluation (11 GB with LAPACK's `evd` driver) and a few GB per fit. Baldur had 70 GB available at Stage 0 (2026-12-04), so at most four evaluations run at once (round 1 in two waves).
 
 ### 5.2 Files
 

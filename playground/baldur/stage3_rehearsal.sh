@@ -21,6 +21,11 @@ TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
 # Cores used by this step: MAX_CORES of them starting at FIRST_CORE (default: all). Set MAX_CORES on a shared machine.
+for variable in MAX_CORES FIRST_CORE; do
+    if [[ -n "${!variable:-}" && ! "${!variable}" =~ ^[0-9]+$ ]]; then
+        echo "$variable must be a whole number of cores (got '${!variable}'), e.g. MAX_CORES=24" >&2; exit 1
+    fi
+done
 FIRST_CORE="${FIRST_CORE:-0}"
 MAX_CORES="${MAX_CORES:-$(( TOTAL_CORES - FIRST_CORE ))}"
 if (( FIRST_CORE + MAX_CORES > TOTAL_CORES )); then MAX_CORES=$(( TOTAL_CORES - FIRST_CORE )); fi

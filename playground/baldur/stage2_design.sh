@@ -11,6 +11,8 @@
 #   priors   Stage 1: rough priors x1, x2, x4 in parallel (3 processes)                              ~10-20 min
 #   round1   (N, L_max) = (2300, 24), (2300, 40), (2300, 64) at x1 and x2, and fit probes at
 #            (2300, 24) and (2300, 64) on data from the x2 prior                                       ~30-60 min
+#   round1a  first wave of round1: L_max 24 and 64 at x1 and x2 (4 processes)
+#   round1b  second wave of round1: L_max 40 at x1 and x2, and the two fit probes (4 processes)
 #   select   requirements table and proposed design (run after every round)                         seconds
 #   round2   N = 1750 and 3500 at the depth proposed by `select` after round 1, at x1 and x2           ~30 min
 #   round3   at the design proposed after round 2: the x4 prior (tau_0 at the reference, then the
@@ -28,6 +30,11 @@ TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
 # Cores used by this step: MAX_CORES of them starting at FIRST_CORE (default: all). Set MAX_CORES on a shared machine.
+for variable in MAX_CORES FIRST_CORE; do
+    if [[ -n "${!variable:-}" && ! "${!variable}" =~ ^[0-9]+$ ]]; then
+        echo "$variable must be a whole number of cores (got '${!variable}'), e.g. MAX_CORES=24" >&2; exit 1
+    fi
+done
 FIRST_CORE="${FIRST_CORE:-0}"
 MAX_CORES="${MAX_CORES:-$(( TOTAL_CORES - FIRST_CORE ))}"
 if (( FIRST_CORE + MAX_CORES > TOTAL_CORES )); then MAX_CORES=$(( TOTAL_CORES - FIRST_CORE )); fi
@@ -72,16 +79,22 @@ case "$STEP" in
                    "prior_x2|python 34_device_design_4q.py prior --run-dir $RUN_DIR --scale 2" \
                    "prior_x4|python 34_device_design_4q.py prior --run-dir $RUN_DIR --scale 4"
         ;;
-    round1)
+    round1|round1a|round1b)
+        # round1 starts all 8 processes at once. round1a and round1b split them in two waves of 4 when memory is short
+        # (Baldur, 2026-12-04: 70 GB available, 8 physical cores). round1a holds the reference L_max = 24 (it computes
+        # tau_0) and L_max = 64, the two ends of the depth range; round1b the middle depth and the two fit probes.
         jobs=()
-        for L in 24 40 64; do
+        case "$STEP" in round1) depths="24 40 64";; round1a) depths="24 64";; round1b) depths="40";; esac
+        for L in $depths; do
             for scale in 1 2; do
                 jobs+=("point_N2300_L${L}_x${scale}|python 34_device_design_4q.py point --run-dir $RUN_DIR --N 2300 --L $L --scale $scale")
             done
         done
-        for L in 24 64; do
-            jobs+=("probe_N2300_L${L}_x2|python 35_rehearsal_4q.py probe --design-run-dir $RUN_DIR --N 2300 --L $L --scale 2")
-        done
+        if [[ "$STEP" != "round1a" ]]; then
+            for L in 24 64; do
+                jobs+=("probe_N2300_L${L}_x2|python 35_rehearsal_4q.py probe --design-run-dir $RUN_DIR --N 2300 --L $L --scale 2")
+            done
+        fi
         launch_all "${jobs[@]}"
         ;;
     select)
@@ -112,6 +125,6 @@ case "$STEP" in
         echo "probes:"; ls "$SCRIPTS/$RUN_DIR/probe" 2>/dev/null | grep json || true
         ;;
     *)
-        sed -n '2,22p' "$0"; exit 1
+        sed -n '2,24p' "$0"; exit 1
         ;;
 esac
