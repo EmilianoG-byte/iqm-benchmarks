@@ -1,0 +1,29 @@
+{
+ "label": "N2300_L64_x2",
+ "N": 2300,
+ "L_max": 64,
+ "scale": 2.0,
+ "num_shots": 430,
+ "simulation_seconds": 4.359675546991639,
+ "fit_seconds": 2264.8081663870253,
+ "num_outer": 2,
+ "seconds_before_first_block": 47.198562925099395,
+ "seconds_per_outer_iteration": [
+  1074.5985604559537,
+  1142.7413120749407
+ ],
+ "block_seconds": {
+  "povm 0": 51.27632306993473,
+  "kraus 0": 661.1474825909827,
+  "state 0": 362.1747547950363,
+  "povm 1": 93.55026754795108,
+  "kraus 1": 660.9550679089734,
+  "state 1": 388.23597661801614
+ },
+ "extrapolated_T3_fit_seconds": 22833.882052804925,
+ "initial_deviance": 417691.18733723275,
+ "deviance_after_probe": 29929.10840707086,
+ "convergence_reason": "No convergence criteria met yet \u23f3.",
+ "peak_memory_gigabytes": 8.661128,
+ "wall_seconds": 2273.491636191029
+}

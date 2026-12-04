@@ -1,0 +1,34 @@
+INFO:2026-12-04 18:28:32,617:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-04 18:28:32,617 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-04 18:28:32,618:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-04 18:28:32,618 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[probe N2300_L24_x2] simulated 2300 circuits x 430 shots in 1.9 s; fitting 2 outer iterations
+{
+ "label": "N2300_L24_x2",
+ "N": 2300,
+ "L_max": 24,
+ "scale": 2.0,
+ "num_shots": 430,
+ "simulation_seconds": 1.8719715540064499,
+ "fit_seconds": 931.359574419912,
+ "num_outer": 2,
+ "seconds_before_first_block": 10.853175463038497,
+ "seconds_per_outer_iteration": [
+  481.57727012911346,
+  438.7735748279374
+ ],
+ "block_seconds": {
+  "povm 0": 25.161985820974223,
+  "kraus 0": 309.44884540804196,
+  "state 0": 146.96643890009727,
+  "povm 1": 41.87941257900093,
+  "kraus 1": 313.54273976699915,
+  "state 1": 83.35142248193733
+ },
+ "extrapolated_T3_fit_seconds": 8829.128367322963,
+ "initial_deviance": 460983.3188089896,
+ "deviance_after_probe": 31658.499848512933,
+ "convergence_reason": "No convergence criteria met yet \u23f3.",
+ "peak_memory_gigabytes": 3.777908,
+ "wall_seconds": 937.7010994260199
+}
