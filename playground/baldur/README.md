@@ -184,18 +184,65 @@ report, and fix the design together.
 
 ---
 
-## After checkpoint 1: Stage 3, the rehearsal
+## Stage 3: the rehearsal at the chosen design (2300, 40) (about 5 h)
 
-Run on Baldur only after the design is fixed.
+Decided at checkpoint 1 (D2, 2026-12-04): N = 2300, L_max = 40, m_run = 430. This is the design in
+`data/design_4q/2026-12-03_provisional/selection.json`, which `setup` copies; check that `setup` prints
+`selected design N 2300, L_max 40, m_run 430`.
+
+The rehearsal simulates the device run on a known truth: the rough prior ×2 with a different noise seed (42, against 7
+for the design prior), two datasets from it at the chosen design, and two fits with the T3 settings from the perturbed
+target. It answers whether the four-qubit fit converges, in how long, and whether its errors match the predicted widths.
+
+### Step 11. Rehearsal folder (seconds)
 
 ```bash
-playground/baldur/stage3_rehearsal.sh setup                   # seconds
-MAX_CORES=8 playground/baldur/stage3_rehearsal.sh truth      # 10–20 min; wait until truth_x2 has finished
-MAX_CORES=8 playground/baldur/stage3_rehearsal.sh run       # two fits and the widths at the truth; one fit time
-playground/baldur/stage3_rehearsal.sh status
+git pull                                                        # the launcher changes of 2026-12-04
+playground/baldur/stage3_rehearsal.sh setup
 ```
 
-Then fetch again (Step 10, `BALDUR=qemigod@baldur playground/baldur/fetch.sh`). **Checkpoint 2.**
+### Step 12. The truth (about 5 min)
+
+One process.
+
+```bash
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh truth
+```
+
+Wait until `truth_x2` has finished (`playground/baldur/stage3_rehearsal.sh status`, and `logs/truth_x2.cmd` ends with
+`exit code 0`). `data/rehearsal_4q/2026-12-03_provisional/priors/x2.json` then holds the truth's infidelities.
+
+### Step 13. The two fits and the widths at the truth (about 4 h)
+
+Four processes on the 8 cores, placed so that the run also measures how the fit time scales with cores (for the
+bootstrap layout, decision D1):
+
+| process | cores | what | expected |
+|---|---|---|---|
+| `rehearsal_fit_d0` | 0–1 (2) | fit of dataset 0 | about 4 h (the probes' estimate for 2 cores) |
+| `rehearsal_fit_d1` | 2–5 (4) | fit of dataset 1 | unknown: this is the measurement |
+| `truth_tau0` | 6 (1) | τ₀ of the truth at the reference design (2300, 24) | about 1 h |
+| `truth_point_N2300_L40` | 7 (1) | van Trees widths at the truth at the chosen design | about 1 h; waits for τ₀ |
+
+```bash
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh run    # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh run
+```
+
+Memory: about 26 GB together. While it runs, `tail -f playground/gauge/identifiability_and_cramer_rao/logs/rehearsal_fit_d0.log`
+shows the optimizer's progress. Wait until all four sessions have finished; `status` lists the finished fits
+(`d0_T3.json`, `d1_T3.json`). If a fit is still running after about 10 h, send me its log rather than stopping it.
+
+### Step 14. On the laptop: fetch, then checkpoint 2
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+ls playground/gauge/identifiability_and_cramer_rao/data/rehearsal_4q/2026-12-03_provisional/fits/   # d0_T3 and d1_T3, .json and .npz
+```
+
+**Checkpoint 2.** Stop here. We run `playground/gauge/rehearsal_4q.ipynb` (convergence trajectories, errors against
+the predicted widths, timing), write the rehearsal report, and decide together whether to go to the device (D3) and
+the bootstrap size (D1).
 
 ---
 
@@ -238,7 +285,7 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

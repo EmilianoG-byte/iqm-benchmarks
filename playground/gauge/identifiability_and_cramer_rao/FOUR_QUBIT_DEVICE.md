@@ -16,7 +16,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 3. [Design points, and why](#3-design-points-and-why)
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
-6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; decision D2 open
+6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
 7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
@@ -534,7 +534,7 @@ Memory: about 5–6 GB per evaluation (11 GB with LAPACK's `evd` driver) and a f
 - **Noise tolerance.** Both candidates still meet the 1.5× margin at ×4, a device twice as noisy as the high prior. A power-law extrapolation puts the vT worst error at $\delta$ only near ×10 (6.6).
 - **Rare outcomes do not drive the prediction** (+0.03 % to +2.3 % in the worst vT width when merged; 2Q: +2.7 %), although they carry much of the data-only information at the nominal prior (6.7).
 - **The fit is now the main cost:** about 4 h per T3 fit at (2300, 40) on 2 cores, so the bootstrap takes about 2 days on 4 workers (6.8).
-- **Decision D2** (the design for the rehearsal and the device) is open; the recommendation and the alternative are in 6.9.
+- **Decision D2: (2300, 40)** with $m_{\rm run} = 430$ (decided 2026-12-04; reasons in 6.9).
 
 ### 6.2 What ran, and what changed from the plan
 
@@ -662,7 +662,7 @@ Fit and bootstrap per design [Inferred: per-iteration time linear in $L_{\max}$ 
 
 ### 6.9 Decisions
 
-**D2, the design** (open). `select` proposes (2300, 40); (1750, 40) is the cheaper alternative.
+**D2, the design: decided 2026-12-04 — (2300, 40)**, $m_{\rm run} = 430$, the design `select` proposes. The reasons are the recommendation below; (1750, 40) remains the fallback if circuits on the device turn out to be the binding cost.
 
 - **Recommendation: (2300, 40).** It reaches $\delta$ from the data alone up to about ×3 (6.6), stays close to the regime the 2Q device validated even at ×4 (6.4), and gives twice the residual degrees of freedom to test the rank-4 model — the main 4Q risk (VALIDITY 8, A1). Its extra cost is 5 jobs on the device, about 1 h per fit and about 13 h of bootstrap.
 - **Alternative: (1750, 40)**, if circuits on the device are the binding cost: the same predicted accuracy (within 6 %), also passes at ×4, $N/N_{\rm id}$ = 1.51 as on the 2Q device (1.44), and a full $B = 50$ bootstrap in about 41 h. It relies on the prior at ×2 about as much as the validated 2Q design did, and twice as much at ×4.
@@ -674,7 +674,7 @@ Fit and bootstrap per design [Inferred: per-iteration time linear in $L_{\max}$ 
 - *The slack.* At $10^6$ shots the criterion $\delta = 10^{-2}$ is met with a margin of 3.5–9. The slack can stay as protection against what the prediction does not model (rank 4 of 256, leakage, drift), or buy a smaller $\delta$ or fewer shots.
 - *The total-shot cap.* If shots are cheap compared to circuits, whether $10^6$ is a firm limit.
 
-**Next: Stage 3**, the rehearsal at the chosen design: the truth (prior ×2 with noise seed 42), two T3 fits in parallel and the vT widths at the truth; about one fit time (4 h at (2300, 40)). `stage3_rehearsal.sh setup` reads `selection.json`, which holds (2300, 40); choosing (1750, 40) needs a one-line override.
+**Next: Stage 3**, the rehearsal at (2300, 40): the truth (prior ×2 with noise seed 42), two T3 fits in parallel and the vT widths at the truth; about one fit time (4 h). Commands in [`../../baldur/README.md`](../../baldur/README.md), Steps 11–14. Fit d0 runs on 2 cores and fit d1 on 4, so the rehearsal also measures how the fit time scales with cores: this sets the bootstrap layout (D1: 4 workers on 2 cores, or 2 workers on 4).
 
 ## 7. Checkpoint 2: rehearsal
 

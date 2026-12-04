@@ -8,6 +8,8 @@
 #   truth    the truth: rough prior x2 with noise seed 42                                                         ~10-20 min
 #   run      the two fits (datasets 0 and 1) and, alongside, the van Trees widths at the truth
 #            (tau_0 at the reference design, then the selected design)                                            one fit time
+#            With MAX_CORES=8: fit d0 on 2 cores, fit d1 on 4 cores (measures how the fit time scales with cores,
+#            for the bootstrap layout), the two truth evaluations on 1 core each. Fewer cores: an even split.
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -51,6 +53,19 @@ launch_all() {
     done
 }
 
+# launch_on "<name>|<first core>|<last core>|<command>" ... : every job on the given cores (DRY_RUN=1: print only).
+launch_on() {
+    for job in "$@"; do
+        IFS='|' read -r name first last command <<< "$job"
+        if [[ "${DRY_RUN:-0}" == "1" ]]; then
+            echo "would start $name on cores $first-$last: $command"
+        else
+            # shellcheck disable=SC2086
+            CORES="$first-$last" "$HERE/run.sh" "$name" $command
+        fi
+    done
+}
+
 field() {   # field <python expression on run.json as r>
     (cd "$SCRIPTS" && "$PYTHON" -c "import json; r = json.load(open('$REHEARSAL_DIR/run.json')); print($1)")
 }
@@ -65,13 +80,22 @@ case "$STEP" in
     run)
         N="$(field "r['selection']['N']")"; L="$(field "r['selection']['L_max']")"
         RN="$(field "r['reference']['N']")"; RL="$(field "r['reference']['L']")"
-        jobs=("rehearsal_fit_d0|python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --dataset 0"
-              "rehearsal_fit_d1|python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --dataset 1"
-              "truth_point_N${N}_L${L}|python 34_device_design_4q.py point --run-dir $REHEARSAL_DIR --N $N --L $L --scale 2")
-        if [[ "$N" != "$RN" || "$L" != "$RL" ]]; then
-            jobs+=("truth_tau0|python 34_device_design_4q.py point --run-dir $REHEARSAL_DIR --N $RN --L $RL --scale 2 --tau0-only")
+        fit0="python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --dataset 0"
+        fit1="python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --dataset 1"
+        point="python 34_device_design_4q.py point --run-dir $REHEARSAL_DIR --N $N --L $L --scale 2"
+        tau0="python 34_device_design_4q.py point --run-dir $REHEARSAL_DIR --N $RN --L $RL --scale 2 --tau0-only"
+        if [[ "$N" == "$RN" && "$L" == "$RL" ]]; then tau0=""; fi
+        if (( MAX_CORES >= 8 )) && [[ -n "$tau0" ]]; then
+            c=$FIRST_CORE
+            launch_on "rehearsal_fit_d0|$c|$((c + 1))|$fit0" \
+                      "rehearsal_fit_d1|$((c + 2))|$((c + 5))|$fit1" \
+                      "truth_tau0|$((c + 6))|$((c + 6))|$tau0" \
+                      "truth_point_N${N}_L${L}|$((c + 7))|$((c + 7))|$point"
+        else
+            jobs=("rehearsal_fit_d0|$fit0" "rehearsal_fit_d1|$fit1" "truth_point_N${N}_L${L}|$point")
+            if [[ -n "$tau0" ]]; then jobs+=("truth_tau0|$tau0"); fi
+            launch_all "${jobs[@]}"
         fi
-        launch_all "${jobs[@]}"
         ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
