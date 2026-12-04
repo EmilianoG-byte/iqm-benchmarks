@@ -1,5 +1,5 @@
 {
- "written_at": "2026-12-04T19:50:57+0200",
+ "written_at": "2026-12-04T22:24:46+0200",
  "rule": "smallest worst-element 1.96 sigma_vT at m_run among feasible designs, 0.00361; 2 design(s) within 20% of it, smallest N L_max among them",
  "N": 2300,
  "L_max": 40,
