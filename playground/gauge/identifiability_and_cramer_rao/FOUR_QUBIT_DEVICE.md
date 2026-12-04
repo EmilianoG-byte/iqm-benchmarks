@@ -217,13 +217,21 @@ If round 1 shows that Baldur runs about 9 evaluations at once without slowing do
    - Every script skips outputs that already exist, so interrupted runs resume.
 4. **Retrieval.** `../../baldur/fetch.sh` copies `data/design_4q/`, `data/rehearsal_4q/`, `data/device/…` and `logs/` back with rsync. Large arrays stay out of git; the notebooks read the local copies.
 
-**How to run Stage 2 on Baldur** (implemented 2026-12-03; `../../baldur/stage2_design.sh` calls scripts 34 and 35 through `run.sh`, one tmux session per process, cores split evenly):
+**How to run Stages 0–2 on Baldur** (implemented 2026-12-03). `../../baldur/stage2_design.sh` calls scripts 34 and 35 through `run.sh`: one tmux session per process, the allowed cores split evenly between the processes of a step. Environment options of the launchers:
+- `MAX_CORES=n FIRST_CORE=k`: use only cores $k$ to $k+n-1$; set this when others use Baldur;
+- `DRY_RUN=1`: print the jobs and their cores without starting them.
 
 ```bash
+# Stage 0: code and a read-only check of the machine (about 5 min)
 cd ~/iqm-benchmarks && git pull
+playground/baldur/stage0_check.sh            # cores, memory, load, tools, BLAS, jax x64, eigendecomposition benchmark
+                                             # -> logs/stage0_check_<host>_<date>.log; decide MAX_CORES from it
+# Stage 1: the rough priors (also the first real run of the runner; 10-20 min)
 playground/baldur/stage2_design.sh setup     # snapshot of 2026-11-30, QB1 QB2 QB4 QB5 -> data/design_4q/2026-12-03_provisional
-playground/baldur/stage2_design.sh priors    # priors x1, x2, x4 in parallel
-playground/baldur/stage2_design.sh round1    # 6 evaluations at N = 2300 and the fit probes at L_max = 24, 64
+MAX_CORES=... playground/baldur/stage2_design.sh priors    # priors x1, x2, x4 in parallel; check logs/prior_x*.log
+# Stage 2
+DRY_RUN=1 MAX_CORES=... playground/baldur/stage2_design.sh round1   # look at the core split first
+MAX_CORES=... playground/baldur/stage2_design.sh round1    # 6 evaluations at N = 2300 and the fit probes at L_max = 24, 64
 playground/baldur/stage2_design.sh status    # running sessions and finished evaluations (tail -f logs/<name>.log)
 playground/baldur/stage2_design.sh select    # requirements table and proposed depth
 playground/baldur/stage2_design.sh round2    # N = 1750, 3500 at that depth
@@ -249,7 +257,7 @@ playground/baldur/stage3_rehearsal.sh run      # fits of datasets 0 and 1, and t
 | `scripts/device_prior.py`: 4QXYCZ, embedding rule general in $D$, state and POVM rank, CZ pairs in the snapshot | done; self-check passed |
 | `scripts/device_design_dense.py`, `scripts/34_device_design_4q.py` (setup, prior, point, merged, select) | done; tested at 2Q |
 | `scripts/device_fit.py`, `scripts/35_rehearsal_4q.py` (probe, setup, fit) | done; tested at 2Q |
-| `../../baldur/run.sh`, `stage2_design.sh`, `stage3_rehearsal.sh`, `fetch.sh` | written; bash syntax checked; first real run on Baldur |
+| `../../baldur/stage0_check.sh`, `run.sh`, `stage2_design.sh`, `stage3_rehearsal.sh`, `fetch.sh` | written; bash syntax checked; launcher dry runs checked locally; first real run on Baldur |
 | notebooks `../device_design_4q.ipynb`, `../rehearsal_4q.ipynb` | done; executed on the 2Q test outputs |
 | `device_run.py`, `32_device_submit.py`: 4QXYCZ branch | done; the 9 placed gates equal the mGST targets ($|\operatorname{tr}U^\dagger U_{\rm target}|/d = 1$ to $10^{-12}$) |
 | Stage 4 `pin` (run-day re-evaluation and pre-registration), script 36, `../device_transferability_4q.ipynb` | not yet; written while Stages 2–3 run |

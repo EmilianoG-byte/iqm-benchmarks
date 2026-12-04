@@ -2,7 +2,8 @@
 # Stage 3 of FOUR_QUBIT_DEVICE.md on Baldur: the rehearsal, two simulated fits at the design proposed at checkpoint 1.
 # Each process runs in its own tmux session through run.sh; the cores are split evenly between the processes of a step.
 #
-# Usage: playground/baldur/stage3_rehearsal.sh <step>   (DESIGN_RUN_DIR=..., REHEARSAL_DIR=... to change the folders)
+# Usage: playground/baldur/stage3_rehearsal.sh <step>   (DESIGN_RUN_DIR=..., REHEARSAL_DIR=... to change the folders;
+#        MAX_CORES, FIRST_CORE and DRY_RUN as in stage2_design.sh)
 #   setup    rehearsal folder: the design run's settings with noise seed 42 (the truth) and its selection.json   seconds
 #   truth    the truth: rough prior x2 with noise seed 42                                                         ~10-20 min
 #   run      the two fits (datasets 0 and 1) and, alongside, the van Trees widths at the truth
@@ -19,13 +20,28 @@ REHEARSAL_DIR="${REHEARSAL_DIR:-../data/rehearsal_4q/2026-12-03_provisional}"
 TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
-launch_all() {   # launch_all "<name>|<command>" ... : every job on its own contiguous block of cores
+# Cores used by this step: MAX_CORES of them starting at FIRST_CORE (default: all). Set MAX_CORES on a shared machine.
+FIRST_CORE="${FIRST_CORE:-0}"
+MAX_CORES="${MAX_CORES:-$(( TOTAL_CORES - FIRST_CORE ))}"
+if (( FIRST_CORE + MAX_CORES > TOTAL_CORES )); then MAX_CORES=$(( TOTAL_CORES - FIRST_CORE )); fi
+
+# launch_all "<name>|<command>" ... : every job on its own contiguous block of the allowed cores (DRY_RUN=1: print only).
+launch_all() {
     local count=$# index=0 per_job
-    per_job=$(( TOTAL_CORES / count )); if (( per_job < 1 )); then per_job=1; fi
+    per_job=$(( MAX_CORES / count ))
+    if (( per_job < 1 )); then
+        echo "only $MAX_CORES cores for $count jobs: raise MAX_CORES or run fewer jobs at once" >&2; exit 1
+    fi
     for job in "$@"; do
         local name="${job%%|*}" command="${job#*|}"
-        # shellcheck disable=SC2086
-        CORES="$(( index * per_job ))-$(( index * per_job + per_job - 1 ))" "$HERE/run.sh" "$name" $command
+        local first=$(( FIRST_CORE + index * per_job ))
+        local last=$(( first + per_job - 1 ))
+        if [[ "${DRY_RUN:-0}" == "1" ]]; then
+            echo "would start $name on cores $first-$last: $command"
+        else
+            # shellcheck disable=SC2086
+            CORES="$first-$last" "$HERE/run.sh" "$name" $command
+        fi
         index=$(( index + 1 ))
     done
 }
@@ -57,6 +73,6 @@ case "$STEP" in
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
         ;;
     *)
-        sed -n '2,12p' "$0"; exit 1
+        sed -n '2,13p' "$0"; exit 1
         ;;
 esac
