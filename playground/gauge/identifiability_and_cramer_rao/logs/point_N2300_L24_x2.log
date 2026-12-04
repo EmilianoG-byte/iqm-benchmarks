@@ -1,0 +1,27 @@
+INFO:2026-12-04 17:30:38,710:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-04 17:30:38,710 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-04 17:30:38,711:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-04 17:30:38,711 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] N2300_L24_x2: gauge cost 8.130e+00; 2300 circuits, seq_len_list [1, 13, 24]; m_run 430
+  Fisher information: 256 of 2300 circuits, Jacobian 8 s, accumulation 22 s
+  Fisher information: 512 of 2300 circuits, Jacobian 15 s, accumulation 41 s
+  Fisher information: 768 of 2300 circuits, Jacobian 22 s, accumulation 60 s
+  Fisher information: 1024 of 2300 circuits, Jacobian 29 s, accumulation 79 s
+  Fisher information: 1152 of 2300 circuits, Jacobian 32 s, accumulation 88 s
+  Fisher information: 1408 of 2300 circuits, Jacobian 39 s, accumulation 107 s
+  Fisher information: 1664 of 2300 circuits, Jacobian 47 s, accumulation 126 s
+  Fisher information: 1920 of 2300 circuits, Jacobian 53 s, accumulation 145 s
+  Fisher information: 2176 of 2300 circuits, Jacobian 61 s, accumulation 164 s
+  Fisher information: 2300 of 2300 circuits, Jacobian 64 s, accumulation 173 s
+[   1072 s, peak   5.3 GB] N2300_L24_x2: rank 17376 (n_id 17376), lambda_min / lambda_max 7.41e-06, spectral gap 3.4e+10; eigendecomposition 808 s
+[   1073 s, peak   5.3 GB] N2300_L24_x2: tau_0 = 7.7563e-03 (n_eff 3515 of 17376)
+  element widths: gate 1 of 9 done, 86 s
+  element widths: gate 2 of 9 done, 168 s
+  element widths: gate 3 of 9 done, 249 s
+  element widths: gate 4 of 9 done, 332 s
+  element widths: gate 5 of 9 done, 413 s
+  element widths: gate 6 of 9 done, 494 s
+  element widths: gate 7 of 9 done, 578 s
+  element widths: gate 8 of 9 done, 659 s
+  element widths: gate 9 of 9 done, 739 s
+[   1824 s, peak   7.1 GB] N2300_L24_x2: m_vT 81, m_LAN 546, m_rate 1.67e+03, regime B; margin 3.55; at m_run: worst 1.96 sigma_vT 5.77e-03, fraction within delta 1.0000; outcomes with m p < 5: 10.1%; saved ../data/design_4q/2026-12-03_provisional/points/N2300_L24_x2.npz

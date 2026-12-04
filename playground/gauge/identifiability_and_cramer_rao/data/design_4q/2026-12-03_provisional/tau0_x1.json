@@ -1,0 +1,12 @@
+{
+ "tau0": 0.005483718138472881,
+ "num_resolved": 3511,
+ "rank": 17376,
+ "reference": {
+  "N": 2300,
+  "L": 24
+ },
+ "scale": 1.0,
+ "smallest_relative_eigenvalue": 5.0188457749521755e-06,
+ "written_at": "2026-12-04T17:48:31+0200"
+}

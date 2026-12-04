@@ -1,0 +1,64 @@
+INFO:2026-12-04 17:18:06,655:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-04 17:18:06,655 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-04 17:18:06,657:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-04 17:18:06,657 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+{
+ "gate_set_name": "4QXYCZ",
+ "kraus_rank": 4,
+ "state_rank": 4,
+ "povm_rank": 4,
+ "noise_seed": 7,
+ "scale": 2.0,
+ "gate_noise_strengths": [
+  0.15025606465709607,
+  0.1500438741708216,
+  0.15089831633195624,
+  0.1554498545735549,
+  0.15299848898294913,
+  0.1493129833980489,
+  0.15444540610360105,
+  0.15668716979055558,
+  0.2665323634331742
+ ],
+ "state_noise_strength": 0.34847628314601264,
+ "povm_noise_strength": 0.7896918730116499,
+ "requested_gate_infidelities": [
+  0.006013319440639802,
+  0.006013319440639802,
+  0.006013319440639802,
+  0.006013319440639802,
+  0.006013319440639802,
+  0.006013319440639802,
+  0.006013319440639802,
+  0.006013319440639802,
+  0.017913138552244044
+ ],
+ "achieved_gate_infidelities": [
+  0.006013319440641266,
+  0.006013319440640639,
+  0.006013319440639908,
+  0.006013319440639072,
+  0.006013319440640534,
+  0.006013319441930274,
+  0.00601331944064043,
+  0.006013319440638445,
+  0.017913138552137466
+ ],
+ "requested_state_infidelity": 0.036274240215559805,
+ "achieved_state_infidelity": 0.03627424022089021,
+ "requested_povm_infidelity": 0.1508409434278999,
+ "achieved_povm_infidelity": 0.15084094342788623,
+ "incoherent_weight_per_gate": [
+  0.0046479931091536475,
+  0.004880523952356608,
+  0.004623545333467538,
+  0.004752468081047789,
+  0.004802025886815553,
+  0.004805310660456308,
+  0.004874826355328321,
+  0.004856878666663844,
+  0.013874535028109203
+ ],
+ "seconds": 281.0412468940485,
+ "peak_memory_gigabytes": 0.764272
+}
