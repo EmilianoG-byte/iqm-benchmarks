@@ -126,12 +126,13 @@ It prints the requirements table and writes `selection.json`. Round 2 uses the d
 proposal is the feasible design with the smallest predicted worst-element error at the full budget (column
 `worst_error_at_run`); `margin_is_lower_limit` marks margins whose m_vT sat at the bottom of the shot grid.
 
-## Step 8. Stage 2, round 2: N = 1750 and 3500 at that depth (about one wave of round 1)
+## Step 8. Stage 2, round 2: fewer circuits at that depth (about 30 min) — done 2026-12-04
 
-Four processes.
+Four processes. Run as: N = 1400 and 1750 at L_max = 40 (fewer circuits, more shots each, since circuits cost more on
+the device than shots; the default N = 1750 and 3500 is the original plan).
 
 ```bash
-MAX_CORES=8 playground/baldur/stage2_design.sh round2
+MAX_CORES=8 ROUND2_N="1400 1750" playground/baldur/stage2_design.sh round2
 ```
 
 Wait until the four sessions have finished, then:
@@ -140,12 +141,15 @@ Wait until the four sessions have finished, then:
 playground/baldur/stage2_design.sh select
 ```
 
-## Step 9. Stage 2, round 3: ×4 prior and rare-outcome check at the proposed design (about one wave of round 1)
+## Step 9. Stage 2, round 3: ×4 prior and rare-outcome checks at the candidate designs (about 30 min per design) — done 2026-12-04
 
-Two or three processes.
+Four processes per design: the ×4 prior at the design (and τ₀ of ×4 at the reference design, skipped once it exists)
+and the rare-outcome check at ×2 and ×1. Run as: at both candidates, (1750, 40) then (2300, 40), one after the other.
 
 ```bash
-MAX_CORES=8 playground/baldur/stage2_design.sh round3
+MAX_CORES=8 ROUND3_N=1750 ROUND3_L=40 playground/baldur/stage2_design.sh round3
+# after it has finished:
+MAX_CORES=8 ROUND3_N=2300 ROUND3_L=40 playground/baldur/stage2_design.sh round3
 ```
 
 Wait until they have finished, then:
@@ -156,10 +160,23 @@ playground/baldur/stage2_design.sh select
 
 ## Step 10. On the laptop: fetch the results
 
-Replace `<ssh host>` with the name you use for Baldur in `ssh` (for example, the `Host` entry in `~/.ssh/config`).
+`fetch.sh` runs **on the laptop**. It logs in to Baldur with ssh and copies `data/design_4q/`, `data/rehearsal_4q/`,
+`data/device/` and `logs/` with rsync into the same places in the laptop's repository. It starts no computation and
+changes nothing on Baldur or in git. The JSON summaries and logs can also go through git (commit on Baldur, pull on the
+laptop); the per-element arrays (`*.npz`, about 30 MB per evaluation) are git-ignored and come only through `fetch.sh`.
+It needs the laptop to log in to Baldur with ssh (see "Connecting the laptop to Baldur" below).
 
 ```bash
-BALDUR=<ssh host> playground/baldur/fetch.sh
+cd ~/Documents/phd/iqm-benchmarks
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+```
+
+Wait for the prompt to come back (it prints `fetched <folder>` per folder). Running it again copies only what is
+missing, so an interrupted fetch is finished by running it once more. Check that every evaluation has its array:
+
+```bash
+ls playground/gauge/identifiability_and_cramer_rao/data/design_4q/2026-12-03_provisional/points/*.npz | wc -l
+ls playground/gauge/identifiability_and_cramer_rao/data/design_4q/2026-12-03_provisional/points/*.json | wc -l   # the same number
 ```
 
 **Checkpoint 1.** Stop here. We run `playground/gauge/device_design_4q.ipynb` on the fetched data, write the design
@@ -178,9 +195,42 @@ MAX_CORES=8 playground/baldur/stage3_rehearsal.sh run       # two fits and the w
 playground/baldur/stage3_rehearsal.sh status
 ```
 
-Then fetch again (Step 10). **Checkpoint 2.**
+Then fetch again (Step 10, `BALDUR=qemigod@baldur playground/baldur/fetch.sh`). **Checkpoint 2.**
 
 ---
+
+## Connecting the laptop to Baldur (once)
+
+Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not
+need it. Baldur accepts only ssh keys, and the account there is **`qemigod`**, not the laptop's user name, so
+`ssh baldur` alone fails with `Permission denied (publickey)` until the laptop's key is registered (done 2026-12-04).
+
+1. **Laptop terminal**: print the public key and copy the single line it shows (`ssh-ed25519 AAAA…`). Only the `.pub`
+   file is ever copied; the file without `.pub` is the private key and stays on the laptop.
+   ```bash
+   cat ~/.ssh/id_ed25519.pub
+   ```
+2. **Baldur terminal** (for example in the VS Code window connected to Baldur): add that line to the accepted keys.
+   ```bash
+   mkdir -p ~/.ssh && chmod 700 ~/.ssh
+   echo 'PASTE-THE-LINE-HERE' >> ~/.ssh/authorized_keys
+   chmod 600 ~/.ssh/authorized_keys
+   ```
+3. **Laptop terminal**: test.
+   ```bash
+   ssh qemigod@baldur true && echo works
+   ```
+
+To diagnose a failure, `ssh -v qemigod@baldur true` lists the keys the laptop offers (`Offering public key: …`) and
+whether Baldur accepts one. If the key is in `authorized_keys` and it still fails, keys are managed centrally: send the
+`.pub` line to whoever administers Baldur. Optional: with these lines in the laptop's `~/.ssh/config`, `ssh baldur` and
+`playground/baldur/fetch.sh` (without `BALDUR=`) work too:
+
+```
+Host baldur
+  User qemigod
+  IdentityFile ~/.ssh/id_ed25519
+```
 
 ## The files in this folder
 

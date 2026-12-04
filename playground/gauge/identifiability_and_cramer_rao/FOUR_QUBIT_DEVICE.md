@@ -16,7 +16,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 3. [Design points, and why](#3-design-points-and-why)
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
-6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan)
+6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; decision D2 open
 7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
@@ -523,7 +523,158 @@ Memory: about 5–6 GB per evaluation (11 GB with LAPACK's `evd` driver) and a f
 
 ## 6. Checkpoint 1: design scan
 
-*To be filled at checkpoint 1.*
+[Numerical: Baldur, 2026-12-04, commits 11a99fe–541d1ee; outputs in `data/design_4q/2026-12-03_provisional/` (JSON in git, per-element arrays fetched with `../../baldur/fetch.sh`); figures and tables from [`../device_design_4q.ipynb`](../device_design_4q.ipynb).] Calibration: the provisional snapshot of 2026-11-30 (Section 3.1). "Worst error" below always means the worst of the 587 520 PTM elements, as $1.96\,\sigma$ (the 95 % half-width) at the full budget $m_{\rm run}$.
+
+### 6.1 Answers in brief
+
+- **Every evaluated design reaches $\delta$ with room to spare.** All 12 evaluations have full rank (17 376), every element estimable, and 100 % of the elements within $\delta$ by the vT prediction. The binding prior ×2 needs $m_{\rm vT}$ = 40–81 shots per circuit against $m_{\rm run}$ = 430–710: margins 3.5 to above 9.
+- **Depth pays, with diminishing returns.** At $N = 2300$, going from $L_{\max}$ = 24 to 40 lowers the worst error by 25 %, from 40 to 64 by another 16 %. The fit time grows about in proportion to $L_{\max}$ (6.8).
+- **Fewer circuits cost almost no predicted accuracy, but lean more on the prior.** At the same $10^6$ shots, $N$ = 2300 → 1400 raises the worst vT error by only 7 %, but the data-only (LAN) worst error doubles and the conditioning drops 13× as $N$ approaches $N_{\rm id} = 1159$ (6.3, 6.4).
+- **Two candidates:** (2300, 40), proposed by `select`, and (1750, 40), 24 % fewer circuits. Same predicted accuracy within 6 %; both pass at the ×4 prior; they differ in how much they rely on the prior and in cost (6.5).
+- **Noise tolerance.** Both candidates still meet the 1.5× margin at ×4, a device twice as noisy as the high prior. A power-law extrapolation puts the vT worst error at $\delta$ only near ×10 (6.6).
+- **Rare outcomes do not drive the prediction** (+0.03 % to +2.3 % in the worst vT width when merged; 2Q: +2.7 %), although they carry much of the data-only information at the nominal prior (6.7).
+- **The fit is now the main cost:** about 4 h per T3 fit at (2300, 40) on 2 cores, so the bootstrap takes about 2 days on 4 workers (6.8).
+- **Decision D2** (the design for the rehearsal and the device) is open; the recommendation and the alternative are in 6.9.
+
+### 6.2 What ran, and what changed from the plan
+
+| Round | Evaluations (design $(N, L_{\max})$, prior) | Change from the plan (Section 3.5) | Why |
+|---|---|---|---|
+| Stage 1 | priors ×1, ×2, ×4 (4.7 min, 0.8 GB each) | — | |
+| 1, wave a | (2300, 24), (2300, 64) at ×1, ×2 | split into two waves of 4 | Baldur: 8 physical cores, 70 GB available (Stage 0) |
+| 1, wave b | (2300, 40) at ×1, ×2; fit probes at $L_{\max}$ 24 and 64 | | |
+| 2 | (1400, 40), (1750, 40) at ×1, ×2 | $N$ = 1400 and 1750 instead of 1750 and 3500 | circuits cost more on the device than shots: spend the slack on fewer circuits |
+| 3 | ×4 at (2300, 40) and (1750, 40), $\tau_0$(×4) at the reference; rare-outcome check at ×1 and ×2 at both | at two designs; check also at ×1 | D2 open between the two; rare outcomes are 5–10× more common at ×1 |
+
+Two changes to the method (Section 3.6): **the ranking** is the smallest predicted worst error at $m_{\rm run}$, not the largest margin, because $m_{\rm vT}$ sat at the lowest grid point $m = 10^{1.5}\approx 32$ in 6 of 12 evaluations (it is then only an upper limit). **The shot grid was not extended** below 32: there the Fisher prediction is not trustworthy, and no design runs there.
+
+### 6.3 The scan
+
+![The scan](figures/4q_design_scan_map.png)
+
+*Worst error at $m_{\rm run}$. (a) Depth at $N = 2300$; (b) number of circuits at $L_{\max} = 40$ with $N m = 10^6$. Solid: vT; dashed: LAN (data alone); colour: prior.*
+
+| Design | $m_{\rm run}$ | prior | worst vT | worst LAN | $m_{\rm vT}$ | $m_{\rm LAN}$ | $\lambda_{\min}/\lambda_{\max}$ | outcomes with $m_{\rm run}p<5$ |
+|---|---|---|---|---|---|---|---|---|
+| (2300, 24) | 430 | ×1 / ×2 | 4.9e-3 / 5.8e-3 | 9.2e-3 / 1.13e-2 | ≤ 32 / 81 | 367 / 546 | 5.0e-6 / 7.4e-6 | 43 % / 10 % |
+| **(2300, 40)** | 430 | ×1 / ×2 / ×4 | 3.6e-3 / 4.3e-3 / 6.2e-3 | 6.5e-3 / 8.2e-3 / 1.17e-2 | ≤ 32 / 40 / 108 | 180 / 288 / 589 | 9.1e-6 / 1.4e-5 / 2.1e-5 | 33 % / 6 % / 0.2 % |
+| (2300, 64) | 430 | ×1 / ×2 | 2.8e-3 / 3.6e-3 | 5.1e-3 / 6.7e-3 | ≤ 32 / ≤ 32 | 113 / 194 | 1.2e-5 / 1.9e-5 | 22 % / 4 % |
+| **(1750, 40)** | 570 | ×1 / ×2 / ×4 | 3.7e-3 / 4.5e-3 / 6.5e-3 | 8.7e-3 / 1.07e-2 / 1.50e-2 | ≤ 32 / 58 / 160 | 428 / 655 / 1279 | 3.4e-6 / 5.4e-6 / 8.8e-6 | 19 % / 2 % / 0 % |
+| (1400, 40) | 710 | ×1 / ×2 | 3.7e-3 / 4.6e-3 | 1.31e-2 / 1.62e-2 | ≤ 32 / 68 | 1216 / 1867 | 6.1e-7 / 1.0e-6 | 10 % / 0.6 % |
+
+- **Depth** (a): both widths fall with $L_{\max}$ at every prior, consistent with the depth rule $L^*\approx 1/(2\bar r)\approx 68$ at ×2 (3.4): depth still pays at 64, but the step from 40 to 64 gains less than the step from 24 to 40.
+- **Circuits** (b): at fixed total shots the vT width is almost flat in $N$ (×1: 3.6–3.7e-3 at all three $N$), while the LAN width rises steeply towards $N_{\rm id}$. The flat vT curve means the prior fills in exactly the directions that fewer circuits leave weak.
+
+### 6.4 How much each design leans on the prior
+
+![Reliance on the prior](figures/4q_design_prior_reliance.png)
+
+*$m_{\rm LAN}/m_{\rm run}$ per design and prior. Dashed: the 2Q device design (300, 48), where the vT prediction was confirmed on hardware.*
+
+[Derived here.] The LAN width falls exactly as $1/\sqrt m$ ($\sigma^{\rm LAN}_f(m) = \sigma^{\rm LAN}_f(1)/\sqrt m$), and $m_{\rm LAN}$ is defined by $1.96\max_f\sigma^{\rm LAN}_f(1)/\sqrt{m_{\rm LAN}} = \delta$. Hence the data-only worst error at the run is
+
+$$1.96\max_f\sigma^{\rm LAN}_f(m_{\rm run}) = \delta\,\sqrt{m_{\rm LAN}/m_{\rm run}},$$
+
+so $m_{\rm LAN}/m_{\rm run} > 1$ means some elements reach $\delta$ only through the prior term of the van Trees width. The 2Q device design had $3473/3330 = 1.04$ (TRANSFERABILITY 3.6), and there the vT prediction held on the device. At ×2: (2300, 64) 0.45, (2300, 40) 0.67, (1750, 40) 1.15, (2300, 24) 1.27, (1400, 40) 2.63. At ×4: (2300, 40) 1.37, (1750, 40) 2.24. So (2300, 40) stays close to the validated regime even at ×4; (1750, 40) matches it at ×2 and exceeds it at ×4; (1400, 40) is outside it already at ×2.
+
+### 6.5 The two candidates
+
+![Design curves](figures/4q_design_design_curves.png)
+
+*Worst error against shots per circuit $m$ for the three priors; vertical line: $m_{\rm run}$.*
+
+![Predicted error distribution](figures/4q_design_predicted_coverage.png)
+
+*Predicted share of elements with $|{\rm error}| > t$ at $m_{\rm run}$, assuming Gaussian errors with the predicted widths: $\operatorname{mean}_f 2\bar\Phi(t/\sigma_f)$. This is the curve the device bootstrap is compared with at checkpoint 3.*
+
+![Widths per gate](figures/4q_design_widths_per_gate.png)
+
+*Worst and median element per gate, vT at ×2.*
+
+| | **(2300, 40)** | **(1750, 40)** |
+|---|---|---|
+| circuits; jobs of ≤ 100 circuits | 2300; 23 | 1750; 18 |
+| $m_{\rm run}$; $N/N_{\rm id}$ | 430; 1.98 | 570; 1.51 |
+| worst vT ×1 / ×2 / ×4 | 3.6e-3 / 4.3e-3 / 6.2e-3 | 3.7e-3 / 4.5e-3 / 6.5e-3 |
+| median vT ×2 | 2.41e-3 | 2.44e-3 |
+| predicted share outside $\delta$, vT ×2 / ×4 | 1.5e-8 / 2.1e-5 (≈ 0 / 13 elements) | 2.9e-8 / 3.1e-5 (≈ 0 / 18 elements) |
+| predicted share outside $\delta$, LAN ×2 / ×4 | 0.4 % / 4.9 % | 2.4 % / 11.7 % |
+| $m_{\rm LAN}/m_{\rm run}$ ×2 / ×4 (2Q device: 1.04) | 0.67 / 1.37 | 1.15 / 2.24 |
+| weakest gate rate resolved at, ×2 | 1.35 σ | 1.02 σ |
+| residual degrees of freedom $15N - n_{\rm id}$ | 17 124 | 8 874 |
+| outcomes with $m_{\rm run}p < 5$, ×1 / ×2 | 33 % / 6 % | 19 % / 2 % |
+| T3 fit; fit + 50 bootstrap replicates on 4 workers (estimates, 6.8) | 4.0 h; 54 h | 3.1 h; 41 h |
+
+- **Per gate** the worst elements are even, 4.0–4.5e-3 for all nine gates at both designs. The median element is about 30 % wider for CZ–CZ (2.6e-3) than for the one-qubit slots (2.0e-3), as expected from its larger incoherent weight (Section 0 of the notebook).
+- **Residual degrees of freedom** set how sharply the deviance tests the rank-4 model on the device data (R5): 16 outcomes give 15 free probabilities per circuit, and the fit uses $n_{\rm id}$ of them.
+
+### 6.6 How much noisier than the calibration the candidates tolerate
+
+![Noise tolerance](figures/4q_design_noise_tolerance.png)
+
+*(a) Worst error at $m_{\rm run}$ against the noise factor of the prior; dotted: power law through ×2 and ×4, extended to $\delta$. (b) Predicted share of elements outside $\delta$.*
+
+- Between ×2 and ×4 the worst vT error grows as (noise factor)$^{0.52}$ at (2300, 40) and $^{0.51}$ at (1750, 40). Extended as a power law, it reaches $\delta$ at about **×10.2** and **×9.5** [Extrapolated from two points; not an evaluation].
+- The data-only worst error reaches $\delta$ at ×2.95 for (2300, 40) and at ×1.59 for (1750, 40) [interpolated between evaluations].
+- With the 1.5× margin, $m_{\rm run}/(1.5\,m_{\rm vT})$ at ×4 is 2.7 and 2.4: both designs meet the full criterion at a noise level twice the high prior. On the 2Q device the incoherent weight was 1–3.7× the nominal prior (TRANSFERABILITY 3.6.3).
+
+### 6.7 Health checks and rare outcomes
+
+![Health checks](figures/4q_design_health.png)
+
+*(a) Fisher spectra at ×2; dashed: the feasibility threshold. (b) Share of outcomes with $m_{\rm run}p<5$ against sequence length at the candidates. (c) Rare-outcome check: change of the widths of the 200 worst elements when all outcomes with $m_{\rm run}p<5$ are merged into one per circuit.*
+
+- **Precision of the Gram route.** $\lambda_{\min}/\lambda_{\max}$ = 6.1e-7 to 2.1e-5 over all 12 evaluations, at least 4.8 decades above the $10^{-11}$ threshold. The value falls with fewer circuits (13× from 2300 to 1400 at ×2) and rises with depth and noise.
+- **Rare outcomes are a short-sequence effect.** Short circuits have peaked outcome distributions: at ×1 up to 94 % of the outcomes of the shortest sequences have $m_{\rm run}p<5$, falling to about 10 % at length 40 (b). Noisier priors and more shots per circuit both reduce the share.
+- **The prediction does not rely on them.** Merging changes the worst vT width by +2.3 % ((2300, 40) ×1), +0.7 % ((1750, 40) ×1) and below +0.2 % at ×2; the rank stays 17 376 (2Q check: +2.7 %, VALIDITY 4.5(c)).
+- **But the data-only information does, at ×1.** The median LAN width of those elements grows by 81 % ((2300, 40)) and 43 % ((1750, 40)) when merged, against 1–3 % at ×2. The fit and the bootstrap use all outcomes anyway; whether the Fisher information describes the spread correctly with so many small counts is what the rehearsal (Stage 3) and the device bootstrap test.
+- **Rate resolution** (context only, as at 2Q): the smallest gate rate is resolved at 0.9–1.8 σ at (2300, 40) and 0.7–1.4 σ at (1750, 40) over ×1–×4; state and effect rates at 1.2–21 σ.
+
+### 6.8 Costs on Baldur
+
+![Costs](figures/4q_design_costs.png)
+
+*(a) Wall time per evaluation by step (2 cores per process, 4 processes at a time); (b) peak memory.*
+
+- **One evaluation** at ×1 or ×2: 28–32 min, peak 7.1 GB. The eigendecomposition takes 11–14 min (as the Stage 0 benchmark predicted for 2 cores), the per-element widths 11–12.5 min, the Fisher information 3–6 min (more at larger $N L_{\max}$).
+- **The ×4 evaluations took 45–47 min**, mostly a slower eigendecomposition (25 min at (2300, 40)); they ran alongside the rare-outcome checks, which peak at 11.9 GB, so memory-bandwidth contention is the likely cause [Inferred; not measured].
+- **All of Stages 1–2**: about 5 h of wall time on Baldur (17:18–22:21), in 6 waves.
+
+Fit probes (2 outer iterations of the T3 fit on data from the ×2 prior, 2 cores, beside 3 other processes):
+
+| probe | setup | outer iterations 1, 2 | extrapolated T3 fit (20 iterations) | deviance: start → after 2 iterations | peak memory |
+|---|---|---|---|---|---|
+| (2300, 24) | 11 s | 482 s, 439 s | 2.5 h | 4.61e5 → 3.17e4 | 3.8 GB |
+| (2300, 64) | 47 s | 1075 s, 1143 s | 6.3 h | 4.18e5 → 2.99e4 | 8.7 GB |
+
+- The Kraus block takes 60–65 % of an outer iteration; the state block is a quarter to a third.
+- Two iterations remove 93 % of the initial deviance. A rough $\chi^2$ count puts the truth near $15N \approx 34\,500$ and the maximum near $34\,500 - n_{\rm id} \approx 17\,000$ [Derived here; rough with many rare outcomes], so after two iterations the fits are near the truth's level but not converged — as expected. Convergence is tested in the rehearsal.
+
+Fit and bootstrap per design [Inferred: per-iteration time linear in $L_{\max}$ between the probes and proportional to $N$; neither is measured]:
+
+| design | T3 fit | bootstrap $B$ within 48 h, 4 workers (rule D1) | fit + 50 replicates on 4 workers |
+|---|---|---|---|
+| (2300, 24) | 2.5 h | 50 | 33 h |
+| (1400, 40) | 2.4 h | 50 | 33 h |
+| (1750, 40) | 3.1 h | 50 | 41 h |
+| **(2300, 40)** | 4.0 h | 47 | 54 h |
+| (2300, 64) | 6.3 h | 30 | 86 h |
+
+### 6.9 Decisions
+
+**D2, the design** (open). `select` proposes (2300, 40); (1750, 40) is the cheaper alternative.
+
+- **Recommendation: (2300, 40).** It reaches $\delta$ from the data alone up to about ×3 (6.6), stays close to the regime the 2Q device validated even at ×4 (6.4), and gives twice the residual degrees of freedom to test the rank-4 model — the main 4Q risk (VALIDITY 8, A1). Its extra cost is 5 jobs on the device, about 1 h per fit and about 13 h of bootstrap.
+- **Alternative: (1750, 40)**, if circuits on the device are the binding cost: the same predicted accuracy (within 6 %), also passes at ×4, $N/N_{\rm id}$ = 1.51 as on the 2Q device (1.44), and a full $B = 50$ bootstrap in about 41 h. It relies on the prior at ×2 about as much as the validated 2Q design did, and twice as much at ×4.
+- **Not recommended:** (1400, 40) (2.6× the validated reliance on the prior already at ×2; conditioning 13× worse) and (2300, 64) (6.3 h per fit, $B = 30$, for 16 % less error than (2300, 40)).
+
+**Open questions for the hardware discussion** (not blocking Stage 3).
+
+- *The selection rule.* When every design passes with a margin above 3, "smallest error" may not be the right objective; "fewest circuits that pass with the 1.5 margin and a data-only reliance near the validated 1.04" would match the cost of circuits on the device better. To decide with the device results in hand.
+- *The slack.* At $10^6$ shots the criterion $\delta = 10^{-2}$ is met with a margin of 3.5–9. The slack can stay as protection against what the prediction does not model (rank 4 of 256, leakage, drift), or buy a smaller $\delta$ or fewer shots.
+- *The total-shot cap.* If shots are cheap compared to circuits, whether $10^6$ is a firm limit.
+
+**Next: Stage 3**, the rehearsal at the chosen design: the truth (prior ×2 with noise seed 42), two T3 fits in parallel and the vT widths at the truth; about one fit time (4 h at (2300, 40)). `stage3_rehearsal.sh setup` reads `selection.json`, which holds (2300, 40); choosing (1750, 40) needs a one-line override.
 
 ## 7. Checkpoint 2: rehearsal
 
