@@ -12,8 +12,13 @@ Recipe (TRANSFERABILITY.md Section 4, FOUR_QUBIT_DEVICE.md Section 3):
 - the full shot budget: m_run = floor(max_total_shots / N), at most max_shots_per_circuit, rounded down to a multiple of
   10; a design is feasible if 1.5 max(m_vT(x2), m_vT(x1)) <= m_run, its rank is n_id, every element is estimable and
   lambda_min / lambda_max is far above the precision limit of the Gram route (VALIDITY 8.2);
-- selection: the largest margin m_run / (1.5 max m_vT); designs within 20% of the best margin count as tied, and among
-  them the smallest N L_max wins (fit time grows with it).
+- selection (changed 2026-12-04, after round 1 wave a): among feasible designs, the smallest predicted worst-element
+  half-width at the full budget, max over x1 and x2 of 1.96 max_f sigma_vT(m_run); designs within 20% of the best count
+  as tied, and among them the smallest N L_max wins (fit time grows with it). Every design spends the full budget, so
+  this compares directly what each design delivers. The earlier rule, the largest margin m_run / (1.5 max m_vT), could
+  not rank designs whose m_vT lies at or below the lowest point of the shot grid: there m_vT is only an upper limit and
+  the margin only a lower limit (wave a: three of four evaluations at the old floor m = 10^1.5). The margin is still
+  reported; it is marked as a lower limit when m_vT sits at the grid floor.
 
 Terms. PTM: Pauli transfer matrix. LAN: local asymptotic normality; the LAN width is sqrt(d_f^T F^+ d_f). vT: van Trees.
 N: number of circuits. m: shots per circuit. L_max: maximal sequence length. n_id: number of identifiable parameters.
@@ -36,7 +41,11 @@ import fisher_matrix_free
 import ptm_design
 from mGST.simulate import generate_sequence_indices
 
-SHOT_GRID = np.logspace(1.5, 6.5, 101)                  # as scripts 24, 27 and 31
+# Shots per circuit at which widths are computed, as scripts 24, 27 and 31. Not extended below 10^1.5 ~ 32: below about
+# 100 shots most outcomes of a four-qubit circuit have expected counts under 5, where the Fisher and van Trees widths are
+# not trustworthy, and no design runs there. An m_vT at the floor is reported as an upper limit (m_vT_at_grid_floor);
+# feasibility (1.5 m_vT <= m_run, with m_run >= 280) and the ranking (error at m_run) do not need its exact value.
+SHOT_GRID = np.logspace(1.5, 6.5, 101)
 Z_95 = 1.96
 SMALLEST_SAFE_RELATIVE_EIGENVALUE = 1e-11              # VALIDITY 8.2-8.3: values above about 1e-12 were safe at 2Q
 TIE_TOLERANCE = 0.2                                     # margins within 20% of the best count as tied
@@ -207,6 +216,7 @@ def summary_of_evaluation(configuration, spectrum, widths, requirements, tau0, n
         "estimable_fraction": float(elements["estimable"].mean()),
         "m_vT": m_vt, "m_LAN": float(requirements["m LAN"]), "m_rate": float(requirements["m rate"]),
         "regime": requirements["regime"], "margin": num_shots_run / (1.5 * m_vt) if np.isfinite(m_vt) else 0.0,
+        "shot_grid_floor": float(SHOT_GRID[0]), "m_vT_at_grid_floor": bool(m_vt <= SHOT_GRID[0] * (1 + 1e-9)),
         "worst_vt_at_run": float(vt_at_run.max()), "worst_lan_at_run": float(lan_at_run.max()),
         "worst_vt_element": [int(elements["element_gate"][vt_at_run.argmax()]), int(elements["element_row"][vt_at_run.argmax()]),
                              int(elements["element_column"][vt_at_run.argmax()])],
@@ -264,17 +274,29 @@ def is_feasible(summaries_by_scale, num_shots_run, margin_factor=1.5, design_sca
     return not reasons, reasons
 
 
-def select_design(table):
-    """The proposed design from a table (list of dicts) with keys N, L_max, feasible, margin (= m_run / (1.5 max m_vT)).
+def m_vt_is_upper_limit(summary):
+    """True if the evaluation's m_vT sits at the lowest point of its shot grid, so that the true m_vT may be smaller.
 
-    Largest margin; designs within TIE_TOLERANCE of the best count as tied and the smallest N L_max among them wins.
-    If nothing is feasible, the design with the largest margin is returned with the note that it is not feasible.
-    Returns (row, description)."""
+    Evaluations made before 2026-12-04 do not record their grid floor; they used 10^1.5."""
+    if "m_vT_at_grid_floor" in summary:
+        return bool(summary["m_vT_at_grid_floor"])
+    return bool(summary["m_vT"] <= 10 ** 1.5 * (1 + 1e-9))
+
+
+def select_design(table):
+    """The proposed design from a table (list of dicts) with keys N, L_max, feasible, margin and
+    worst_error_at_run (= max over x1 and x2 of 1.96 max_f sigma_vT at m_run).
+
+    Among feasible designs, the smallest worst_error_at_run; designs within TIE_TOLERANCE of it (worst error at most
+    1.2 times the best) count as tied, and the smallest N L_max among them wins. If nothing is feasible, the design with
+    the largest margin is returned with the note that it is not feasible (module docstring). Returns (row, description)."""
     feasible = [row for row in table if row["feasible"]]
-    candidates = feasible or table
-    best_margin = max(row["margin"] for row in candidates)
-    tied = [row for row in candidates if row["margin"] >= (1 - TIE_TOLERANCE) * best_margin]
-    chosen = min(tied, key=lambda row: (row["N"] * row["L_max"], -row["margin"]))
-    description = (f"largest margin {best_margin:.2f}; {len(tied)} design(s) within {TIE_TOLERANCE:.0%} of it, smallest N L_max among them"
-                   if feasible else "NO FEASIBLE DESIGN: largest margin shown; discuss the constraints before going on")
+    if not feasible:
+        chosen = max(table, key=lambda row: row["margin"])
+        return chosen, "NO FEASIBLE DESIGN: largest margin shown; discuss the constraints before going on"
+    best_error = min(row["worst_error_at_run"] for row in feasible)
+    tied = [row for row in feasible if row["worst_error_at_run"] <= (1 + TIE_TOLERANCE) * best_error]
+    chosen = min(tied, key=lambda row: (row["N"] * row["L_max"], row["worst_error_at_run"]))
+    description = (f"smallest worst-element 1.96 sigma_vT at m_run among feasible designs, {best_error:.3g}; "
+                   f"{len(tied)} design(s) within {TIE_TOLERANCE:.0%} of it, smallest N L_max among them")
     return chosen, description

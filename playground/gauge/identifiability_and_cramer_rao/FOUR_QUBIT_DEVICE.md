@@ -61,7 +61,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
   - $m\ge1.5\,m_{\rm vT}$;
   - one fit from the perturbed target with the T3 settings;
   - a parametric bootstrap.
-- **Selection.** Among feasible designs, the largest margin. Designs within 20% of the best margin count as tied, and among them the smallest $N L_{\max}$ wins, because fit time grows with it. The selection is a proposal; the design is fixed at checkpoint 1.
+- **Selection** (revised 2026-12-04, after round 1 wave a; see 3.6). Among feasible designs, the smallest predicted worst-element error at the full budget, $1.96\max_f\sigma_f^{\rm vT}(m_{\rm run})$, the larger of ×1 and ×2. Designs within 20% of the best count as tied, and among them the smallest $N L_{\max}$ wins, because fit time grows with it. The selection is a proposal; the design is fixed at checkpoint 1.
 - **Three checkpoints.** At each one all outputs are saved, fetched from Baldur and plotted in a notebook, and the learnings are written here. Then the next step is decided.
   1. **Design scan**, before any fit: designs, predicted errors, the two priors compared, costs.
   2. **Rehearsal**: two simulated fits at the chosen design, with convergence trajectories.
@@ -182,7 +182,7 @@ One evaluation is one prior at one design: $F_1$, its eigendecomposition, and th
 1. **Round 1, 6 evaluations in parallel.**
    - $(2300, 24)$, $(2300, 40)$, $(2300, 64)$, each at ×1 and ×2.
    - The widths step of each process waits for the $\tau_0$ of its prior from the reference point, so all six eigendecompositions run at once.
-2. **Round 2, 4 evaluations.** $N = 1750$ and $3500$ at ×1 and ×2, at the depth with the largest margin at $N = 2300$.
+2. **Round 2, 4 evaluations.** $N = 1750$ and $3500$ at ×1 and ×2, at the depth that `select` proposes after round 1 (3.6).
 3. **Round 3, 3 evaluations.** Two diagnostics at the design that the selection proposes.
    - **×4 prior** (2 evaluations: its $\tau_0$ at the reference, then the design), for the reason of 3.2.
    - **Rare outcomes** (1 evaluation).
@@ -200,7 +200,10 @@ If round 1 shows that Baldur runs about 9 evaluations at once without slowing do
   - the numerical rank is 17 376;
   - every element is estimable;
   - $\lambda_{\min}/\lambda_{\max}\gg10^{-12}$ (the precision bound of the Gram route, VALIDITY 8.2–8.3).
-- Among feasible designs, the selection of Section 1 applies.
+- **Ranking** (revised 2026-12-04). Among feasible designs, the smallest predicted worst-element half-width at the full budget, $\max_{\times1,\times2} 1.96\max_f\sigma_f^{\rm vT}(m_{\rm run})$; within 20% of the best, the smallest $N L_{\max}$.
+  - *Why the change.* The first rule ranked by the margin $m_{\rm run}/(1.5\,m_{\rm vT})$. In round 1 wave a, three of four evaluations reached $\delta$ already at the lowest point of the shot grid, $m = 10^{1.5} \approx 32$. There $m_{\rm vT}$ is only an upper limit and the margin only a lower limit. In round 2 every design at $L_{\max} = 64$ would then have had margin $m_{\rm run}/47$, and the rule would have picked the smallest $N$ for its larger $m_{\rm run}$, not for what it measures.
+  - *Why this metric.* Every design spends the full budget, so the worst-element error at $m_{\rm run}$ compares directly what each design delivers, and it does not depend on the grid floor.
+  - *Shot grid: not extended.* The widths stay on $m = 10^{1.5}$ to $10^{6.5}$. Below about 100 shots most outcomes of a four-qubit circuit have expected counts under 5, where the Fisher and van Trees widths are not trustworthy, and no design runs there. An $m_{\rm vT}$ at the floor is reported as an upper limit ($\le 32$). Neither feasibility ($1.5\,m_{\rm vT}\le m_{\rm run}$, with $m_{\rm run}\ge 280$) nor the ranking needs its exact value.
 
 ---
 

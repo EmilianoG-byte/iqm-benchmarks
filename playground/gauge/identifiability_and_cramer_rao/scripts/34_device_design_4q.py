@@ -15,6 +15,7 @@ Modes, in order (all write into --run-dir):
 4. merged  rare-outcome check (VALIDITY 4.5 c) at one evaluated design: outcomes with m_run p < 5 merged per circuit,
            widths of the --num-elements widest elements with and without merging -> merged/N<N>_L<L>_x<scale>.npz/.json.
 5. select  requirements table over all evaluated designs at x1 and x2, feasibility, margins and the proposed design
+           (smallest predicted worst-element error at the full budget; device_design_dense.select_design)
            -> requirements.csv, selection.json.
 
 Usage (provisional snapshot of 2026-11-30, QB1 QB2 QB4 QB5):
@@ -183,7 +184,7 @@ def mode_point(arguments):
     summary["seconds_waiting_for_tau0"] = seconds.get("waiting for tau_0", 0.0)
     summary["wall_seconds"] = time.perf_counter() - start_time
     ddd.save_evaluation(output, configuration, spectrum, widths, sequences, arguments.L, summary)
-    log(f"{label}: m_vT {summary['m_vT']:.0f}, m_LAN {summary['m_LAN']:.0f}, m_rate {summary['m_rate']:.3g}, regime {summary['regime']}; "
+    log(f"{label}: m_vT {'<= ' if summary['m_vT_at_grid_floor'] else ''}{summary['m_vT']:.0f}, m_LAN {summary['m_LAN']:.0f}, m_rate {summary['m_rate']:.3g}, regime {summary['regime']}; "
         f"margin {summary['margin']:.2f}; at m_run: worst 1.96 sigma_vT {ddd.Z_95 * summary['worst_vt_at_run']:.2e}, "
         f"fraction within delta {summary['within_delta_vt_at_run']:.4f}; outcomes with m p < 5: {summary['share_expected_counts_below_5']:.1%}; "
         f"saved {output}", start_time)
@@ -248,19 +249,25 @@ def mode_select(arguments):
                         f"within delta {scale}": summary["within_delta_vt_at_run"], f"regime {scale}": summary["regime"],
                         f"lambda_min/max {scale}": summary["smallest_relative_eigenvalue"], f"rank {scale}": summary["rank"],
                         f"rare outcomes {scale}": summary["share_expected_counts_below_5"], f"minutes {scale}": summary["total_seconds"] / 60})
+            row[f"m_vT upper limit {scale}"] = ddd.m_vt_is_upper_limit(summary)
         if {"x1", "x2"} <= set(by_scale):
             feasible, reasons = ddd.is_feasible(by_scale, row["m_run"])
+            binding = max(("x1", "x2"), key=lambda scale: by_scale[scale]["m_vT"])
             row.update(feasible=feasible, reasons="; ".join(reasons),
-                       margin=row["m_run"] / (1.5 * max(by_scale["x1"]["m_vT"], by_scale["x2"]["m_vT"])),
+                       margin=row["m_run"] / (1.5 * by_scale[binding]["m_vT"]),
+                       margin_is_lower_limit=ddd.m_vt_is_upper_limit(by_scale[binding]),
+                       worst_error_at_run=ddd.Z_95 * max(by_scale[scale]["worst_vt_at_run"] for scale in ("x1", "x2")),
                        **{"m_vT ratio x2/x1": by_scale["x2"]["m_vT"] / by_scale["x1"]["m_vT"]})
         else:
-            row.update(feasible=False, reasons="missing x1 or x2", margin=np.nan)
+            row.update(feasible=False, reasons="missing x1 or x2", margin=np.nan, margin_is_lower_limit=False,
+                       worst_error_at_run=np.nan)
         table.append(row)
     frame = pd.DataFrame(table)
     frame.to_csv(run_dir / "requirements.csv", index=False)
     with pd.option_context("display.width", 250, "display.max_columns", 40):
-        columns = [column for column in ["N", "L_max", "m_run", "m_vT x2", "m_vT x1", "m_vT ratio x2/x1", "margin", "feasible",
-                                         "worst 1.96 vT at m_run x2", "within delta x2", "regime x2", "lambda_min/max x2",
+        columns = [column for column in ["N", "L_max", "m_run", "m_vT x2", "m_vT x1", "m_vT ratio x2/x1", "margin",
+                                         "margin_is_lower_limit", "feasible", "worst_error_at_run",
+                                         "worst 1.96 vT at m_run x2", "worst 1.96 vT at m_run x1", "within delta x2", "regime x2", "lambda_min/max x2",
                                          "rare outcomes x2", "minutes x2", "reasons"] if column in frame]
         print(frame[columns].to_string(index=False, float_format=lambda value: f"{value:.4g}"))
     complete = [row for row in table if not np.isnan(row["margin"])]
@@ -269,11 +276,13 @@ def mode_select(arguments):
         return
     chosen, description = ddd.select_design(complete)
     selection = dict(written_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"), rule=description, N=int(chosen["N"]), L_max=int(chosen["L_max"]),
-                     m_run=int(chosen["m_run"]), margin=float(chosen["margin"]), feasible=bool(chosen["feasible"]),
+                     m_run=int(chosen["m_run"]), margin=float(chosen["margin"]), margin_is_lower_limit=bool(chosen["margin_is_lower_limit"]),
+                     worst_error_at_run=float(chosen["worst_error_at_run"]), feasible=bool(chosen["feasible"]),
                      reasons=chosen["reasons"], design_seed=settings["design_seed"], seq_len_list=ptm_design.seq_len_list(int(chosen["L_max"])))
     (run_dir / "selection.json").write_text(json.dumps(selection, indent=1))
     print(f"proposed design ({description}): N {selection['N']}, L_max {selection['L_max']}, m_run {selection['m_run']}, "
-          f"margin {selection['margin']:.2f}, feasible {selection['feasible']}")
+          f"worst 1.96 sigma_vT at m_run {selection['worst_error_at_run']:.3g}, "
+          f"margin {'>= ' if selection['margin_is_lower_limit'] else ''}{selection['margin']:.2f}, feasible {selection['feasible']}")
 
 
 def main():

@@ -122,7 +122,9 @@ Wait until `point_N2300_L40_x*` and `probe_N2300_L*_x2` have finished.
 playground/baldur/stage2_design.sh select
 ```
 
-It prints the requirements table and writes `selection.json`. Round 2 uses the depth proposed there.
+It prints the requirements table and writes `selection.json`. Round 2 uses the depth proposed there. Since 2026-12-04 the
+proposal is the feasible design with the smallest predicted worst-element error at the full budget (column
+`worst_error_at_run`); `margin_is_lower_limit` marks margins whose m_vT sat at the bottom of the shot grid.
 
 ## Step 8. Stage 2, round 2: N = 1750 and 3500 at that depth (about one wave of round 1)
 

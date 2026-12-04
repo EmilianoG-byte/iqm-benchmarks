@@ -15,6 +15,7 @@
 #   round1b  second wave of round1: L_max 40 at x1 and x2, and the two fit probes (4 processes)
 #   select   requirements table and proposed design (run after every round)                         seconds
 #   round2   N = 1750 and 3500 at the depth proposed by `select` after round 1, at x1 and x2           ~30 min
+#            (ROUND2_N="1400 1750" and ROUND2_L=... choose other N values and another depth)
 #   round3   at the design proposed after round 2: the x4 prior (tau_0 at the reference, then the
 #            design) and the rare-outcome check at x2                                                ~30 min
 #   status   running sessions and finished evaluations
@@ -101,9 +102,9 @@ case "$STEP" in
         (cd "$SCRIPTS" && "$PYTHON" 34_device_design_4q.py select --run-dir "$RUN_DIR")
         ;;
     round2)
-        L="$(selected L_max)"
+        L="${ROUND2_L:-$(selected L_max)}"
         jobs=()
-        for N in 1750 3500; do
+        for N in ${ROUND2_N:-1750 3500}; do
             for scale in 1 2; do
                 jobs+=("point_N${N}_L${L}_x${scale}|python 34_device_design_4q.py point --run-dir $RUN_DIR --N $N --L $L --scale $scale")
             done
@@ -125,6 +126,6 @@ case "$STEP" in
         echo "probes:"; ls "$SCRIPTS/$RUN_DIR/probe" 2>/dev/null | grep json || true
         ;;
     *)
-        sed -n '2,24p' "$0"; exit 1
+        sed -n '2,25p' "$0"; exit 1
         ;;
 esac
