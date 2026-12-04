@@ -1,0 +1,27 @@
+INFO:2026-12-04 19:52:06,878:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-04 19:52:06,878 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-04 19:52:06,879:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-04 19:52:06,879 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] N1400_L40_x2: gauge cost 8.130e+00; 1400 circuits, seq_len_list [1, 21, 40]; m_run 710
+  Fisher information: 256 of 1400 circuits, Jacobian 13 s, accumulation 21 s
+  Fisher information: 384 of 1400 circuits, Jacobian 20 s, accumulation 30 s
+  Fisher information: 512 of 1400 circuits, Jacobian 26 s, accumulation 40 s
+  Fisher information: 640 of 1400 circuits, Jacobian 32 s, accumulation 49 s
+  Fisher information: 768 of 1400 circuits, Jacobian 38 s, accumulation 59 s
+  Fisher information: 896 of 1400 circuits, Jacobian 45 s, accumulation 68 s
+  Fisher information: 1024 of 1400 circuits, Jacobian 51 s, accumulation 78 s
+  Fisher information: 1152 of 1400 circuits, Jacobian 57 s, accumulation 87 s
+  Fisher information: 1280 of 1400 circuits, Jacobian 63 s, accumulation 97 s
+  Fisher information: 1400 of 1400 circuits, Jacobian 69 s, accumulation 107 s
+[   1013 s, peak   5.3 GB] N1400_L40_x2: rank 17376 (n_id 17376), lambda_min / lambda_max 1.03e-06, spectral gap 3.9e+09; eigendecomposition 810 s
+[   1013 s, peak   5.3 GB] N1400_L40_x2: tau_0 = 7.7563e-03 from the reference design (waited 0 s)
+  element widths: gate 1 of 9 done, 84 s
+  element widths: gate 2 of 9 done, 164 s
+  element widths: gate 3 of 9 done, 245 s
+  element widths: gate 4 of 9 done, 324 s
+  element widths: gate 5 of 9 done, 405 s
+  element widths: gate 6 of 9 done, 485 s
+  element widths: gate 7 of 9 done, 567 s
+  element widths: gate 8 of 9 done, 647 s
+  element widths: gate 9 of 9 done, 728 s
+[   1754 s, peak   7.0 GB] N1400_L40_x2: m_vT 68, m_LAN 1867, m_rate 7.07e+03, regime B; margin 6.94; at m_run: worst 1.96 sigma_vT 4.61e-03, fraction within delta 1.0000; outcomes with m p < 5: 0.6%; saved ../data/design_4q/2026-12-03_provisional/points/N1400_L40_x2.npz

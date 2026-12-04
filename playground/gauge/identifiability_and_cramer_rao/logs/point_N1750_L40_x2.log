@@ -1,0 +1,27 @@
+INFO:2026-12-04 19:52:07,052:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-04 19:52:07,052 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-04 19:52:07,053:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-04 19:52:07,053 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] N1750_L40_x2: gauge cost 8.130e+00; 1750 circuits, seq_len_list [1, 21, 40]; m_run 570
+  Fisher information: 256 of 1750 circuits, Jacobian 14 s, accumulation 21 s
+  Fisher information: 384 of 1750 circuits, Jacobian 20 s, accumulation 30 s
+  Fisher information: 640 of 1750 circuits, Jacobian 32 s, accumulation 49 s
+  Fisher information: 768 of 1750 circuits, Jacobian 39 s, accumulation 59 s
+  Fisher information: 896 of 1750 circuits, Jacobian 45 s, accumulation 68 s
+  Fisher information: 1152 of 1750 circuits, Jacobian 57 s, accumulation 87 s
+  Fisher information: 1280 of 1750 circuits, Jacobian 63 s, accumulation 96 s
+  Fisher information: 1408 of 1750 circuits, Jacobian 69 s, accumulation 106 s
+  Fisher information: 1664 of 1750 circuits, Jacobian 84 s, accumulation 127 s
+  Fisher information: 1750 of 1750 circuits, Jacobian 91 s, accumulation 133 s
+[   1059 s, peak   5.3 GB] N1750_L40_x2: rank 17376 (n_id 17376), lambda_min / lambda_max 5.42e-06, spectral gap 1.9e+10; eigendecomposition 807 s
+[   1059 s, peak   5.3 GB] N1750_L40_x2: tau_0 = 7.7563e-03 from the reference design (waited 0 s)
+  element widths: gate 1 of 9 done, 84 s
+  element widths: gate 2 of 9 done, 164 s
+  element widths: gate 3 of 9 done, 247 s
+  element widths: gate 4 of 9 done, 328 s
+  element widths: gate 5 of 9 done, 409 s
+  element widths: gate 6 of 9 done, 490 s
+  element widths: gate 7 of 9 done, 572 s
+  element widths: gate 8 of 9 done, 652 s
+  element widths: gate 9 of 9 done, 731 s
+[   1802 s, peak   7.0 GB] N1750_L40_x2: m_vT 58, m_LAN 655, m_rate 2.17e+03, regime B; margin 6.57; at m_run: worst 1.96 sigma_vT 4.54e-03, fraction within delta 1.0000; outcomes with m p < 5: 2.0%; saved ../data/design_4q/2026-12-03_provisional/points/N1750_L40_x2.npz

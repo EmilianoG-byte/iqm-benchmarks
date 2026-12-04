@@ -1,0 +1,18 @@
+{
+ "written_at": "2026-12-04T19:50:57+0200",
+ "rule": "smallest worst-element 1.96 sigma_vT at m_run among feasible designs, 0.00361; 2 design(s) within 20% of it, smallest N L_max among them",
+ "N": 2300,
+ "L_max": 40,
+ "m_run": 430,
+ "margin": 7.157575527910183,
+ "margin_is_lower_limit": false,
+ "worst_error_at_run": 0.004303294542590027,
+ "feasible": true,
+ "reasons": "",
+ "design_seed": 0,
+ "seq_len_list": [
+  1,
+  21,
+  40
+ ]
+}

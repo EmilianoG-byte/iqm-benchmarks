@@ -1,0 +1,84 @@
+{
+ "gate_set": "4QXYCZ",
+ "N": 1750,
+ "L_max": 40,
+ "scale": 1.0,
+ "design_seed": 0,
+ "is_reference": false,
+ "delta": 0.01,
+ "num_shots_run": 570,
+ "tau0": 0.005483718138472881,
+ "prior_widths": [
+  0.010967436276945762,
+  0.005483718138472881
+ ],
+ "rank": 17376,
+ "expected_rank": 17376,
+ "num_identifiable": 17376,
+ "tangent_dimension": 18047,
+ "smallest_relative_eigenvalue": 3.400674249134245e-06,
+ "spectral_gap": 11705377250.18835,
+ "kernel_share_resolution": 1e-12,
+ "gauge_fixing_cost": 4.031745924454299,
+ "gauge_fixing_gradient": 6.356026815979021e-15,
+ "gauge_hessian_smallest_eigenvalue": 805.3727035383099,
+ "estimable_fraction": 1.0,
+ "m_vT": 31.622776601683793,
+ "m_LAN": 427.9963875912569,
+ "m_rate": 5060.891393527482,
+ "regime": "B",
+ "margin": 12.016655108639842,
+ "shot_grid_floor": 31.622776601683793,
+ "m_vT_at_grid_floor": true,
+ "worst_vt_at_run": 0.001907843517192474,
+ "worst_lan_at_run": 0.004421061461888225,
+ "worst_vt_element": [
+  7,
+  190,
+  126
+ ],
+ "median_vt_at_run": 0.000850731216413851,
+ "within_delta_vt_at_run": 0.9999999998472966,
+ "within_delta_lan_at_run": 0.9959180867015768,
+ "share_expected_counts_below_5": 0.189,
+ "share_expected_counts_below_1": 0.00010714285714285714,
+ "rate_resolution_at_run": {
+  "gate": [
+   0.6712030399091667,
+   2.388036210913963
+  ],
+  "state": [
+   1.7969556701147589,
+   3.8701063577749317
+  ],
+  "effect": [
+   1.1891706079512327,
+   7.685483274832691
+  ]
+ },
+ "incoherent_weight_per_gate": [
+  0.002324034017979093,
+  0.002440274802716136,
+  0.002311629532911863,
+  0.0023763057130836707,
+  0.002401052412318694,
+  0.0024027283802036115,
+  0.002437388951229469,
+  0.0024285782306042725,
+  0.0069365515518917675
+ ],
+ "seconds": {
+  "gauge fixing": 9.674912933027372,
+  "tangent basis": 15.015885603032075,
+  "Fisher information: Jacobian": 88.6866908109514,
+  "Fisher information: accumulation": 133.97005310177337,
+  "eigendecomposition": 808.9311794999521,
+  "gauge correction": 6.912654947023839,
+  "element widths": 739.1051895800047,
+  "small eigenvalues": 2.796387844020501
+ },
+ "total_seconds": 1805.0929543197853,
+ "peak_memory_gigabytes": 7.070408,
+ "seconds_waiting_for_tau0": 6.816093809902668e-05,
+ "wall_seconds": 1810.154282870004
+}
