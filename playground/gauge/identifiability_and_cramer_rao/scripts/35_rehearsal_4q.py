@@ -15,11 +15,21 @@ Modes:
              device fit; saves the estimate, the trajectory, the deviances at the estimate and at the truth, and the
              errors of all gauge-fixed PTM elements against the truth -> <rehearsal>/fits/d<k>_<settings>.npz and .json.
              The JSON holds the convergence numbers of the checkpoint-2 criteria (FOUR_QUBIT_DEVICE.md Section 4).
+             --truth selects a truth outside the rank-4 model (FOUR_QUBIT_DEVICE.md 7.9); the fit is unchanged:
+               model       the rank-4 rehearsal truth (default; the checkpoint-2 fits)
+               gates       every gate raised to Kraus rank --truth-gate-rank (default 16) with the same coherent error
+                           and incoherent weight (`ptm_design.controlled_rank_gate_set`); state and POVM of the
+                           rehearsal truth (rank 4)                                              -> test A
+               gates_spam  as gates, plus a full-rank state and POVM of independent per-qubit preparation and readout
+                           errors at 2x the calibration (`device_prior.product_spam_from_calibration`) -> test B
+             Outputs of a non-default truth are labelled d<k>_<settings>_<truth>_k<rank>; they also hold the truth's
+             operators, its rank report and the deviance of the truth truncated to the model ranks.
 
 Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
     python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir2>
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0
+    python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --truth gates_spam
 """
 import argparse
 import json
@@ -28,6 +38,7 @@ import warnings
 from pathlib import Path
 
 import numpy as np
+import jax.numpy as jnp
 
 warnings.filterwarnings("ignore", message="Casting complex values to real")
 
@@ -79,6 +90,92 @@ def save_record(path: Path, record, extra_arrays=None):
                   cost_history=record["cost_history"], deviance_history=record["deviance_history"])
     arrays.update(extra_arrays or {})
     np.savez(path, **arrays)
+
+
+# ---------------------------------------------------------------- truths outside the model (FOUR_QUBIT_DEVICE.md 7.9)
+
+TRUTH_CHOICES = ("model", "gates", "gates_spam")
+TRUTH_SCALE = 2.0                                # the rehearsal truth is the prior at 2x the calibration infidelities
+
+
+def build_truth(rank4_truth, truth_choice, gate_rank, snapshot, qubits, seed):
+    """The truth of a rehearsal fit.
+
+    Args:
+        rank4_truth: (kraus, povm, state) of the rank-4 rehearsal truth (prior x2, noise seed 42).
+        truth_choice: "model" (rank4_truth itself), "gates" (test A) or "gates_spam" (test B); module docstring.
+        gate_rank: Kraus rank of every gate for "gates" and "gates_spam".
+        snapshot, qubits: calibration snapshot and qubit order, for the product state and POVM of "gates_spam".
+        seed: seed of the random isometry of `controlled_rank_gate_set` (the truth's noise seed).
+
+    Returns:
+        (kraus, povm, state). For "gates" and "gates_spam" each gate keeps the unitary part and the incoherent weight
+        1 - mu_1 of rank4_truth, spread over gate_rank - 1 small Kraus operators.
+    """
+    if truth_choice == "model":
+        return rank4_truth
+    kraus, povm, state = ptm_design.controlled_rank_gate_set(rank4_truth, gate_rank, seed=seed)
+    if truth_choice == "gates_spam":
+        povm, state = device_prior.product_spam_from_calibration(snapshot, qubits, scale=TRUTH_SCALE)
+    return np.asarray(kraus), np.asarray(povm), np.asarray(state)
+
+
+def _effects(povm_roots):
+    """POVM effects E_i = A_i^dagger A_i from the compressed roots, shape (num_povm, rank, d) -> (num_povm, d, d)."""
+    povm_roots = np.asarray(povm_roots)
+    return np.einsum("irb,irc->ibc", povm_roots.conj(), povm_roots)
+
+
+def truncate_to_model_ranks(operators, kraus_rank, state_rank, povm_rank):
+    """The truth cut to the model ranks without refitting: a point of the model near the truth, used only to show how
+    far outside the model the truth lies (deviance of this point minus deviance of the truth; TRANSFERABILITY 3.3 used the
+    same comparison as a KL divergence).
+
+    Gates: the kraus_rank largest canonical Kraus operators, made trace preserving with the polar factor
+    (`ptm_design.truncate_kraus_rank`). State: the state_rank largest eigenvectors of rho, trace renormalized to 1.
+    POVM: the povm_rank largest eigenvectors of every effect, A_i = diag(sqrt(lambda)) V^dagger, then A_i -> A_i S^{-1/2}
+    with S = sum_i A_i^dagger A_i, so that the effects again sum to the identity.
+    """
+    kraus, povm, state = operators
+    truncated_kraus = np.asarray(ptm_design.truncate_kraus_rank(jnp.asarray(kraus), kraus_rank))
+    rho = np.asarray(state) @ np.asarray(state).conj().T
+    eigenvalues, eigenvectors = np.linalg.eigh(rho)
+    keep = np.argsort(eigenvalues)[::-1][:state_rank]
+    truncated_state = eigenvectors[:, keep] * np.sqrt(np.clip(eigenvalues[keep], 0, None) / np.clip(eigenvalues[keep], 0, None).sum())
+    roots = []
+    for effect in _effects(povm):
+        eigenvalues, eigenvectors = np.linalg.eigh(effect)
+        keep = np.argsort(eigenvalues)[::-1][:povm_rank]
+        roots.append(np.sqrt(np.clip(eigenvalues[keep], 0, None))[:, None] * eigenvectors[:, keep].conj().T)
+    roots = np.stack(roots)
+    s_matrix = np.einsum("irb,irc->bc", roots.conj(), roots)
+    eigenvalues, eigenvectors = np.linalg.eigh(s_matrix)
+    inverse_root = eigenvectors @ np.diag(eigenvalues ** -0.5) @ eigenvectors.conj().T
+    return truncated_kraus, roots @ inverse_root, truncated_state
+
+
+def truth_rank_report(operators, target, kraus_rank, state_rank, povm_rank):
+    """How far outside the model the truth lies, operator by operator (all gauge-invariant).
+
+    - Gates: incoherent weight 1 - mu_1 and the Choi weight beyond the model rank, w_g = sum_{k > kraus_rank} mu_k
+      (normalized Choi eigenvalues, `ptm_design.choi_eigenvalues`), and the average gate infidelity.
+    - State: eigenvalues of rho and the weight beyond state_rank; infidelity 1 - <0..0|rho|0..0>.
+    - POVM: per effect, the sum of its eigenvalues beyond povm_rank (absolute weight; mean and max over the effects);
+      mean wrong-outcome probability.
+    """
+    kraus, povm, state = (np.asarray(operator) for operator in operators)
+    choi = np.asarray(ptm_design.choi_eigenvalues(jnp.asarray(kraus)))
+    rho = state @ state.conj().T
+    state_eigenvalues = np.sort(np.linalg.eigvalsh(rho))[::-1]
+    effect_eigenvalues = np.sort(np.linalg.eigvalsh(_effects(povm)), axis=1)[:, ::-1]
+    effect_beyond = effect_eigenvalues[:, povm_rank:].sum(axis=1)
+    return dict(kraus_rank=int(kraus.shape[1]), state_rank=int(state.shape[1]), povm_rank=int(povm.shape[1]),
+                incoherent_weight_per_gate=(1 - choi[:, 0]).tolist(), choi_weight_beyond_model_rank_per_gate=choi[:, kraus_rank:].sum(axis=1).tolist(),
+                average_gate_infidelity_per_gate=device_prior.average_gate_infidelities(kraus, np.asarray(target["kraus"])).tolist(),
+                state_eigenvalues_largest_8=state_eigenvalues[:8].tolist(), state_weight_beyond_model_rank=float(state_eigenvalues[state_rank:].sum()),
+                state_infidelity=device_prior.state_infidelity(state),
+                effect_weight_beyond_model_rank_mean=float(effect_beyond.mean()), effect_weight_beyond_model_rank_max=float(effect_beyond.max()),
+                effect_0_eigenvalues_largest_6=effect_eigenvalues[0, :6].tolist(), povm_infidelity=device_prior.povm_infidelity(povm))
 
 
 # ---------------------------------------------------------------- modes
@@ -149,6 +246,8 @@ def mode_fit(arguments):
     settings = json.loads((rehearsal_dir / "run.json").read_text())
     selection = settings["selection"]
     label = f"d{arguments.dataset}_{arguments.settings}"
+    if arguments.truth != "model":
+        label += f"_{arguments.truth}_k{arguments.truth_gate_rank}"
     output = rehearsal_dir / "fits" / f"{label}.npz"
     if output.exists():
         print(f"{output} exists; nothing to do")
@@ -159,23 +258,36 @@ def mode_fit(arguments):
     design_label = f"N{num_circuits}_L{L_max}_x2"
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
-    truth = load_operators(rehearsal_dir / "priors" / "x2.npz")
+    rank4_truth = load_operators(rehearsal_dir / "priors" / "x2.npz")
+    snapshot = device_prior.load_calibration_snapshot(rehearsal_dir / "snapshot.json") if arguments.truth == "gates_spam" else None
+    truth = build_truth(rank4_truth, arguments.truth, arguments.truth_gate_rank, snapshot, settings["qubits"], settings["noise_seed"])
+    model_ranks = (settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
+    rank_report = truth_rank_report(truth, target, *model_ranks)
+    print(f"[fit {label}] truth ranks (Kraus, state, POVM) = ({rank_report['kraus_rank']}, {rank_report['state_rank']}, {rank_report['povm_rank']}); "
+          f"Choi weight beyond rank {model_ranks[0]}: max {max(rank_report['choi_weight_beyond_model_rank_per_gate']):.2e}; "
+          f"state beyond rank {model_ranks[1]}: {rank_report['state_weight_beyond_model_rank']:.2e}; "
+          f"effects beyond rank {model_ranks[2]}: max {rank_report['effect_weight_beyond_model_rank_max']:.2e}", flush=True)
     sequences = design_sequences_dict(num_gates, num_circuits, L_max, settings["design_seed"])
     frequencies, _ = device_fit.simulate_frequencies(truth, sequences["gate_indices"], num_shots, DATASET_SEED_OFFSET + arguments.dataset)
     initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
     print(f"[fit {label}] {num_circuits} circuits, L_max {L_max}, m {num_shots}; settings {arguments.settings}", flush=True)
-    estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, truth, settings=arguments.settings)
+    # the placeholder must have the model's shapes; the rank-4 truth is not used by the optimizer when data are given
+    estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, rank4_truth, settings=arguments.settings)
 
     deviance_truth = device_fit.deviance(truth, frequencies, sequences["gate_indices"], num_shots)
     deviance_estimate = device_fit.deviance(estimate, frequencies, sequences["gate_indices"], num_shots)
+    deviance_truncated_truth = device_fit.deviance(truncate_to_model_ranks(truth, *model_ranks), frequencies, sequences["gate_indices"], num_shots) \
+        if arguments.truth != "model" else deviance_truth
     _, estimate_elements, estimate_gauge = device_fit.gauge_fixed_elements(estimate, target["kraus"])
-    _, truth_elements, _ = device_fit.gauge_fixed_elements(truth, target["kraus"])
+    _, truth_elements, truth_gauge = device_fit.gauge_fixed_elements(truth, target["kraus"])
     errors = estimate_elements - truth_elements
     num_identifiable = json.loads((rehearsal_dir / "points" / f"{design_label}.json").read_text())["num_identifiable"] \
         if (rehearsal_dir / "points" / f"{design_label}.json").exists() else None
 
     predictions = {}
-    for name, folder in [("design prior", Path(settings["design_run_dir"])), ("truth", rehearsal_dir)]:
+    # "truth": the widths at the rank-4 rehearsal truth; for tests A and B that is the in-model truth with the same
+    # coherent errors and incoherent weights, not the truth of the data (its widths are not defined in the model)
+    for name, folder in [("design prior", Path(settings["design_run_dir"])), ("truth" if arguments.truth == "model" else "rank-4 truth", rehearsal_dir)]:
         path = folder / "points" / f"{design_label}.npz"
         if path.exists():
             sigma = np.load(path)["element_van_trees_at_run"][0]
@@ -187,6 +299,9 @@ def mode_fit(arguments):
     trajectory = record["trajectory"]
     num_outer_done = 1 + max(entry["outer_iteration"] for entry in trajectory) if trajectory else 0
     summary = dict(label=label, dataset=arguments.dataset, settings=arguments.settings, N=num_circuits, L_max=L_max, num_shots=num_shots,
+                   truth=arguments.truth, truth_gate_rank=arguments.truth_gate_rank if arguments.truth != "model" else settings["kraus_rank"],
+                   truth_rank_report=rank_report, deviance_at_truncated_truth=deviance_truncated_truth,
+                   truncation_deviance_excess=deviance_truncated_truth - deviance_truth,
                    fit_seconds=record["fit_seconds"], seconds_before_first_block=timing["seconds_before_first_block"],
                    seconds_per_outer_iteration=timing["seconds_per_outer_iteration"], num_outer_iterations=num_outer_done,
                    convergence_reason=record["convergence_reason"],
@@ -197,10 +312,13 @@ def mode_fit(arguments):
                    likelihood_ratio_over_n_id=(deviance_truth - deviance_estimate) / num_identifiable if num_identifiable else None,
                    fraction_within_delta=float(np.mean(np.abs(errors) <= delta)), worst_abs_error=float(np.abs(errors).max()),
                    median_abs_error=float(np.median(np.abs(errors))), predictions=predictions,
-                   estimate_gauge_fixing_cost=estimate_gauge["cost"], peak_memory_gigabytes=ddd.peak_memory_gigabytes(),
+                   estimate_gauge_fixing_cost=estimate_gauge["cost"], truth_gauge_fixing_cost=truth_gauge["cost"],
+                   peak_memory_gigabytes=ddd.peak_memory_gigabytes(),
                    wall_seconds=time.perf_counter() - started)
     save_record(output, record, extra_arrays=dict(errors=errors, estimate_kraus=np.asarray(estimate[0]), estimate_povm=np.asarray(estimate[1]),
-                                                  estimate_state=np.asarray(estimate[2]), frequencies=np.asarray(frequencies)))
+                                                  estimate_state=np.asarray(estimate[2]), frequencies=np.asarray(frequencies),
+                                                  **({} if arguments.truth == "model" else dict(truth_kraus=np.asarray(truth[0]), truth_povm=np.asarray(truth[1]),
+                                                                                                truth_state=np.asarray(truth[2])))))
     output.with_suffix(".json").write_text(json.dumps(summary, indent=1, default=float))
     print(json.dumps(summary, indent=1, default=float))
 
@@ -222,6 +340,8 @@ def main():
     fit.add_argument("--rehearsal-dir", type=Path, required=True)
     fit.add_argument("--dataset", type=int, required=True)
     fit.add_argument("--settings", default="T3", choices=list(device_fit.OPTIMIZER_SETTINGS))
+    fit.add_argument("--truth", default="model", choices=TRUTH_CHOICES, help="truth outside the model: gates (test A), gates_spam (test B)")
+    fit.add_argument("--truth-gate-rank", type=int, default=16, help="Kraus rank of every gate of the truth for --truth gates / gates_spam")
     arguments = parser.parse_args()
     {"probe": mode_probe, "setup": mode_setup, "fit": mode_fit}[arguments.mode](arguments)
 

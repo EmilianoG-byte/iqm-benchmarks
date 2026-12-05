@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal)
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); truths outside the model, tests A and B, prepared (7.9)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -678,7 +678,226 @@ Fit and bootstrap per design [Inferred: per-iteration time linear in $L_{\max}$ 
 
 ## 7. Checkpoint 2: rehearsal
 
-*To be filled at checkpoint 2.*
+[Numerical: Baldur, 2026-12-04 23:54 – 2026-12-05 02:02, scripts of commit 1486101, outputs fetched in 6ef7752; data in `data/rehearsal_4q/2026-12-03_provisional/` (fit arrays fetched with `../../baldur/fetch.sh`); figures and tables from [`../rehearsal_4q.ipynb`](../rehearsal_4q.ipynb); the analysis of the systematic error in 7.5 is a script run on the same files, numbers quoted here.] Design (2300, 40), $m = 430$. Truth: the rough prior ×2 with noise seed 42 (the design used seed 7). Two datasets (sampling seeds 0 and 1), each fitted with the T3 settings from the perturbed target. Fit d0 ran on 2 cores, fit d1 on 4 cores; the two van Trees evaluations at the truth ran alongside on 1 core each and finished after 45 min. "Error" means estimate − truth of one of the 587 520 gate PTM elements (rows 1–255 of the nine gates), both gauge-fixed to the target. State and POVM errors are not in this report.
+
+### 7.1 Answers in brief
+
+- **All four convergence criteria of the plan pass for both fits** (7.2): stopped on the tolerance after 9 outer iterations; the estimate is more likely than the truth ($\Lambda/n_{\rm id}$ = 0.48 and 0.47); 100 % of the elements within $\delta$; median $|{\rm error}|/\sigma^{\rm vT}$ 0.83 times the Gaussian value.
+- **The prediction made before any data is accurate and slightly conservative** (7.4). The errors are 17 % smaller than the vT widths of the design prior predict, the same as on the 2Q device (0.81–0.83, TRANSFERABILITY 3.6). The design prior and the truth give practically the same widths ($\tau_0$ 0.3 % apart), so the mismatched noise seed costs nothing.
+- **One systematic error, small against $\delta$** (7.5). Both fits put about 1.4× the truth's incoherent weight on the eight one-qubit gates, uniformly over the Paulis, like extra depolarizing noise. It is gauge-invariant, and its largest effect is $5.6\times10^{-3}$ on 804 elements (0.14 %). Inside the model the estimate is at a minimum of the deviance along this shift, so the optimizer converged there. The likely cause is the finite-sample bias of a squared norm (noise in the small Kraus operators always adds incoherent weight). Two simulated fits would test it; they are documented and deferred (7.8). The device bootstrap measures the bias directly (R6).
+- **Two cores per fit are faster than four** (7.6): 10.9 against 12.9 min per outer iteration. A T3 fit takes 1.6 h, not the 4 h extrapolated at checkpoint 1, because it stopped after 9 iterations instead of 20.
+- **Decided (7.7):** D3 go to the device, settings unchanged; D1 $B = 50$ on 4 workers × 2 cores, about 1 day.
+
+### 7.2 The criteria
+
+| | fit d0 (2 cores) | fit d1 (4 cores) | criterion (Section 4, Checkpoint 2) |
+|---|---|---|---|
+| outer iterations; stop reason | 9; relative change $6.4\times10^{-4}$ below $10^{-3}$ | 9; relative change $6.5\times10^{-4}$ | (1) tolerance, not the cap of 20 ✓ |
+| deviance at the truth $D$(truth); $D$(truth)$/15N$ | 35 336; 1.024 | 35 057; 1.016 | |
+| $D$(estimate) | 27 032 | 26 913 | |
+| $\Lambda = D$(truth) − $D$(estimate); $\Lambda/n_{\rm id}$ | 8305; 0.478 | 8144; 0.469 | (2) $\Lambda > 0$ ✓ |
+| elements within $\delta$: observed; predicted (vT, design prior) | 100 %; 100 % | 100 %; 100 % | (3) ≥ 95 % ✓ |
+| median $\lvert{\rm error}\rvert/\sigma^{\rm vT}$ ÷ 0.674: design prior; truth | 0.835; 0.837 | 0.833; — | (4) near 1 (2Q: 0.8–1.1) ✓ |
+| rms $\lvert{\rm error}\rvert/\sigma^{\rm vT}$ (design prior) | 0.88 | — | |
+| coverage of $\pm1.96\,\sigma^{\rm vT}$ | 97.2 % | 96.9 % | |
+| median; worst $\lvert{\rm error}\rvert$ | $5.8\times10^{-4}$; $6.8\times10^{-3}$ | —; $7.6\times10^{-3}$ | |
+| fit time; peak memory | 1.64 h; 5.6 GB | 1.94 h; 5.7 GB | |
+
+$D$(truth)$/15N \approx 1.02$ confirms the $\chi^2$ count of 6.8: the deviance of the truth is close to the number of free outcome probabilities, $15N = 34\,500$, despite the 6 % of outcomes with $m p < 5$.
+
+### 7.3 Convergence
+
+![Convergence](figures/4q_rehearsal_convergence.png)
+
+*(a) $D$(estimate) − $D$(truth) at the end of every block (square: POVM, circle: Kraus, triangle: state) against outer iteration; symmetric log scale. Solid line: 0 (as likely as the truth); dashed: $-n_{\rm id}$, the expected level of the maximum under local asymptotic normality. (b) The same against wall time. (c) Decrease of $D$ in each outer iteration.*
+
+- **The two fits are nearly identical** in path and speed per iteration; the first iteration removes 97 % of the $3.6\times10^5$ deviance units between start and truth (its POVM block alone 93 %), and the estimate is more likely than the truth from the POVM block of iteration 2 on.
+- **The progress per iteration falls geometrically**: 136, 56, 29, 17 in iterations 6–9, a ratio of 0.4–0.6. Continuing the geometric series from 17.3 with ratio 0.6 leaves about $17.3\times0.6/0.4\approx 26$ deviance units along this path [Derived here; an extrapolation].
+- **So the stop is not what keeps $\Lambda$ at 0.48 $n_{\rm id}$.** The remaining $0.52\,n_{\rm id}\approx 9000$ units either lie on another path (cold starts at the 2Q noise-0.3 design stopped 7–160 nats below the best maximum while locally converged, OPTIMIZATION 7, item 1), or are not there because $\Lambda\approx n_{\rm id}$ does not hold here. The 2Q references: the 2Q rehearsal of the new code gave 0.58 (Section 4, "Checks of the new code"); the 2Q noise-0.3 refits gave 0.89 (cold) and 0.95 (warm), with the same accuracy (OPTIMIZATION 7, item 4). The systematic error of 7.5 does not settle which applies: along its direction the fit is converged.
+
+### 7.4 Errors against the prediction
+
+![Coverage](figures/4q_rehearsal_coverage.png)
+
+*Share of elements with $|{\rm error}|\le t$ (a) and $> t$ (b) for every tolerance $t$. Observed in both fits against the prediction $\operatorname{mean}_f 2\bar\Phi(t/\sigma_f)$ with three sets of widths: vT at the design prior (made before any data), vT at the truth, LAN at the design prior. Grey: $\delta$.*
+
+![Calibration](figures/4q_rehearsal_errors.png)
+
+*(a) $|{\rm error}|/\sigma^{\rm vT}$ against the half-normal density. (b) Elements in 20 groups by predicted width: rms error against rms predicted width; dashed: calibrated. (c) rms error per gate; ticks: rms predicted width.*
+
+- **The vT prediction tracks the observed distribution over five decades of the tail** (Fig. 2b), the design-prior and truth curves on top of each other. The LAN prediction (data alone) is about 3× too wide, as expected in regime B where the prior term matters (6.4).
+- **The calibration depends on the width** (Fig. 3b): the elements with the narrowest predicted widths ($\sigma^{\rm vT}\approx7\times10^{-4}$, groups 2–4) have errors 0.72× predicted; the widest groups ($1.8\times10^{-3}$) are calibrated (1.00–1.01×). Overall the widths overstate the error by 12 % (rms) to 17 % (median).
+- **The exception is the narrowest group** (first point of Fig. 3b), 1.15–1.17× predicted. It holds most of the systematic error of 7.5; without those 804 elements the median ratio is unchanged (0.834 and 0.832).
+- **Per gate** (Fig. 3c) the rms error is 4–14 % below the rms width for all nine gates, CZ–CZ included.
+- **Fit d1's tail** (Fig. 2b) runs slightly above the prediction near $6\times10^{-3}$; that is a handful of elements (one element is $1.7\times10^{-6}$ of the total).
+
+### 7.5 A systematic error: too much incoherent noise on the one-qubit gates
+
+[Numerical: notebook Figures 4–5, and scripts on the same files, 2026-12-05.] Two independent datasets share design, start and settings. An error that recurs in both, with the same sign, is a property of the procedure, not of the data.
+
+![Bias check](figures/4q_rehearsal_bias.png)
+
+*(a) Error of fit d0 against the truth's deviation from the target, with the least-squares line error = −α × deviation. (b) Errors of the two fits against each other.*
+
+**Overall the systematic part is small.**
+- **No pull towards the target:** α = 0.022 (d0) and 0.016 (d1). Removing the pull leaves the rms error unchanged ($1.22\times10^{-3}$).
+- **Weakly correlated errors:** the two fits' errors correlate at 0.074 (Fig. 4b). The isolated islands at deviations ±0.025 in Fig. 4a are 263 CZ–CZ elements with the largest coherent deviation, and their errors are normal.
+- **Size of the shared part:** $\sqrt{\operatorname{mean}_f e_{0f}e_{1f}} = 3.3\times10^{-4}$, i.e. 0.35σ rms.
+  - [Derived here] For errors $e_{if} = b_f + n_{if}$ with independent noise $n$, the mean of $e_0e_1$ is the mean of $b^2$.
+  - This is the size of the estimator's finite-sample bias at the 2Q noise-0.3 design: about 0.4σ rms (TRANSFERABILITY 3.4, item 2).
+
+**But part of it is concentrated, and it has a structure.**
+
+| | value |
+|---|---|
+| elements beyond 3σ (vT, design prior): fit d0; fit d1; both; expected in both if independent | 1688; 2216; **804**; 6 |
+| same sign in both fits | 804 of 804 |
+| their mean; largest $\lvert{\rm error}\rvert$ (mean of the two fits) | $2.9\times10^{-3}$ (4.4σ); $5.6\times10^{-3}$ (6.6σ) |
+| target value of these elements | ±1 for 796, 0 for 8 (376 on the diagonal) |
+| gates | Ry QB5 254, Rx QB2 226, Rx QB5 173, Ry QB1 55, Ry QB4 50, Rx QB1 38, Ry QB2 8; CZ–CZ 0 |
+
+The entries with target ±1 are the *survival* entries: the gate maps a Pauli to ± a Pauli, and decay shrinks the entry below 1. The 804 elements are where the shift described next is largest compared to their narrow predicted width ($\sigma^{\rm vT}\approx 6.6\times10^{-4}$).
+
+![The systematic error](figures/4q_rehearsal_systematic.png)
+
+*(a) Incoherent weight per gate, $\lambda_2+\lambda_3+\lambda_4$ of the Choi matrix (eigenvalues of a rank-4 channel, trace 1): truth and both fits. (b) Extra decay of the survival entries of each one-qubit gate (truth − estimate, mean of the two fits), split by the qubits the Pauli acts on. (c) Deviance of the estimate moved towards less one-qubit decay, against the share $x$ of the measured survival shift removed. Solid: inside the model; dashed: outside it (both explained below).*
+
+**What the fits get wrong** (Fig. 5a, b):
+- **About 1.4× the truth's incoherent weight on the one-qubit gates.**
+  - Mean over the eight one-qubit gates: 1.41× the truth (d0) and 1.43× (d1). Per gate: 1.14–1.78×.
+  - CZ–CZ is not inflated: 0.97× and 0.85×.
+  - In survival terms, the eight one-qubit gates are $2.1$–$2.2\times10^{-3}$ too low on average. The truth's decay is $6.2\times10^{-3}$.
+- **The shift is the same for every Pauli of a gate.** For Rx QB2 it is $2.75$–$2.79\times10^{-3}$ whether the Pauli acts on QB1, QB2, QB4 or QB5 (Fig. 5b, and likewise in every row). That is what added depolarizing noise looks like. It is not an error located near one qubit.
+- **It is gauge-invariant.** The Choi eigenvalues in (a) do not depend on the gauge. Neither do the PTM eigenvalues: the mean eigenvalue modulus of every one-qubit gate is 0.0007–0.0038 below the truth's in both fits.
+- **It is not a pull towards the start.** The start has *less* decay than the truth (survival 0.997 against 0.994), and the estimate goes past the truth to more decay.
+
+**Is the estimate at a maximum along the shift?** (Fig. 5c) The test moves the estimate towards less one-qubit decay along two paths and recomputes the deviance with the fit's own data.
+- **The probability code is checked.** The probabilities from PTMs reproduce `device_fit.outcome_probabilities` to $10^{-14}$, and $D$(estimate) is reproduced to $10^{-8}$.
+- **Inside the model (solid).** The three minor canonical Kraus operators of every one-qubit gate are scaled by $1-a$, then trace preservation is restored, $K_k\mapsto K_kS^{-1/2}$ with $S=\sum_kK_k^\dagger K_k$. Every point is a rank-4 completely positive trace-preserving channel.
+  - The deviance has its minimum at the estimate: +150 to +160 at $x=\pm0.3$.
+  - Restoring the truth's survival ($x\approx0.9$) costs about +1300.
+  - So along this direction the optimizer *has* converged. Given the rest of the estimate, the data favour the extra incoherent weight.
+- **Outside the model (dashed).** Rows 1–255 of every one-qubit PTM are scaled by $s_g = 1 + x\,|\text{shift}_g|/\text{survival}_g$, which removes depolarizing noise.
+  - This lowers the deviance by up to 200–210 at $x\approx0.25$–$0.5$.
+  - But for $s_g>1$ it subtracts a multiple of the identity from a rank-4 Choi matrix. Its 252 zero eigenvalues turn negative: the channel is not completely positive. The fit cannot go there.
+
+**Explanation (hypothesis): the bias of a squared norm.** [Derived here.]
+- Incoherent noise enters the model as the squared norms of the small Kraus operators: $w = \sum_{k\ge2}\lVert K_k\rVert^2/d$.
+- If the estimate is $\hat K_k = K_k+\delta K_k$ with zero-mean noise $\delta K_k$, then $\mathbb E\,\hat w = w + \sum_{k\ge2}\mathbb E\lVert\delta K_k\rVert^2/d \;>\; w$, because the cross term has zero mean. This is the same reason $|\hat x|^2$ overestimates $|x|^2$ for a noisy vector.
+- Noise without a preferred direction in operator space adds, on average, a depolarizing-like channel: uniform over the Paulis, as in Fig. 5b.
+- In PTM language, the sampling noise would push the depolarizing component up or down symmetrically. "Down" leaves the completely positive set when the incoherent weight is small (dashed curve), so the rank-4 model keeps only the "up" side.
+
+The hypothesis has testable predictions; the tests are in 7.8, deferred. One prediction changes an earlier statement: the bias does not grow with the truth's decay as such. It depends on the noise of the estimate, so a noisier device changes it mainly through the Fisher information [Inferred; not tested]. This replaces the extrapolation to ×4 in the first version of this section.
+
+**Not explained:** CZ–CZ. The simple picture predicts the same positive bias for every gate, but CZ–CZ gets −3 % and −15 % instead. A trade-off with the one-qubit gates is possible: the data fix each circuit's total decay best. This is open.
+
+**What it does not answer:** the shortfall of $\Lambda$ in 7.3. The fit is converged along this one direction, which does not exclude a better maximum elsewhere.
+
+**Size against the goal, and the device bootstrap.**
+- The largest systematic error is 56 % of $\delta$ at the ×2 truth. With the statistical error on top, the worst element is at 68–76 % of $\delta$, and these 804 elements are not the worst.
+- The device bootstrap simulates replicates from the estimate and fits them with the same procedure. If the hypothesis holds, every replicate gains the same extra incoherent weight. The bias then shows as bootstrap mean − estimate, not in the spread $s_f$, so R1 and R2 do not see it.
+- The bootstrap mean is computed anyway, so reporting it (R6) costs nothing. Subtracting it is the standard bootstrap bias correction [Source: Efron & Tibshirani, *An Introduction to the Bootstrap*, 1993, Ch. 10; from memory, not checked].
+
+### 7.6 Time and cores
+
+![Timing](figures/4q_rehearsal_timing.png)
+
+*(a) Wall time per outer iteration; (b) mean time per block.*
+
+| | fit d0, 2 cores | fit d1, 4 cores |
+|---|---|---|
+| setup before the first block | 22 s | 19 s |
+| per outer iteration (mean) | 10.9 min | 12.9 min |
+| per block: POVM, Kraus, state | 1.2, 7.8, 1.8 min | 1.6, 9.1, 2.2 min |
+| T3 fit (9 iterations) | 1.64 h | 1.94 h |
+
+- **Four cores are slower than two, in every iteration and every block.** It is not contention with the truth evaluations: after they finished (45 min, iteration 5 on), d1 still took 12.6–13.2 min against 10.5–10.9 min for d0. The fit's linear algebra is too small to gain from more threads, so the threading overhead dominates [Inferred; not profiled].
+- **The fit was 2.4× shorter than estimated at checkpoint 1** (1.6 h against 4.0 h), because T3 stopped after 9 iterations instead of the 20 assumed. The time per iteration matches the probe extrapolation (10.9 min against $L_{\max}$-scaled 12–13 min from the probe, which ran beside 3 other processes).
+- **The vT evaluation at the truth** on 1 core took 45 min (on 2 cores: 28–32 min, 6.8).
+
+### 7.7 Decisions
+
+**D3, go to the device or replan: decided 2026-12-05 — go to the device (Stage 4)**, with the T3 settings unchanged. All four criteria pass with room to spare, and the prediction made before any data matched the outcome as well as at 2Q. The systematic error of 7.5 stays below $\delta$ at the ×2 truth. It does not change what to measure on the device, only how the estimate is reported and possibly corrected.
+
+- **The two diagnostic fits for the systematic error are deferred** (7.8): they would tell its cause, but the correction does not depend on the cause, and R6 measures the bias on the device data at no extra cost.
+- **Add R6 to the device analysis:** bootstrap mean − estimate per element, compared with $s_f$ and $\delta$, and the incoherent weight per gate of the replicates against the estimate. At the rehearsal truth the shift would show as about 1.4× incoherent weight on the one-qubit gates.
+
+**D1, bootstrap size and layout: decided 2026-12-05 — $B = 50$ on $P = 4$ workers × 2 cores.** 50 replicates on 4 workers are 13 rounds; at the measured $T_{\rm fit} = 1.64$ h that is 21 h, plus the device fit, about 23 h. Four fits at once share memory bandwidth more than the rehearsal did; the probes, run 4 at a time, suggest up to 20 % longer [Inferred], so about 27 h, inside the 48 h of the rule.
+
+- *Caveat:* device data may need more iterations. If the device fit runs to the cap of 20 iterations ($T_{\rm fit}\approx 4.3$ h), $B = 50$ takes 56 h; the rule then gives $B = 44$ (11 rounds, 47 h). $B$ is set after the device fit, with its measured time.
+- *Not measured:* 8 workers × 1 core. The eigendecomposition on 1 core was only 1.4× slower than on 2 (1083 s against 11–14 min, Stage 0 and 6.8), and the fit gained nothing from 2 → 4 cores, so 1 core per fit might almost double the throughput. A one-iteration timing at the start of Stage 5 would settle it.
+
+**Added after D3: tests A and B (7.9), truths outside the rank-4 model.** They run on Baldur alongside the Stage 4 work and must finish before the device fit and bootstrap of Stage 5, because their outcome can change the model ranks of that fit.
+
+**Next:** Stage 4, the run-day pin and pre-registration (script 34 `pin` mode, not yet written), the 4Q branch of the submission scripts, and script 36 for the fit and bootstrap.
+
+### 7.8 Deferred: two diagnostic fits for the systematic error
+
+[Proposed 2026-12-05; not run. Deferred at D3.] These fits would find the *cause* of the extra one-qubit incoherent weight of 7.5. They are not needed for the device run or for its error bars, for three reasons:
+- **The design and the device data do not depend on the cause.** The error stays below $\delta$ at the ×2 truth (largest 56 % of $\delta$), and all four criteria pass with it included (7.2).
+- **The device bootstrap measures the bias anyway** (R6, 7.7). Replicates are simulated from the estimate and fitted with the same procedure. A shift the procedure adds, whether from the estimator or from the optimizer, shows as bootstrap mean − estimate.
+- **The correction is the same for both causes.** Subtracting the bootstrap bias (7.5, last item) works for any shift that the procedure adds reproducibly.
+
+**When to run them.** If R6 on the device data shows a bias that matters, either per element against $\delta$ or for the reported infidelity and incoherent weight per gate (R4), and we want to say *why* it is there. They also need to be run before claiming that the estimator, rather than the optimizer, overstates the incoherent noise.
+
+**The question.** Two causes fit the observations of 7.5:
+1. **Estimator bias (the hypothesis of 7.5).** Incoherent weight is a sum of squared norms of the small Kraus operators, so zero-mean noise in the estimate adds to it on average: $\mathbb E\,\hat w = w + \sum_{k\ge2}\mathbb E\lVert\delta K_k\rVert^2/d$ [Derived in 7.5]. Noise without a preferred direction adds a depolarizing-like channel, uniform over the Paulis, which matches Fig. 5b. The maximum of the likelihood itself sits at the inflated value. This agrees with the within-model scan (Fig. 5c, solid): the estimate is at a minimum of the deviance along the shift.
+2. **Optimizer or start.** The fit stops at a point that is locally converged along this direction but is not the global maximum. 7.3 leaves room for this: $\Lambda/n_{\rm id} = 0.48$ against about 1 under local asymptotic normality, and at 2Q cold starts stopped 7–160 nats below the best maximum (OPTIMIZATION 7, item 1). Against it: the start has *less* decay than the truth, and the estimate goes past the truth.
+
+**The tests.** Both use the rehearsal design (2300, 40), the same ×2 truth (noise seed 42), the perturbed-target start (seed 42) and the T3 settings: no warm start, no tight rule.
+
+| test | what changes | prediction of the estimator-bias hypothesis | if the shift behaves differently |
+|---|---|---|---|
+| 1. exact probabilities | the truth's outcome probabilities in place of sampled frequencies (formally $m\to\infty$ in the data, with $m = 430$ kept in the cost) | no shift: the maximum of the likelihood is the truth, so the one-qubit incoherent weight ends at 1.0× the truth, survival shift ≈ 0 | a shift that persists without sampling noise comes from the optimizer or the start, not from the estimator |
+| 2. 4× the shots | $m = 1720$, same circuits; simulation only, outside the device budget | the bias is a noise variance, so it scales as $1/m$: the survival shift falls from $2.2\times10^{-3}$ to about $0.55\times10^{-3}$, i.e. from about 3.3σ to 1.7σ on the narrowest elements, since σ halves | a shift that falls more slowly than $1/m$ points to the optimizer; a shift that does not fall at all points to a fixed systematic (start or model) |
+
+[Derived here] The ratio in test 2: σ ∝ $m^{-1/2}$ and bias ∝ $m^{-1}$, so bias/σ ∝ $m^{-1/2}$ and falls by 2 at 4× the shots. The 3.3σ is the mean survival shift, $2.2\times10^{-3}$, divided by the predicted width of the 804 elements where the shift stands out, $\sigma^{\rm vT}\approx6.6\times10^{-4}$ (7.5); for wider elements it is fewer σ.
+
+- **Why both.** Test 1 separates the two causes in one run. Test 2 checks the *scaling* that the hypothesis predicts, so that a bias correction can be argued from theory and not only from the bootstrap.
+- **What they need.** Two options in `scripts/35_rehearsal_4q.py`: `fit --exact` (frequencies = truth probabilities) and `--shot-factor` (multiplies $m_{\rm run}$ in sampling and cost). Analysis: the incoherent weight per gate and the survival shift per gate of Figure 5 (a, b), against the two rehearsal fits.
+- **Cost.** Each fit takes about 1.6–2 h on 2 cores of Baldur (7.6); both fit in one run on 4 cores. Test 2 may need more outer iterations, because the likelihood is sharper at 4× the shots.
+- **What they do not settle.** The CZ–CZ exception (7.5: 0.97× and 0.85× instead of an inflation) and the shortfall of $\Lambda$ (7.3).
+
+### 7.9 Tests A and B: a truth outside the rank-4 model
+
+[Prepared 2026-12-05; not run. Code: `scripts/35_rehearsal_4q.py fit --truth gates | gates_spam`, `device_prior.product_spam_from_calibration`; launcher `playground/baldur/stage3_rehearsal.sh rank`. The truth numbers below are from a local check of the truth construction, not from fits.] The rehearsal truth had exactly the model's ranks (Kraus 4, state 4, POVM 4), so the model was correct by construction. On the device it is not. These two fits measure what a too-small model costs at four qubits.
+
+**Why this test is needed.**
+1. **VALIDITY 8 asks for it.** It calls the model rank the main four-qubit risk and asks for "one refit test at four qubits, with a truth of the model's own rank and one of higher rank" before trusting any error bar. The rehearsal was the first half.
+2. **The device analysis cannot see the error.** Bootstrap replicates are simulated from the rank-4 estimate, so they never leave the model. At 2Q the deviance did not flag a rank violation either; it came out *lower* (TRANSFERABILITY 3.4, item 4).
+3. **Gates: a larger share of the noise lies beyond rank 4 than at 2Q** [Derived here; first-order counting]. With independent noise on each qubit, every qubit adds up to 3 first-order Kraus directions: 12 for a one-qubit slot with three idle spectators. CZ–CZ has up to 15 directions per pair, 30 in all. A rank-4 model keeps 3, so about 3/4 of the incoherent weight of a one-qubit slot and up to 9/10 of CZ–CZ lies beyond it. At 2Q the model kept 3 of 6. The 2Q test at noise 0.3 went up to $w = 1.3\times10^{-2}$ and the design held, with 15–25 % more spread and no extra bias (TRANSFERABILITY 3.4).
+4. **State and POVM: never tested.** At 1Q and 2Q their rank was full ($d$), so no test truncated them. At 4Q it is 4 out of 16. With independent readout errors $e_q$, every effect has, to first order, eigenvalues $\prod_q(1-e_q)$ and the four values $e_q\prod_{p\ne q}(1-e_p)$ (docstring of `product_spam_from_calibration`). Rank 4 drops the smallest first-order one, about $\min_q e_q$: $8\times10^{-3}$ (QB4) at ×1 and about $1.6\times10^{-2}$ at ×2, plus second-order terms. That is of the order of $\delta$.
+
+**The two truths.** Both keep the rehearsal truth's coherent error and incoherent weight per gate, so the only change against the checkpoint-2 fits is the rank. The fit is unchanged: rank 4/4/4, perturbed-target start, T3, design (2300, 40) with $m = 430$, dataset 0 (sampling seed 1000).
+- **A, gates only** (`--truth gates`). Every gate at Kraus rank 16 with `ptm_design.controlled_rank_gate_set`: the unitary part and $1-\mu_1$ of the rehearsal truth, the incoherent weight spread over 15 random Kraus operators. State and POVM are the rehearsal truth's (rank 4).
+- **B, realistic** (`--truth gates_spam`). As A, plus a full-rank state and POVM from independent per-qubit preparation and readout errors at 2× the calibration (QB1, QB2, QB4, QB5; symmetric readout error). Only calibration numbers enter, no $T_1$/$T_2$ model.
+
+| truth (local check) | rehearsal (rank 4) | A | B |
+|---|---|---|---|
+| ranks: Kraus, state, POVM | 4, 4, 4 | 16, 4, 4 | 16, 16, 16 |
+| incoherent weight $1-\mu_1$: one-qubit mean; CZ–CZ | $4.8\times10^{-3}$; $1.42\times10^{-2}$ | same | same |
+| Choi weight beyond rank 4, $w$: one-qubit mean; CZ–CZ | 0; 0 | $3.5\times10^{-3}$; $1.04\times10^{-2}$ | same as A |
+| state: infidelity; weight beyond rank 4 | 0.036; 0 | same | 0.036; $1.2\times10^{-3}$ |
+| POVM: infidelity; weight beyond rank 4 per effect | 0.151; 0 | same | 0.147; $2.1\times10^{-2}$ |
+| eigenvalues of $E_{0000}$, largest 6 | 0.894, 0.058, 0.031, 0.020, 0, 0 | same | 0.853, 0.077, 0.031, 0.018, **0.014**, 0.003 |
+| $D$(truth) on dataset 0; $15N$ | 35 336; 34 500 | 35 566 | 35 833 |
+
+- The share of the one-qubit incoherent weight beyond rank 4 is 0.73, near the 3/4 of the first-order count above. CZ–CZ's $1.04\times10^{-2}$ is close to the largest $w$ of the 2Q test.
+- The gauge-fixed PTM elements of the rank-16 gates differ from the rehearsal truth's by at most $2.8\times10^{-3}$. The comparison is against each test's own truth.
+- The script also records the deviance of the truth cut to the model ranks, without refitting, as a measure of how far outside the model the truth lies. For B it is infinite: the cut state and effects give probability 0 to outcomes that occur. So only the fit itself tells how much of the violation the model absorbs.
+
+**What is compared**, against the two checkpoint-2 fits (7.2, 7.4):
+- elements within $\delta$; coverage of $\pm1.96\sigma^{\rm vT}$ (design prior); median $|{\rm error}|/\sigma^{\rm vT}$ ÷ 0.674; worst error. The widths of the rank-4 rehearsal truth are recorded as the in-model reference; widths at a truth outside the model are not defined.
+- $D$(estimate) and $\Lambda$ against the rehearsal. At 2Q a rank violation *raised* $\Lambda$ (1.26 against 0.97 $n_{\rm id}$).
+- The incoherent weight per gate of the estimate (7.5) against the truth's $1-\mu_1$.
+- In B, the gauge-invariant state and effect eigenvalues of the estimate against the truth, and the deviance excess per sequence length (VALIDITY 7.2.4).
+
+**Reading.**
+- **Both pass** (≥ 95 % within $\delta$, coverage of $\pm1.96\sigma^{\rm vT}$ not far below the rehearsal's 97 %; the 2Q rank-16 truth lowered the coverage of the LAN interval from 95–97 % to 92–93 %): the device error bars hold with the rank-4 model as planned, up to the extra spread that the 1.5× margin is meant to cover.
+- **A passes, B fails:** the cost comes from the state and POVM rank. The cheap fix is to fit the device data with state and POVM rank 5, adding $2\cdot16\cdot5-25-1-111 = 23$ (state) and $1904-1536 = 368$ (POVM) parameters [Derived here, with the counting of VALIDITY 8: $2\cdot16\cdot16\,r - 256 - 16r^2$ for the POVM]. That is well inside what $N = 2300$ identifies. It would need a refit of B at rank 5 to confirm, which the same script can do once the model ranks are an option.
+- **A fails:** the gate rank is too small for a four-qubit layer. This is a larger change (the Kraus rank sets $n_{\rm id}$), to discuss before Stage 5.
+
+**Cost.** One fit time each, about 1.6–2 h on 2 cores of Baldur (7.6); A and B run together on 4 cores. The full-rank truth costs nothing extra: its gauge fixing took 15 s locally. A one-iteration smoke test on a design of 200 circuits ran both modes end to end.
 
 ## 8. Checkpoint 3: device
 

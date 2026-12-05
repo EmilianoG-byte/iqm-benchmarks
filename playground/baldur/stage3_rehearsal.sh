@@ -10,6 +10,10 @@
 #            (tau_0 at the reference design, then the selected design)                                            one fit time
 #            With MAX_CORES=8: fit d0 on 2 cores, fit d1 on 4 cores (measures how the fit time scales with cores,
 #            for the bootstrap layout), the two truth evaluations on 1 core each. Fewer cores: an even split.
+#   rank     tests A and B of FOUR_QUBIT_DEVICE.md 7.9: the rank-4 fit on data from truths outside the model, dataset 0,
+#            2 cores each (cores FIRST_CORE..FIRST_CORE+3)                                                         one fit time
+#              A  rank_gates       every gate at Kraus rank 16, state and POVM of the rehearsal truth (rank 4)
+#              B  rank_gates_spam  as A, plus full-rank product state and POVM from the calibration at x2
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -97,11 +101,18 @@ case "$STEP" in
             launch_all "${jobs[@]}"
         fi
         ;;
+    rank)
+        if (( MAX_CORES < 4 )); then echo "the rank step needs 4 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --dataset 0 --truth-gate-rank 16"
+        launch_on "rank_gates|$c|$((c + 1))|$base --truth gates" \
+                  "rank_gates_spam|$((c + 2))|$((c + 3))|$base --truth gates_spam"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
         ;;
     *)
-        sed -n '2,13p' "$0"; exit 1
+        sed -n '2,17p' "$0"; exit 1
         ;;
 esac

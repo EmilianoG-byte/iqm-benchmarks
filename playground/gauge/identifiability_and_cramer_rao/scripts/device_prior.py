@@ -271,6 +271,47 @@ def _assemble_gate_set(target, gate_noise_strengths, state_noise_strength, povm_
     return jnp.asarray(kraus), jnp.asarray(povm), jnp.asarray(state)
 
 
+def product_spam_from_calibration(snapshot, qubits, scale=1.0):
+    """State and POVM of independent per-qubit preparation and readout errors: full rank, outside a rank-4 model.
+
+    Used as a model-violating truth (FOUR_QUBIT_DEVICE.md 7.9), not as a design prior. Only calibration numbers enter
+    (no T1/T2 model): with eps_q = scale x initialization_error and e_q = scale x assignment_error of qubit q,
+        rho = (x)_q diag(1 - eps_q, eps_q),
+        E_o = (x)_q M_q(o_q),  M_q(0) = diag(1 - e_q, e_q),  M_q(1) = diag(e_q, 1 - e_q)   (symmetric readout error),
+    with qubit 0 the left tensor factor (most significant bit of the basis index), as in the target gate set. The
+    effects sum to the identity because each M_q(0) + M_q(1) = 1. The infidelities are 1 - prod_q (1 - eps_q) and
+    1 - prod_q (1 - e_q), the target formulas of the module docstring applied per qubit.
+
+    Rank [Derived here]. rho and every E_o are diagonal with all 2^n entries positive, so they have full rank 2^n. To
+    first order in the errors the eigenvalues of E_0..0 are prod_q (1 - e_q) and the n values e_q prod_{p != q}(1 - e_p);
+    a rank-r model with r <= n keeps r of these n + 1 and drops at least the smallest first-order one.
+
+    Args:
+        snapshot: calibration snapshot (`load_calibration_snapshot`).
+        qubits: physical qubit names in the order of the gate set's logical qubits.
+        scale: factor on every per-qubit error (2 = the high prior).
+
+    Returns:
+        (povm, state) in the compressed format: povm of shape (2^n, 2^n, 2^n) with E_o = A_o^dagger A_o and A_o =
+        diag(sqrt(diagonal of E_o)); state of shape (2^n, 2^n) with rho = B B^dagger and B = diag(sqrt(diagonal of rho)).
+    """
+    num_qubits = len(qubits)
+    dim = 2 ** num_qubits
+    preparation_errors = [scale * snapshot["qubits"][q]["initialization_error"] for q in qubits]
+    readout_errors = [scale * snapshot["qubits"][q]["assignment_error"] for q in qubits]
+    bits = (np.arange(dim)[:, None] >> (num_qubits - 1 - np.arange(num_qubits))[None, :]) & 1    # bits[i, q], qubit 0 = MSB
+
+    state_diagonal = np.prod(np.where(bits == 1, preparation_errors, 1.0 - np.array(preparation_errors)), axis=1)
+    state_root = np.diag(np.sqrt(state_diagonal)).astype(complex)
+
+    povm_roots = np.zeros((dim, dim, dim), dtype=complex)
+    for outcome in range(dim):
+        agrees = bits == bits[outcome][None, :]                                      # (basis state, qubit): read bit = true bit
+        effect_diagonal = np.prod(np.where(agrees, 1.0 - np.array(readout_errors), readout_errors), axis=1)
+        povm_roots[outcome] = np.diag(np.sqrt(effect_diagonal))
+    return jnp.asarray(povm_roots), jnp.asarray(state_root)
+
+
 def _solve_strength(infidelity_of_strength, target_infidelity, upper_strength=2.0):
     """Noise strength s with infidelity(s) = target, by Brent's method on [0, upper_strength]. Checks on a grid that
     the infidelity increases with s below the solution (the bisection assumes it)."""
