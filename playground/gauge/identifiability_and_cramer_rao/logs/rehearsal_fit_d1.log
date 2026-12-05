@@ -1,0 +1,54 @@
+INFO:2026-12-05 00:05:16,531:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-05 00:05:16,531 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-05 00:05:16,531:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-05 00:05:16,531 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[fit d1_T3] 2300 circuits, L_max 40, m 430; settings T3
+{
+ "label": "d1_T3",
+ "dataset": 1,
+ "settings": "T3",
+ "N": 2300,
+ "L_max": 40,
+ "num_shots": 430,
+ "fit_seconds": 6989.79349319404,
+ "seconds_before_first_block": 18.895369164994918,
+ "seconds_per_outer_iteration": [
+  832.8225665801438,
+  695.0542820078554,
+  756.5236609900603,
+  825.8499940159963,
+  758.3400368540315,
+  756.3281246620463,
+  766.9856376310345,
+  790.5137323769741,
+  788.232801835984
+ ],
+ "num_outer_iterations": 9,
+ "convergence_reason": "Relative change in reducible cost 6.47e-04 below target relative precision 1.00e-03 \ud83c\udfaf.",
+ "stopped_on_tolerance": true,
+ "initial_deviance": 394067.36804379243,
+ "final_deviance": 26912.82295682284,
+ "deviance_at_truth": 35056.55531235053,
+ "likelihood_ratio_truth_minus_estimate": 8143.732355527689,
+ "likelihood_ratio_over_n_id": 0.4686770462435364,
+ "fraction_within_delta": 1.0,
+ "worst_abs_error": 0.007649247544805776,
+ "median_abs_error": 0.0005743029048466209,
+ "predictions": {
+  "design prior": {
+   "predicted_within_delta": 0.9999999854584816,
+   "median_abs_error_over_sigma": 0.561926147003653,
+   "ratio_to_gaussian_median": 0.8331002920736145,
+   "root_mean_square_error_over_sigma": 0.8884159509010162
+  },
+  "truth": {
+   "predicted_within_delta": 0.9999999887100945,
+   "median_abs_error_over_sigma": 0.5633039165384879,
+   "ratio_to_gaussian_median": 0.8351429452016129,
+   "root_mean_square_error_over_sigma": 0.8923870942916913
+  }
+ },
+ "estimate_gauge_fixing_cost": 8.571317431593798,
+ "peak_memory_gigabytes": 5.745544,
+ "wall_seconds": 7012.774560293998
+}

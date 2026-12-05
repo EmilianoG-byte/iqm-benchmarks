@@ -1,0 +1,17 @@
+INFO:2026-12-05 00:05:16,463:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-05 00:05:16,463 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-05 00:05:16,463:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-05 00:05:16,463 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     11 s, peak   1.1 GB] N2300_L24_x2: gauge cost 7.932e+00; 2300 circuits, seq_len_list [1, 13, 24]; m_run 430
+  Fisher information: 256 of 2300 circuits, Jacobian 8 s, accumulation 36 s
+  Fisher information: 512 of 2300 circuits, Jacobian 16 s, accumulation 71 s
+  Fisher information: 768 of 2300 circuits, Jacobian 23 s, accumulation 105 s
+  Fisher information: 1024 of 2300 circuits, Jacobian 31 s, accumulation 140 s
+  Fisher information: 1152 of 2300 circuits, Jacobian 36 s, accumulation 158 s
+  Fisher information: 1408 of 2300 circuits, Jacobian 45 s, accumulation 193 s
+  Fisher information: 1664 of 2300 circuits, Jacobian 53 s, accumulation 228 s
+  Fisher information: 1920 of 2300 circuits, Jacobian 60 s, accumulation 263 s
+  Fisher information: 2176 of 2300 circuits, Jacobian 68 s, accumulation 298 s
+  Fisher information: 2300 of 2300 circuits, Jacobian 72 s, accumulation 315 s
+[   1497 s, peak   5.2 GB] N2300_L24_x2: rank 17376 (n_id 17376), lambda_min / lambda_max 7.79e-06, spectral gap 2.5e+10; eigendecomposition 1083 s
+[   1497 s, peak   5.2 GB] N2300_L24_x2: tau_0 = 7.7798e-03 (n_eff 3459 of 17376)
