@@ -1,0 +1,1 @@
+remedy freeze        T3 outer cap 20 delay - freeze 1 r0: D   1150.6  D - D(oracle fit)    +6.2  eigenvalues 2..4 [9.46e-03 3.90e-03 6.80e-07]  POVM error 0.060 (truth 0.076)  outer iterations 14  injections 0 of 0 tried  91 s  Relative change in reducible cost 7.86e-04 below target relative precision 1.00e-03 (stdout of the run, copied)

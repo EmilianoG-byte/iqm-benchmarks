@@ -1188,6 +1188,8 @@ Run the scripts from anywhere; paths are resolved relative to the script. They n
 
 [`PTM_PRECISION.md`](PTM_PRECISION.md) (2026-11-09) applies Sections 4.5–6 to one use case: error bars of gauge-fixed Pauli transfer matrix elements, how the weakly determined directions enter them, and experiment design over $N$, $m$ and maximum depth (scripts 15, 16 and `scripts/ptm_tools.py`).
 
+[`STATE_COLLAPSE.md`](STATE_COLLAPSE.md) (2026-12-06) explains why fits from a cold start return a pure state although the data resolve its impurity (an invariant set of the trust-region steps on the factorized state), where this affected earlier results, and two remedies tested at two qubits: holding both SPAM operators fixed for the first outer iterations (freeze), which avoids the trap, and a rank-increasing step after it (restore, from Journée et al. 2010) (scripts 37–40, notebook `../state_collapse.ipynb`).
+
 **Order to regenerate the Cramér–Rao part:**
 
 ```bash

@@ -1,0 +1,66 @@
+INFO:2026-12-06 17:30:42,770:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-06 17:30:42,770 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-06 17:30:42,771:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: dlopen(libtpu.so, 0x0001): tried: 'libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OSlibtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache), 'libtpu.so' (no such file), '/usr/local/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache)
+2026-12-06 17:30:42,771 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: dlopen(libtpu.so, 0x0001): tried: 'libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OSlibtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache), 'libtpu.so' (no such file), '/usr/local/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache)
+remedy restore       tight outer cap 60 delay - r7: D   1196.2  D - D(oracle fit)    +1.9  eigenvalues 2..4 [6.16e-03 1.44e-03 -2.75e-19]  outer iterations 60  injections 2 of 60 tried  284 s  No convergence criteria met yet ⏳.
+   oracle fit: D 1194.3, eigenvalues 2..4 [7.74e-03 2.41e-03 -1.28e-18]; truth: D 1794.2, eigenvalues 2..4 [1.00e-02 2.27e-03 2.87e-04]
+   injection: {'missing': 3, 'best_slope': 135554.680708, 'deviance_before': 20282.494066, 'outer': 0, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 78774.172681, 'deviance_before': 7632.69803, 'outer': 1, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 53308.950308, 'deviance_before': 4091.176579, 'outer': 2, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 37005.893906, 'deviance_before': 2619.477746, 'outer': 3, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 22907.213445, 'deviance_before': 1950.503041, 'outer': 4, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 15736.306761, 'deviance_before': 1651.816151, 'outer': 5, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 9112.735529, 'deviance_before': 1492.924145, 'outer': 6, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 5566.764288, 'deviance_before': 1408.478007, 'outer': 7, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 3187.11344, 'deviance_before': 1357.194024, 'outer': 8, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 1750.559605, 'deviance_before': 1323.586694, 'outer': 9, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': 897.988009, 'deviance_before': 1299.850383, 'outer': 10, 'accepted': False}
+   injection: {'missing': 3, 'best_slope': -53.136196, 'deviance_before': 1282.515001, 't': 1e-05, 'deviance_after': 1282.51477, 'outer': 11, 'accepted': True}
+   injection: {'missing': 2, 'best_slope': 3841.71146, 'deviance_before': 1269.678067, 'outer': 12, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 3565.747182, 'deviance_before': 1259.52848, 'outer': 13, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 3133.632682, 'deviance_before': 1250.981212, 'outer': 14, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 2801.694617, 'deviance_before': 1243.829144, 'outer': 15, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 2473.671302, 'deviance_before': 1237.845861, 'outer': 16, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 2207.185081, 'deviance_before': 1232.757546, 'outer': 17, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 1938.492284, 'deviance_before': 1228.417005, 'outer': 18, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 1695.776234, 'deviance_before': 1224.754169, 'outer': 19, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 1466.655176, 'deviance_before': 1221.603199, 'outer': 20, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 1270.364014, 'deviance_before': 1218.888405, 'outer': 21, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 1093.910437, 'deviance_before': 1216.517571, 'outer': 22, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 931.521826, 'deviance_before': 1214.459806, 'outer': 23, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 782.215955, 'deviance_before': 1212.6565, 'outer': 24, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 641.665755, 'deviance_before': 1211.080669, 'outer': 25, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 518.410926, 'deviance_before': 1209.675535, 'outer': 26, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 409.415977, 'deviance_before': 1208.438798, 'outer': 27, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 307.737458, 'deviance_before': 1207.33992, 'outer': 28, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 209.038098, 'deviance_before': 1206.384305, 'outer': 29, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 119.111322, 'deviance_before': 1205.528528, 'outer': 30, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': 33.831232, 'deviance_before': 1204.77955, 'outer': 31, 'accepted': False}
+   injection: {'missing': 2, 'best_slope': -41.051483, 'deviance_before': 1204.096629, 't': 1e-05, 'deviance_after': 1204.09655, 'outer': 32, 'accepted': True}
+   injection: {'missing': 1, 'best_slope': 4041.061757, 'deviance_before': 1203.493708, 'outer': 33, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3942.292924, 'deviance_before': 1202.946221, 'outer': 34, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3854.438442, 'deviance_before': 1202.447359, 'outer': 35, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3765.115799, 'deviance_before': 1201.988316, 'outer': 36, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3689.895745, 'deviance_before': 1201.560185, 'outer': 37, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3609.783775, 'deviance_before': 1201.164227, 'outer': 38, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3538.941968, 'deviance_before': 1200.791687, 'outer': 39, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3475.365703, 'deviance_before': 1200.442138, 'outer': 40, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3393.223988, 'deviance_before': 1200.113922, 'outer': 41, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3353.821831, 'deviance_before': 1199.803811, 'outer': 42, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3289.074839, 'deviance_before': 1199.507629, 'outer': 43, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3235.154147, 'deviance_before': 1199.223143, 'outer': 44, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3180.9467, 'deviance_before': 1198.953134, 'outer': 45, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3127.497177, 'deviance_before': 1198.696148, 'outer': 46, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3080.400336, 'deviance_before': 1198.44827, 'outer': 47, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 3030.858714, 'deviance_before': 1198.213189, 'outer': 48, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2987.363518, 'deviance_before': 1197.985926, 'outer': 49, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2940.078255, 'deviance_before': 1197.770348, 'outer': 50, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2899.386176, 'deviance_before': 1197.5621, 'outer': 51, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2856.343514, 'deviance_before': 1197.365226, 'outer': 52, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2818.096175, 'deviance_before': 1197.175184, 'outer': 53, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2777.786934, 'deviance_before': 1196.996361, 'outer': 54, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2741.014227, 'deviance_before': 1196.824574, 'outer': 55, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2703.472173, 'deviance_before': 1196.663363, 'outer': 56, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2668.039627, 'deviance_before': 1196.509254, 'outer': 57, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2633.072242, 'deviance_before': 1196.365109, 'outer': 58, 'accepted': False}
+   injection: {'missing': 1, 'best_slope': 2599.243512, 'deviance_before': 1196.225333, 'outer': 59, 'accepted': False}

@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); truths outside the model, tests A and B, prepared (7.9)
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md), to decide
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -687,6 +687,8 @@ Fit and bootstrap per design [Inferred: per-iteration time linear in $L_{\max}$ 
 - **One systematic error, small against $\delta$** (7.5). Both fits put about 1.4× the truth's incoherent weight on the eight one-qubit gates, uniformly over the Paulis, like extra depolarizing noise. It is gauge-invariant, and its largest effect is $5.6\times10^{-3}$ on 804 elements (0.14 %). Inside the model the estimate is at a minimum of the deviance along this shift, so the optimizer converged there. The likely cause is the finite-sample bias of a squared norm (noise in the small Kraus operators always adds incoherent weight). Two simulated fits would test it; they are documented and deferred (7.8). The device bootstrap measures the bias directly (R6).
 - **Two cores per fit are faster than four** (7.6): 10.9 against 12.9 min per outer iteration. A T3 fit takes 1.6 h, not the 4 h extrapolated at checkpoint 1, because it stopped after 9 iterations instead of 20.
 - **Decided (7.7):** D3 go to the device, settings unchanged; D1 $B = 50$ on 4 workers × 2 cores, about 1 day.
+- **Tests A and B, truths outside the rank-4 model, pass** (7.9, run after D3). Gates of Kraus rank 16 cost nothing measurable. A full-rank state and POVM widen the one-qubit gate errors by about 7 % (coverage 95.6 % instead of 97 %); 100 % of the elements stay within $\delta$, worst $7.9\times10^{-3}$.
+- **New: the estimated state is exactly pure in all four fits**, while the truth's three small eigenvalues ($0.5$–$1.3\times10^{-2}$) are resolved at 2.9–8.8σ by the Fisher information. The preparation error moves into the measurement, and the predicted probabilities stay correct, so the gate elements are not affected. The state optimization stops at a point where a small mixing still lowers the deviance (7.9). State and measurement errors from the device fit cannot be reported separately as it stands.
 
 ### 7.2 The criteria
 
@@ -827,7 +829,7 @@ The hypothesis has testable predictions; the tests are in 7.8, deferred. One pre
 - *Caveat:* device data may need more iterations. If the device fit runs to the cap of 20 iterations ($T_{\rm fit}\approx 4.3$ h), $B = 50$ takes 56 h; the rule then gives $B = 44$ (11 rounds, 47 h). $B$ is set after the device fit, with its measured time.
 - *Not measured:* 8 workers × 1 core. The eigendecomposition on 1 core was only 1.4× slower than on 2 (1083 s against 11–14 min, Stage 0 and 6.8), and the fit gained nothing from 2 → 4 cores, so 1 core per fit might almost double the throughput. A one-iteration timing at the start of Stage 5 would settle it.
 
-**Added after D3: tests A and B (7.9), truths outside the rank-4 model.** They run on Baldur alongside the Stage 4 work and must finish before the device fit and bootstrap of Stage 5, because their outcome can change the model ranks of that fit.
+**Added after D3: tests A and B (7.9), truths outside the rank-4 model.** Run 2026-12-05: both pass, so the model ranks of the device fit stay 4/4/4. They also showed that the estimated state is pure in every fit (7.9), which affects how preparation and measurement errors are reported (R4); the options are listed at the end of 7.9.
 
 **Next:** Stage 4, the run-day pin and pre-registration (script 34 `pin` mode, not yet written), the 4Q branch of the submission scripts, and script 36 for the fit and bootstrap.
 
@@ -898,6 +900,73 @@ The hypothesis has testable predictions; the tests are in 7.8, deferred. One pre
 - **A fails:** the gate rank is too small for a four-qubit layer. This is a larger change (the Kraus rank sets $n_{\rm id}$), to discuss before Stage 5.
 
 **Cost.** One fit time each, about 1.6–2 h on 2 cores of Baldur (7.6); A and B run together on 4 cores. The full-rank truth costs nothing extra: its gauge fixing took 15 s locally. A one-iteration smoke test on a design of 200 circuits ran both modes end to end.
+
+#### Results (2026-12-06)
+
+[Numerical: Baldur, 2026-12-05 (fits of 1.60 h and 1.65 h, 2 cores each, 9 outer iterations, stopped on the tolerance); notebook [`../rehearsal_4q.ipynb`](../rehearsal_4q.ipynb) Figures 7–8 and the tables below them; the per-length deviances, the outcome probabilities of the shortest circuits and the first-order slope check are scripts on the same files, numbers quoted here.]
+
+| | fit d0, rank-4 truth | fit d1, rank-4 truth | A: gates rank 16 | B: gates, state, POVM full rank |
+|---|---|---|---|---|
+| elements within $\delta$ | 100 % | 100 % | 100 % | 100 % |
+| coverage of $\pm1.96\sigma^{\rm vT}$ (design prior) | 97.2 % | 96.9 % | 97.1 % | **95.6 %** |
+| median $\lvert e\rvert/\sigma$ ÷ 0.674; rms $\lvert e\rvert/\sigma$ | 0.835; 0.883 | 0.833; 0.888 | 0.814; 0.873 | 0.852; **0.947** |
+| elements beyond 3σ | 1688 | 2216 | 1941 | **3270** |
+| worst $\lvert e\rvert$ | $6.8\times10^{-3}$ | $7.6\times10^{-3}$ | $6.3\times10^{-3}$ | $7.9\times10^{-3}$ |
+| $\Lambda/n_{\rm id}$; $D$(estimate) | 0.478; 27 032 | 0.469; 26 913 | 0.496; 26 946 | 0.494; 27 242 |
+| shared error with fit d1, $\sqrt{\operatorname{mean}(e\,e_{\rm d1})}$ | $3.3\times10^{-4}$ | — | $2.1\times10^{-4}$ | $3.0\times10^{-4}$ |
+| incoherent weight estimate/truth: one-qubit mean; CZ–CZ | 1.41; 0.97 | 1.43; 0.85 | 1.45; 0.92 | 1.51; 1.04 |
+
+![Tests A and B](figures/4q_rehearsal_rank_tests.png)
+
+*(a) Share of elements with $|{\rm error}|>t$ for the four fits, against the vT prediction of the design prior (dashed). (b) rms error per gate over the rms predicted width. (c) Incoherent weight $1-\mu_1$ of the estimate over the truth's, per gate.*
+
+**Test A (gates of Kraus rank 16): no measurable cost.**
+- Every row of the table is within the spread of the two rank-4 fits. Per gate, the errors are 0.89–1.01× the predicted width, as for the rank-4 fits (0.87–1.03×; Fig. 7b).
+- The fit absorbs the gate weight beyond rank 4 ($3.5\times10^{-3}$ per one-qubit gate, $1.04\times10^{-2}$ for CZ–CZ) completely, as at 2Q (TRANSFERABILITY 3.3–3.4).
+- The systematic error of 7.5 is still there and unchanged: incoherent weight 1.45× on the one-qubit gates; part shared with the independent fit d1, $2.1\times10^{-4}$. So it does not come from the model being exact, and it is not amplified by a rank violation. This matches 2Q, where "the systematic error is the same with and without violation" (TRANSFERABILITY 3.4, item 2).
+
+**Test B (also a full-rank state and POVM): a modest cost, inside the margin.**
+- The errors of the one-qubit gates widen by about 7 %: rms 0.947σ instead of 0.873–0.888σ; per gate 1.00–1.11× instead of 0.87–1.03× (Fig. 7b). CZ–CZ is not affected (0.92×).
+- Coverage of the 95 % interval drops to 95.6 %, and the elements beyond 3σ double from the rehearsal's level (3270 against 1688–2216). The tail of Fig. 7a stays on the prediction up to $5\times10^{-3}$ and ends at $7.9\times10^{-3}$, 79 % of $\delta$.
+- With one dataset this is spread plus bias together. At 2Q the rank violation added spread (+15–25 %), not bias; here the shared part with fit d1 ($3.0\times10^{-4}$) is the rehearsal's, so the procedure's own systematic error is unchanged.
+- **The measurement absorbs its missing rank.** The effect $E_{0000}$ of the truth has eigenvalues 0.853, 0.077, 0.031, 0.018, **0.014**, 0.003; the rank-4 estimate has 0.845, 0.085, 0.040, 0.027. The dropped $1.7\times10^{-2}$ went into the three kept small eigenvalues (Fig. 8c). The confusion matrix $\langle i|E_o|i\rangle$ is off by $2.6\times10^{-3}$ rms (rank-4 fits: $2.2$–$2.3\times10^{-3}$).
+- **Where the data see it:** only in the empty circuit. Its 16 predicted outcome probabilities are 2.0 standard deviations from the truth's (rms; rank-4 fits 0.35). Already at length 1–2 the estimate predicts the truth's probabilities as well as the rank-4 fits do (0.34–0.38 sd rms). One circuit of 2300 does not show in the total.
+- **The deviance does not flag it.** $D$(estimate) of B is 210–330 above the rank-4 fits, against a spread of about $\sqrt{2(15N-n_{\rm id})}\approx185$ for one dataset [Derived here: the $\chi^2$ standard deviation]. Per sequence length, the deviance at the estimate shows no growth with depth in any of the four fits (notebook script output). $\Lambda/n_{\rm id}$ rises slightly with a rank violation (0.49–0.50 against 0.47–0.48), the direction seen at 2Q (TRANSFERABILITY 3.4, item 4).
+
+**Reading against the criteria set before the run:** both pass. The device error bars hold with the rank-4/4/4 model, and the extra spread from a full-rank state and measurement, about 7 %, is well inside the 1.5× margin. Fitting the device with state and POVM rank 5 is therefore not needed for $\delta$. It would matter only for reporting the measurement itself, and see the state below.
+
+#### The estimated state is pure in every fit
+
+![The estimated state](figures/4q_rehearsal_state.png)
+
+*(a) The three small eigenvalues of the state: truth (rank-4 truth with its LAN widths at $m_{\rm run}$ from the Fisher evaluation; grey diamonds: the product state of test B) and the four estimates, all at zero. (b) Deviance when the estimated state is mixed with the most favourable orthogonal state, $\rho_t=(1-t)\rho+t|v\rangle\langle v|$, gates and POVM fixed. (c) Eigenvalues of $E_{0000}$, truth and estimate, rehearsal (fit d0) and test B.*
+
+This holds for the checkpoint-2 fits too; the state was not part of the checkpoint-2 report.
+
+- **What is seen.** In all four fits the state's eigenvalues 2–4 are $10^{-20}$–$10^{-18}$, i.e. zero; the start had $1.1\times10^{-3}$, $6\times10^{-4}$, $4\times10^{-4}$. The truth has $1.31$, $0.87$, $0.46\times10^{-2}$ (B: $1.75$, $1.29$, $0.44\times10^{-2}$). The Fisher evaluation at the truth resolves them at 8.8, 5.6 and 2.9σ (σ = $1.5$–$1.6\times10^{-3}$ at $m_{\rm run}$; design report: "state and effect rates at 1.2–21σ"). So an estimate at zero is 3–9σ from where the theory says it should be. By VALIDITY 4.4, a maximum-likelihood estimate of a rate resolved at $u$ standard deviations is zero with probability $\Phi(-u)$: $7\times10^{-19}$, $1\times10^{-8}$ and $2\times10^{-3}$ for $u$ = 8.8, 5.6 and 2.9 [Derived here from VALIDITY 4.4, item 1]. All three at zero in four fits out of four is therefore not a property of the maximum-likelihood estimator; it points to the optimizer.
+- **It does not change the predictions.** The estimate's outcome probabilities match the truth's to 0.29–0.44 standard deviations rms at every length checked (0, 1, 2, 40), as close as the sampling allows. The state's impurity has moved into the measurement: in the rank-4 fits the small eigenvalues of $E_{0000}$ are 0.058, 0.037, 0.024 against the truth's 0.058, 0.031, 0.020. The state infidelity $1-\langle0000|\rho|0000\rangle$ comes out 0.010 (truth 0.036), and 0.0004 in B. This is why the gate elements and all four criteria are unaffected.
+- **The estimate is not a maximum along the state** [Derived here]. Mixing in a state $|v\rangle$ orthogonal to the estimate stays inside the model. The deviance is linear in $\rho$ through $p$, so $dD/dt|_{t=0} = \operatorname{tr}(G(|v\rangle\langle v|-\rho))$ with $G = \partial D/\partial\rho$. For the most favourable $v$ the slope is −7400 to −11 000 in all four fits, checked by finite differences to 0.05 %. At a maximum on the boundary of the model it would have to be ≥ 0.
+  - The gain is small, because the curvature is large: the best mixing is $t\approx0.001$–$0.0015$ and gains 4–7 deviance units (Fig. 8b). Mixing in the truth's $1.3\times10^{-2}$, with the estimate's measurement fixed, costs hundreds of units. The estimated measurement is tuned to a pure state.
+  - Whether a *joint* move of state and measurement towards the truth gains more is not tested. The Fisher resolution of the state's rates suggests a gain of the order of the squared distances, $8.8^2+5.6^2+2.9^2\approx117$ units [Inferred, under local asymptotic normality], about 1 % of the shortfall of $\Lambda$ in 7.3.
+- **Mechanism: an optimizer trap, now understood** (2026-12-06, [STATE_COLLAPSE.md](STATE_COLLAPSE.md)). It is not specific to 4Q: cold fits at 1Q and 2Q, and the February 2026 4Q device fit, show it too. The POVM block runs first and, while the gates are still far off, absorbs the whole preparation-and-measurement error; the state block that follows then finds a large positive slope toward a pure state, and a Newton step in the root $B$ puts the small eigenvalues at zero within one block. With the block order reversed, the POVM collapses instead (STATE_COLLAPSE 3.3). At a rank-deficient $B$ the gradient and Hessian-vector products keep the kernel of $B$, so no later step can restore the rank, even when the slope turns negative (STATE_COLLAPSE 3). The earlier reading here, the positivity fold of VALIDITY 4.4, was half of it: the fold makes zero a stationary point, the invariant set makes it a trap.
+
+**Consequences.**
+- For the device: the gate elements and their error bars are not affected, at least to the extent that the four fits here are representative.
+- Widths evaluated at the device estimate (R2, R3) meet a collapsed state: at an amplitude of zero the Fisher information drops that direction (VALIDITY 4.4, P1). The evaluation point has to be the estimate with a small perturbation of the state, as VALIDITY recommends.
+- The device fit's state and measurement cannot be reported separately (R4) as they stand. The state infidelity would be underestimated about 3.6×, and the readout error overestimated correspondingly. What can be reported is gauge- and split-independent: the outcome probabilities of the empty circuit, or the combined preparation-and-measurement error.
+
+**Open, to decide** (revised 2026-12-06). The options listed here first (accept; one fit from a mixed state; a slope check after every fit) are superseded by STATE_COLLAPSE.md: a start from a mixed state does not help (STATE_COLLAPSE 4), and two remedies reach the best maximum at 2Q (STATE_COLLAPSE 6): holding both SPAM operators fixed for the first outer iterations ("freeze"), which avoids the collapse and also works at the T3 settings, and injecting the missing directions once the slope turns negative ("restore"). The decisions, including a 4Q check of freeze on Baldur before the device fit, are listed in STATE_COLLAPSE 7.
+
+**What the trap means for this checkpoint** (2026-12-06, STATE_COLLAPSE 6.6–7).
+- The design scan (checkpoint 1) is not affected: it uses no fit.
+- All the numbers of checkpoint 2 and of tests A and B come from fits with the trap.
+- At 2Q, the trap leaves the error statistics of the gate elements unchanged, so criteria 3–4 are expected to hold.
+- These must be re-measured with freeze, by re-running d0, d1, A and B:
+  - $\Lambda$ and the iteration count;
+  - the fit time behind D1;
+  - the one-qubit systematic error of 7.5;
+  - test B's widening;
+  - the state.
 
 ## 8. Checkpoint 3: device
 

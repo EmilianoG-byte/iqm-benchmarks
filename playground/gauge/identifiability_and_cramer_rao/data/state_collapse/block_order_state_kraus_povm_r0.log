@@ -1,0 +1,68 @@
+INFO:2026-12-06 18:01:04,492:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-06 18:01:04,492 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-06 18:01:04,495:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: dlopen(libtpu.so, 0x0001): tried: 'libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OSlibtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache), 'libtpu.so' (no such file), '/usr/local/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache)
+2026-12-06 18:01:04,495 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: dlopen(libtpu.so, 0x0001): tried: 'libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OSlibtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/Users/emiliano.godinez/.pyenv/versions/3.11.10/lib/libtpu.so' (no such file), '/opt/homebrew/lib/libtpu.so' (no such file), '/System/Volumes/Preboot/Cryptexes/OS/opt/homebrew/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache), 'libtpu.so' (no such file), '/usr/local/lib/libtpu.so' (no such file), '/usr/lib/libtpu.so' (no such file, not in dyld cache)
+order state_kraus_povm, realization 0, cap 20
+truth            state  1.00e-02  2.27e-03  2.87e-04 | POVM min  4.43e-04 coll  0/12 sum 0.0763 | Kraus min  3.38e-03 coll  0/18 incoh. mean 0.02145
+start            state  2.50e-03  2.50e-03  2.50e-03 | POVM min  2.50e-03 coll  0/12 sum 0.0300 | Kraus min  3.87e-04 coll  0/18 incoh. mean 0.00241
+  0 state  D   60979.3 state  9.27e-02  7.56e-02  6.42e-02 | POVM min  2.50e-03 coll  0/12 sum 0.0300 | Kraus min  3.87e-04 coll  0/18 incoh. mean 0.00241
+  0 kraus  D   24027.0 state  9.27e-02  7.56e-02  6.42e-02 | POVM min  2.50e-03 coll  0/12 sum 0.0300 | Kraus min  3.10e-04 coll  0/18 incoh. mean 0.00669
+  0 povm   D   22178.9 state  9.27e-02  7.56e-02  6.42e-02 | POVM min  2.20e-17 coll 12/12 sum 0.0000 | Kraus min  3.10e-04 coll  0/18 incoh. mean 0.00669
+  1 state  D   15161.1 state  6.52e-02  5.55e-02  4.79e-02 | POVM min  2.20e-17 coll 12/12 sum 0.0000 | Kraus min  3.10e-04 coll  0/18 incoh. mean 0.00669
+  1 kraus  D   10517.9 state  6.52e-02  5.55e-02  4.79e-02 | POVM min  2.20e-17 coll 12/12 sum 0.0000 | Kraus min  6.46e-04 coll  0/18 incoh. mean 0.01350
+  1 povm   D   10477.0 state  6.52e-02  5.55e-02  4.79e-02 | POVM min -4.89e-18 coll 12/12 sum 0.0000 | Kraus min  6.46e-04 coll  0/18 incoh. mean 0.01350
+  2 state  D    6858.2 state  4.69e-02  3.76e-02  3.54e-02 | POVM min -4.89e-18 coll 12/12 sum 0.0000 | Kraus min  6.46e-04 coll  0/18 incoh. mean 0.01350
+  2 kraus  D    5104.1 state  4.69e-02  3.76e-02  3.54e-02 | POVM min -4.89e-18 coll 12/12 sum 0.0000 | Kraus min  1.12e-03 coll  0/18 incoh. mean 0.01676
+  2 povm   D    5098.2 state  4.69e-02  3.76e-02  3.54e-02 | POVM min -6.56e-17 coll 12/12 sum 0.0000 | Kraus min  1.12e-03 coll  0/18 incoh. mean 0.01676
+  3 state  D    3871.0 state  3.73e-02  2.81e-02  2.65e-02 | POVM min -6.56e-17 coll 12/12 sum 0.0000 | Kraus min  1.12e-03 coll  0/18 incoh. mean 0.01676
+  3 kraus  D    3097.8 state  3.73e-02  2.81e-02  2.65e-02 | POVM min -6.56e-17 coll 12/12 sum 0.0000 | Kraus min  1.76e-03 coll  0/18 incoh. mean 0.01858
+  3 povm   D    3095.2 state  3.73e-02  2.81e-02  2.65e-02 | POVM min -1.28e-16 coll 12/12 sum -0.0000 | Kraus min  1.76e-03 coll  0/18 incoh. mean 0.01858
+  4 state  D    2532.3 state  3.12e-02  2.25e-02  1.96e-02 | POVM min -1.28e-16 coll 12/12 sum -0.0000 | Kraus min  1.76e-03 coll  0/18 incoh. mean 0.01858
+  4 kraus  D    2158.4 state  3.12e-02  2.25e-02  1.96e-02 | POVM min -1.28e-16 coll 12/12 sum -0.0000 | Kraus min  2.48e-03 coll  0/18 incoh. mean 0.01964
+  4 povm   D    2156.9 state  3.12e-02  2.25e-02  1.96e-02 | POVM min -8.63e-17 coll 12/12 sum -0.0000 | Kraus min  2.48e-03 coll  0/18 incoh. mean 0.01964
+  5 state  D    1904.0 state  2.69e-02  1.89e-02  1.51e-02 | POVM min -8.63e-17 coll 12/12 sum -0.0000 | Kraus min  2.48e-03 coll  0/18 incoh. mean 0.01964
+  5 kraus  D    1726.9 state  2.69e-02  1.89e-02  1.51e-02 | POVM min -8.63e-17 coll 12/12 sum -0.0000 | Kraus min  2.68e-03 coll  0/18 incoh. mean 0.02026
+  5 povm   D    1726.0 state  2.69e-02  1.89e-02  1.51e-02 | POVM min -2.48e-16 coll 12/12 sum -0.0000 | Kraus min  2.68e-03 coll  0/18 incoh. mean 0.02026
+  6 state  D    1605.2 state  2.40e-02  1.63e-02  1.22e-02 | POVM min -2.48e-16 coll 12/12 sum -0.0000 | Kraus min  2.68e-03 coll  0/18 incoh. mean 0.02026
+  6 kraus  D    1512.1 state  2.40e-02  1.63e-02  1.22e-02 | POVM min -2.48e-16 coll 12/12 sum -0.0000 | Kraus min  2.83e-03 coll  0/18 incoh. mean 0.02065
+  6 povm   D    1511.3 state  2.40e-02  1.63e-02  1.22e-02 | POVM min -2.29e-18 coll 12/12 sum 0.0000 | Kraus min  2.83e-03 coll  0/18 incoh. mean 0.02065
+  7 state  D    1445.0 state  2.19e-02  1.43e-02  1.02e-02 | POVM min -2.29e-18 coll 12/12 sum 0.0000 | Kraus min  2.83e-03 coll  0/18 incoh. mean 0.02065
+  7 kraus  D    1392.4 state  2.19e-02  1.43e-02  1.02e-02 | POVM min -2.29e-18 coll 12/12 sum 0.0000 | Kraus min  2.91e-03 coll  0/18 incoh. mean 0.02092
+  7 povm   D    1391.7 state  2.19e-02  1.43e-02  1.02e-02 | POVM min -9.90e-17 coll 12/12 sum -0.0000 | Kraus min  2.91e-03 coll  0/18 incoh. mean 0.02092
+  8 state  D    1354.4 state  2.04e-02  1.28e-02  8.71e-03 | POVM min -9.90e-17 coll 12/12 sum -0.0000 | Kraus min  2.91e-03 coll  0/18 incoh. mean 0.02092
+  8 kraus  D    1323.0 state  2.04e-02  1.28e-02  8.71e-03 | POVM min -9.90e-17 coll 12/12 sum -0.0000 | Kraus min  2.97e-03 coll  0/18 incoh. mean 0.02112
+  8 povm   D    1322.6 state  2.04e-02  1.28e-02  8.71e-03 | POVM min -4.52e-18 coll 12/12 sum 0.0000 | Kraus min  2.97e-03 coll  0/18 incoh. mean 0.02112
+  9 state  D    1301.5 state  1.92e-02  1.17e-02  7.56e-03 | POVM min -4.52e-18 coll 12/12 sum 0.0000 | Kraus min  2.97e-03 coll  0/18 incoh. mean 0.02112
+  9 kraus  D    1282.6 state  1.92e-02  1.17e-02  7.56e-03 | POVM min -4.52e-18 coll 12/12 sum 0.0000 | Kraus min  3.00e-03 coll  0/18 incoh. mean 0.02126
+  9 povm   D    1282.3 state  1.92e-02  1.17e-02  7.56e-03 | POVM min -1.61e-17 coll 12/12 sum 0.0000 | Kraus min  3.00e-03 coll  0/18 incoh. mean 0.02126
+ 10 state  D    1270.5 state  1.84e-02  1.09e-02  6.68e-03 | POVM min -1.61e-17 coll 12/12 sum 0.0000 | Kraus min  3.00e-03 coll  0/18 incoh. mean 0.02126
+ 10 kraus  D    1259.1 state  1.84e-02  1.09e-02  6.68e-03 | POVM min -1.61e-17 coll 12/12 sum 0.0000 | Kraus min  3.01e-03 coll  0/18 incoh. mean 0.02136
+ 10 povm   D    1258.9 state  1.84e-02  1.09e-02  6.68e-03 | POVM min -6.47e-17 coll 12/12 sum 0.0000 | Kraus min  3.01e-03 coll  0/18 incoh. mean 0.02136
+ 11 state  D    1252.0 state  1.77e-02  1.03e-02  6.01e-03 | POVM min -6.47e-17 coll 12/12 sum 0.0000 | Kraus min  3.01e-03 coll  0/18 incoh. mean 0.02136
+ 11 kraus  D    1244.6 state  1.77e-02  1.03e-02  6.01e-03 | POVM min -6.47e-17 coll 12/12 sum 0.0000 | Kraus min  3.02e-03 coll  0/18 incoh. mean 0.02143
+ 11 povm   D    1244.5 state  1.77e-02  1.03e-02  6.01e-03 | POVM min -6.33e-17 coll 12/12 sum 0.0000 | Kraus min  3.02e-03 coll  0/18 incoh. mean 0.02143
+ 12 state  D    1240.3 state  1.72e-02  9.84e-03  5.48e-03 | POVM min -6.33e-17 coll 12/12 sum 0.0000 | Kraus min  3.02e-03 coll  0/18 incoh. mean 0.02143
+ 12 kraus  D    1235.3 state  1.72e-02  9.84e-03  5.48e-03 | POVM min -6.33e-17 coll 12/12 sum 0.0000 | Kraus min  3.05e-03 coll  0/18 incoh. mean 0.02149
+ 12 povm   D    1235.3 state  1.72e-02  9.84e-03  5.48e-03 | POVM min -8.12e-18 coll 12/12 sum 0.0000 | Kraus min  3.05e-03 coll  0/18 incoh. mean 0.02149
+ 13 state  D    1232.7 state  1.68e-02  9.50e-03  5.09e-03 | POVM min -8.12e-18 coll 12/12 sum 0.0000 | Kraus min  3.05e-03 coll  0/18 incoh. mean 0.02149
+ 13 kraus  D    1228.8 state  1.68e-02  9.50e-03  5.09e-03 | POVM min -8.12e-18 coll 12/12 sum 0.0000 | Kraus min  3.12e-03 coll  0/18 incoh. mean 0.02153
+ 13 povm   D    1228.7 state  1.68e-02  9.50e-03  5.09e-03 | POVM min -1.06e-16 coll 12/12 sum -0.0000 | Kraus min  3.12e-03 coll  0/18 incoh. mean 0.02153
+ 14 state  D    1227.1 state  1.64e-02  9.26e-03  4.76e-03 | POVM min -1.06e-16 coll 12/12 sum -0.0000 | Kraus min  3.12e-03 coll  0/18 incoh. mean 0.02153
+ 14 kraus  D    1223.8 state  1.64e-02  9.26e-03  4.76e-03 | POVM min -1.06e-16 coll 12/12 sum -0.0000 | Kraus min  3.25e-03 coll  0/18 incoh. mean 0.02157
+ 14 povm   D    1223.8 state  1.64e-02  9.26e-03  4.76e-03 | POVM min -6.53e-19 coll 12/12 sum 0.0000 | Kraus min  3.25e-03 coll  0/18 incoh. mean 0.02157
+ 15 state  D    1222.7 state  1.61e-02  9.05e-03  4.52e-03 | POVM min -6.53e-19 coll 12/12 sum 0.0000 | Kraus min  3.25e-03 coll  0/18 incoh. mean 0.02157
+ 15 kraus  D    1220.0 state  1.61e-02  9.05e-03  4.52e-03 | POVM min -6.53e-19 coll 12/12 sum 0.0000 | Kraus min  3.42e-03 coll  0/18 incoh. mean 0.02159
+ 15 povm   D    1220.0 state  1.61e-02  9.05e-03  4.52e-03 | POVM min -1.37e-16 coll 12/12 sum -0.0000 | Kraus min  3.42e-03 coll  0/18 incoh. mean 0.02159
+ 16 state  D    1219.3 state  1.59e-02  8.91e-03  4.31e-03 | POVM min -1.37e-16 coll 12/12 sum -0.0000 | Kraus min  3.42e-03 coll  0/18 incoh. mean 0.02159
+ 16 kraus  D    1217.4 state  1.59e-02  8.91e-03  4.31e-03 | POVM min -1.37e-16 coll 12/12 sum -0.0000 | Kraus min  3.55e-03 coll  0/18 incoh. mean 0.02161
+ 16 povm   D    1217.4 state  1.59e-02  8.91e-03  4.31e-03 | POVM min -9.97e-17 coll 12/12 sum 0.0000 | Kraus min  3.55e-03 coll  0/18 incoh. mean 0.02161
+ 17 state  D    1216.9 state  1.57e-02  8.79e-03  4.16e-03 | POVM min -9.97e-17 coll 12/12 sum 0.0000 | Kraus min  3.55e-03 coll  0/18 incoh. mean 0.02161
+ 17 kraus  D    1215.5 state  1.57e-02  8.79e-03  4.16e-03 | POVM min -9.97e-17 coll 12/12 sum 0.0000 | Kraus min  3.67e-03 coll  0/18 incoh. mean 0.02163
+ 17 povm   D    1215.5 state  1.57e-02  8.79e-03  4.16e-03 | POVM min -7.73e-17 coll 12/12 sum -0.0000 | Kraus min  3.67e-03 coll  0/18 incoh. mean 0.02163
+ 18 state  D    1215.2 state  1.55e-02  8.70e-03  4.02e-03 | POVM min -7.73e-17 coll 12/12 sum -0.0000 | Kraus min  3.67e-03 coll  0/18 incoh. mean 0.02163
+ 18 kraus  D    1214.3 state  1.55e-02  8.70e-03  4.02e-03 | POVM min -7.73e-17 coll 12/12 sum -0.0000 | Kraus min  3.72e-03 coll  0/18 incoh. mean 0.02164
+ 18 povm   D    1214.3 state  1.55e-02  8.70e-03  4.02e-03 | POVM min -2.69e-17 coll 12/12 sum -0.0000 | Kraus min  3.72e-03 coll  0/18 incoh. mean 0.02164
+ 19 state  D    1214.1 state  1.54e-02  8.63e-03  3.92e-03 | POVM min -2.69e-17 coll 12/12 sum -0.0000 | Kraus min  3.72e-03 coll  0/18 incoh. mean 0.02164
+ 19 kraus  D    1213.4 state  1.54e-02  8.63e-03  3.92e-03 | POVM min -2.69e-17 coll 12/12 sum -0.0000 | Kraus min  3.77e-03 coll  0/18 incoh. mean 0.02166
+ 19 povm   D    1213.4 state  1.54e-02  8.63e-03  3.92e-03 | POVM min -9.01e-17 coll 12/12 sum -0.0000 | Kraus min  3.77e-03 coll  0/18 incoh. mean 0.02166
+final D 1213.4; Relative change in reducible cost 7.56e-04 below target relative precision 1.00e-03 🎯.; 97 s
