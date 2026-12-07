@@ -1,0 +1,913 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm, top=2.0cm, bottom=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs, tabularx, makecell}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{microtype}
+\usepackage[font=small, labelfont=bf, labelsep=period, skip=4pt]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true, linkcolor=MidnightBlue, citecolor=MidnightBlue, urlcolor=MidnightBlue]{hyperref}
+
+\definecolor{doneblue}{HTML}{257DE0}
+\definecolor{donefill}{HTML}{E8F1FC}
+\definecolor{inkgray}{HTML}{666666}
+
+\newtcolorbox{answer}{colback=gray!6, colframe=gray!45, boxrule=0.4pt, arc=1.5pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt, fontupper=\small, before skip=6pt, after skip=8pt}
+
+\setlist{itemsep=1.5pt, topsep=3pt, parsep=0pt, leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\vT}{\mathrm{vT}}
+\newcommand{\LAN}{\mathrm{LAN}}
+\newcommand{\mrun}{m_{\mathrm{run}}}
+\newcommand{\mvT}{m_{\mathrm{vT}}}
+\newcommand{\mLAN}{m_{\mathrm{LAN}}}
+\newcommand{\Lmax}{L_{\max}}
+\newcommand{\nid}{n_{\mathrm{id}}}
+\newcommand{\sigvT}{\sigma^{\vT}_f}
+\newcommand{\sigLAN}{\sigma^{\LAN}_f}
+
+\title{\vspace{-6mm}\textbf{Experiment design for four-qubit gate set tomography on IQM Garnet}\\[2pt]
+\large Design protocol, simulated rehearsal, and resource estimates}
+\author{Emiliano Godinez}
+\date{Status of 7 December 2026, before the device run}
+
+\setcounter{tocdepth}{1}
+\begin{document}
+\maketitle
+\vspace{-4mm}
+
+\begin{answer}
+\textbf{In one paragraph.} We have a complete, tested recipe that turns four calibration numbers per qubit into a
+four-qubit gate set tomography (GST) experiment with a predicted error bar on every one of the 587\,520 elements of
+the nine estimated gates. For qubits QB1, QB2, QB4, QB5 of Garnet it selects \textbf{2300 random circuits of length up
+to 40, with 430 shots each} ($9.9\times10^{5}$ shots, about 5 minutes of execution on the quantum processing unit).
+Before any data, it predicts a worst-element error of $4.3\times10^{-3}$ (95\,\% half-width) if the device is twice as
+noisy as its calibration, against a target of $10^{-2}$. In four simulated four-qubit experiments, including truths
+outside our model, every element landed within the target and the error distribution matched the prediction to within
+about 15\,\%, on the conservative side. The simulations also exposed a systematic error and an optimizer trap, both now
+understood. Fitting the device data and running the bootstrap take about 1.5 days on our 8-core server.
+\end{answer}
+
+\tableofcontents
+\vspace{-2mm}
+
+%=====================================================================================================================
+\section*{Key results}
+\addcontentsline{toc}{section}{Key results}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item \textbf{The design} (Section~\ref{sec:protocol}): $N = 2300$ circuits, maximal length $\Lmax = 40$,
+  $m = 430$ shots per circuit, the whole budget of $10^6$ shots. Predicted worst of the 587\,520 gate Pauli transfer
+  matrix (PTM) elements: $3.6$, $4.3$ and $6.2\times10^{-3}$ for a device 1, 2 and 4 times as noisy as its
+  calibration. The target $\delta = 10^{-2}$ is met with a 2.7- to 9-fold margin in shots.
+\item \textbf{The criterion} (Section~\ref{sec:criterion}): the van Trees width, a Fisher-information error bar in which
+  a prior caps the error along directions the data barely see. It predicted the device errors at one and two qubits to
+  about 20\,\% and the four-qubit simulated errors to about 15\,\%. The usual width from local asymptotic normality (LAN) overstates them
+  2.5 to 19 times.
+\item \textbf{Noise strength} (Section~\ref{sec:noise}): more incoherent noise widens every error bar and lowers the
+  useful depth. We design at twice the calibration noise because a design holds for less noise than assumed, not
+  for more. The chosen design still meets the full criterion at four times the calibration noise.
+\item \textbf{The target $\delta$} (Section~\ref{sec:delta}): a 95\,\% half-width per element, after gauge fixing. It is
+  strict for coherent errors and loose for incoherent ones. The budget supports $\delta \approx 5\times10^{-3}$ under
+  the same safety rules. Gate infidelities need a target of their own.
+\item \textbf{Simulated four-qubit data} (Section~\ref{sec:simulation}): 100\,\% of the elements within $\delta$ in all
+  four fits; the prediction holds per gate, also for truths of higher rank than the model. Two findings matter for
+  reporting: the fit overestimates the incoherent error of the one-qubit gates by about 40\,\%, and the split of the
+  state preparation and measurement (SPAM) error between state and measurement is not determined by the data.
+\item \textbf{Resources} (Section~\ref{sec:resources}): about 5 minutes of execution on the quantum processing unit (QPU);
+  2--3\,h per fit and 28--39\,h for a 50-replicate bootstrap on 8 cores.
+\item \textbf{Bootstrap} (Section~\ref{sec:bootstrap}): needed on the first device run, because it is the only check
+  that sees the estimator's bias and the goodness of fit. Aggregate checks are stable with 10--20 replicates.
+  Worst-element numbers need about 50.
+\item \textbf{Informational completeness} (Section~\ref{sec:ic}): the circuits identify our rank-4 model with a factor 2 of
+  redundancy, but a general gate set would need 15 times more data. The low-rank model is therefore an assumption the data
+  can test only in part.
+\end{enumerate}
+
+%=====================================================================================================================
+\section{Setting}
+\label{sec:setting}
+
+\begin{itemize}
+\item \textbf{Qubits and gates.} QB1, QB2, QB4, QB5 of IQM Garnet (a square of the lattice). Nine gates, each a
+  four-qubit layer: $R_x(\pi/2)$ and $R_y(\pi/2)$ on each qubit, with the other three qubits idle (eight
+  ``one-qubit slots''), and one CZ--CZ layer (controlled-Z on QB1--QB2 and on QB4--QB5 at once). Preparation of
+  $|0000\rangle$ and measurement in the computational basis (16 outcomes), described by a positive
+  operator-valued measure (POVM).
+\item \textbf{Model.} Compressive GST \cite{brieger2023}: every gate is a completely positive trace-preserving (CPTP)
+  four-qubit channel with at most 4 Kraus operators (``Kraus rank 4'' out of 256 possible); the state and each of the
+  16 measurement effects have rank at most 4. The fit maximizes the likelihood of the counts over this model. It has
+  $\nid = 17\,376$ identifiable parameters, those not removed by gauge freedom (Appendix~\ref{app:counts}).
+\item \textbf{Circuits.} $N$ random gate sequences: one empty circuit, the nine single gates, and about 57--61
+  sequences of every length from 2 to $\Lmax$. Each circuit is run $m$ times.
+\item \textbf{What we want.} The 587\,520 non-trivial PTM elements of the nine gates (rows 1--255 of each
+  $256\times256$ matrix), after bringing the estimate to the unitary gauge closest to the target. The target is a
+  95\,\% half-width of $\delta = 10^{-2}$ per element.
+\item \textbf{Budget.} At most $10^6$ shots in total and $10^4$ per circuit, so $m = \mrun = \lfloor 10^6/N\rfloor$
+  (rounded down to a multiple of 10).
+\end{itemize}
+
+A glossary of symbols and abbreviations is in Appendix~\ref{app:glossary}.
+{\small\sloppy The numbers come from our working notes. Design scan, rehearsal and the two-qubit device run: \texttt{FOUR\_QUBIT\_DEVICE.md}
+(Sections 3, 6, 7), \texttt{TRANSFERABILITY.md} (3.6), \texttt{STATE\_COLLAPSE.md}, \texttt{PTM\_PRECISION.md},
+\texttt{VALIDITY.md}, all in the folder \texttt{identifiability\_and\_cramer\_rao}. Figures:
+\texttt{report\_4q/make\_figures.py}, from the saved outputs only.\par}
+
+%=====================================================================================================================
+\section{The protocol for finding the experiment design}
+\label{sec:protocol}
+
+\begin{answer}
+\textbf{Short answer.} We build a rough prior from calibration data, predict the error of every PTM element for each
+candidate design with the Fisher information, pick the best design that passes with a safety margin, and rehearse it on
+simulated data before touching the device. No fit is needed to choose the design, and no device time is needed to
+validate it.
+\end{answer}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=3mm and 4.2mm,
+  box/.style={draw=doneblue, fill=donefill, rounded corners=2pt, align=left, font=\scriptsize,
+              text width=33.5mm, inner sep=3.5pt, minimum height=21mm, line width=0.6pt},
+  todo/.style={box, draw=inkgray, fill=white, dashed},
+  arrow/.style={-{Latex[length=1.8mm]}, line width=0.7pt, color=black!65},
+  rowlabel/.style={font=\scriptsize\bfseries, color=black!75, anchor=south west}
+]
+\node[box] (prior) {\textbf{1. Rough prior}\\ 4 calibration numbers per qubit $\to$ infidelity of every gate, state and
+  POVM; random noise matched to it at $\times1$, $\times2$ (design), $\times4$ (stress test).};
+\node[box, right=of prior] (predict) {\textbf{2. Predict}\\ For each candidate $(N, \Lmax)$: Fisher information and
+  van Trees width of all 587\,520 elements, for every $m$. About 30\,min and 7\,GB per evaluation.};
+\node[box, right=of predict] (select) {\textbf{3. Select}\\ Feasible: $1.5\,\mvT \le \mrun$ at $\times1$ and
+  $\times2$, full rank. Best: smallest worst-element error at $\mrun$; within 20\,\%, fewer $N\Lmax$.};
+\node[box, right=of select] (rehearse) {\textbf{4. Rehearse}\\ Simulate data from another random truth, also outside
+  the model; fit as on the device; compare the errors with the prediction.};
+\node[todo, below=7mm of prior] (pin) {\textbf{5. Pin (run day)}\\ Fresh calibration; re-evaluate the chosen design at
+  $\times1$, $\times2$; write the predictions down before submitting.};
+\node[todo, right=of pin] (run) {\textbf{6. Run}\\ 2300 circuits $\times$ 430 shots on QB1, QB2, QB4, QB5; 23 jobs of
+  $\le$100 circuits; pinned calibration set.};
+\node[todo, right=of run] (fit) {\textbf{7. Fit}\\ Maximum likelihood, rank-4 model, gates fitted alone first
+  (``freeze''), standard stopping rule.};
+\node[todo, right=of fit] (check) {\textbf{8. Check}\\ Parametric bootstrap; compare with the pre-registered
+  prediction; goodness of fit; bias of the estimator.};
+\draw[arrow] (prior) -- (predict);
+\draw[arrow] (predict) -- (select);
+\draw[arrow] (select) -- (rehearse);
+\draw[arrow] (rehearse.south) -- ++(0,-2.2mm) -| ($(pin.north east)+(-7mm,0)$);
+\draw[arrow] (pin) -- (run);
+\draw[arrow] (run) -- (fit);
+\draw[arrow] (fit) -- (check);
+\node[rowlabel] at ($(prior.north west)+(0,0.4mm)$) {Design: done (no QPU time)};
+\node[rowlabel] at ($(pin.north west)+(0,0.4mm)$) {Device: next};
+\end{tikzpicture}
+\caption{The protocol. Solid boxes are done (checkpoints 1 and 2 of our plan); dashed boxes are the device run.}
+\label{fig:protocol}
+\end{figure}
+
+\paragraph{1. A rough prior from calibration.} The design needs a guess of the device, because the Fisher
+information depends on where it is evaluated. We use only four calibration numbers per qubit: the single-qubit gate
+error (from randomized benchmarking, RB), the CZ error, the readout assignment error and the initialization error.
+From them we derive a target infidelity for each four-qubit gate, the state and the POVM. A one-qubit gate error enters a four-qubit slot with the factor $24/17$, because
+the spectators idle and the average infidelity depends on the dimension (Appendix~\ref{app:embedding}). The prior is the
+target gate set followed by random noise, with one strength per gate, state and POVM, tuned until each matches its
+infidelity. We deliberately do not build a detailed $T_1$/$T_2$ model: at two qubits it was unnecessary, and its
+relaxation structure made some elements almost unidentifiable. We build the prior at the calibration noise ($\times1$),
+at twice it ($\times2$, the one the design is made for) and at four times it ($\times4$, a stress test).
+
+\paragraph{2. Predict the error of every element.} For a candidate $(N, \Lmax)$ we compute the Fisher information of one
+shot of every circuit, $F_1$, a $18\,047\times18\,047$ matrix in coordinates on the model. We check that its rank is
+$\nid = 17\,376$, so that every gauge-invariant parameter is seen. From its eigendecomposition we get the van Trees width
+$\sigvT(m)$ of every element $f$ for all $m$ between 32 and $3\times10^6$ (Section~\ref{sec:criterion}). One evaluation
+takes about 30 minutes and 7\,GB on 2 cores of our server, Baldur.
+
+\paragraph{3. Select.} $\mvT$ is the smallest $m$ at which the worst element reaches $1.96\max_f\sigvT \le \delta$. A
+design is \emph{feasible} if $1.5\,\mvT\le\mrun$ at both $\times1$ and $\times2$ (the factor 1.5 is the safety
+margin), the Fisher rank is full, every element is estimable, and the eigenvalues are well above numerical precision
+($\lambda_{\min}/\lambda_{\max}\ge 6\times10^{-7}$ in all evaluations). Among feasible designs the one with the smallest
+predicted worst-element error at the full budget wins. If designs are within 20\,\% of each other, the smallest $N\Lmax$
+wins, because the fit time grows with it.
+
+\paragraph{4. Rehearse on simulated data.} We draw a different random truth at $\times2$ (another noise seed), simulate
+the data of the chosen design, and fit it exactly as we will fit the device. Two independent datasets test the
+procedure. Two further truths lie outside the model: gates of Kraus rank 16, and a full-rank state and POVM.
+
+\begin{table}[t]
+\centering\small
+\caption{The design scan (12 evaluations, 5 hours on Baldur). Worst element: $1.96\max_f\sigma_f$ at the full budget
+$\mrun$, in units of $10^{-3}$. ``$\le32$'': the target is already met at the lowest shot count evaluated.
+Bold: the chosen design.}
+\label{tab:scan}
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lrlccccc@{}}
+\toprule
+$(N, \Lmax)$ & $\mrun$ & prior & worst, van Trees & worst, LAN & $\mvT$ & $\mrun/(1.5\,\mvT)$ & $N/N_{\rm id}$\\
+\midrule
+(2300, 24) & 430 & $\times1$ / $\times2$ & 4.9 / 5.8 & 9.2 / 11.3 & $\le32$ / 81 & $\ge9$ / 3.5 & 1.98\\
+\textbf{(2300, 40)} & \textbf{430} & $\times1$ / $\times2$ / $\times4$ & \textbf{3.6 / 4.3 / 6.2} & 6.5 / 8.2 / 11.7 & $\le32$ / 40 / 108 & $\ge9$ / 7.2 / 2.7 & 1.98\\
+(2300, 64) & 430 & $\times1$ / $\times2$ & 2.8 / 3.6 & 5.1 / 6.7 & $\le32$ / $\le32$ & $\ge9$ / $\ge9$ & 1.98\\
+(1750, 40) & 570 & $\times1$ / $\times2$ / $\times4$ & 3.7 / 4.5 / 6.5 & 8.7 / 10.7 / 15.0 & $\le32$ / 58 / 160 & $\ge12$ / 6.6 / 2.4 & 1.51\\
+(1400, 40) & 710 & $\times1$ / $\times2$ & 3.7 / 4.6 & 13.1 / 16.2 & $\le32$ / 68 & $\ge15$ / 6.9 & 1.21\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Outcome.} Every evaluated design is feasible (Table~\ref{tab:scan}). We chose $(2300, 40)$: depth beyond 40
+gains 16\,\% in error for 60\,\% more fit time, and fewer circuits leave the error almost unchanged but lean more on the
+prior. With $N = 1400$, close to the identifiability threshold $N_{\rm id} = \lceil\nid/15\rceil = 1159$, the error
+without the prior (LAN) doubles and the conditioning falls 13-fold. $(1750, 40)$ is the fallback if circuits, not shots,
+turn out to be the binding cost on the device.
+
+%=====================================================================================================================
+\section{The selection criterion: the van Trees width}
+\label{sec:criterion}
+
+\begin{answer}
+\textbf{Short answer.} The van Trees width is a Fisher-information error bar with a prior added: along directions the
+data determine well it equals the usual asymptotic width, and along directions they barely see it is capped at the
+prior width $\tau$. Those directions are the incoherent parts of the gates. There the estimator cannot wander further
+than the size of the incoherent part itself, which is what $\tau$ encodes. We use it because it predicted the actual
+errors on two real devices and in all simulations, while the standard local asymptotic normality (LAN) width
+overstated them several-fold. It assumes the model holds and the prior has the right noise scale.
+\end{answer}
+
+\paragraph{From the Fisher information to an error bar.} Write $F = mF_1$ for the Fisher information of the whole
+experiment, $\lambda_k, v_k$ for its eigenvalues and eigenvectors (gauge directions have $\lambda_k = 0$), and $\mathbf
+d_f$ for the gradient of the gauge-fixed element $f$ in the model coordinates. Two widths follow:
+\begin{align}
+  \big(\sigLAN\big)^2 &= \mathbf d_f^\top F^{+}\mathbf d_f = \sum_k \frac{(\mathbf d_f\cdot v_k)^2}{m\lambda_k},
+  \label{eq:lan}\\
+  \big(\sigvT\big)^2 &= \mathbf d_f^\top\big(F + \tau^{-2}I\big)^{-1}\mathbf d_f
+  = \sum_k \frac{(\mathbf d_f\cdot v_k)^2}{m\lambda_k + \tau^{-2}} . \label{eq:vt}
+\end{align}
+\begin{itemize}
+\item \textbf{LAN width} (\ref{eq:lan}): the standard deviation of the maximum-likelihood estimate when the
+  log-likelihood is quadratic and the estimate Gaussian with covariance $F^+$. This is the asymptotic statement for
+  $m\to\infty$ and the basis of the Hessian error bars of pyGSTi~\cite{nielsen2021}.
+\item \textbf{van Trees width} (\ref{eq:vt}): the right side of the van Trees inequality, a Bayesian Cramér--Rao
+  bound~\cite{vantrees1968, gill1995}, for a Gaussian prior of width $\tau$ per direction. Direction $k$ counts as in
+  LAN when $m\lambda_k\gg\tau^{-2}$ and contributes at most $\tau^2(\mathbf d_f\cdot v_k)^2$ otherwise. It is a
+  \emph{soft truncation} of the poorly determined directions (Figure~\ref{fig:vt}a). The inequality and this form are
+  derived in Appendix~\ref{app:vantrees}.
+\item \textbf{The prior width.} $\tau = 2\tau_0$, with $\tau_0^2 = d\sum_g(1-\mu_{1,g})\,/\,(\nid - n_{\rm eff})$. The
+  numerator is the squared size of the incoherent part of the prior's gates ($1-\mu_{1,g}$ is the weight outside the
+  largest Choi eigenvalue of gate $g$, $d = 16$). The denominator counts the directions the data do not resolve to
+  $10^{-2}$. If the estimate missed the whole incoherent part, this is the error per unresolved direction. The factor 2
+  is empirical: at two qubits $\tau = 2\tau_0$ gave calibrated widths, $\tau_0$ alone gave 86\,\% coverage instead of
+  95\,\%. Here $\tau = 0.011$, $0.016$, $0.022$ at $\times1$, $\times2$, $\times4$.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/van_trees.pdf}
+\caption{\textbf{(a)} Standard deviation along each of the 17\,376 Fisher directions of the chosen design at $\times2$
+and $m=430$, in model coordinates. Only 3536 directions (20\,\%) are determined better than the prior width; along the
+other 13\,840 the van Trees width caps the error at $\tau$, where LAN lets it grow to 0.2. \textbf{(b)} Two-qubit device,
+2026-11-30: share of the 72\,000 (element, bootstrap replicate) errors larger than $t$, against the van Trees prediction
+written down before the run and the LAN prediction. \textbf{(c)} The same for the four-qubit simulation (two datasets,
+587\,520 elements each), predictions made at the design prior before any data. A curve on the black line means a
+calibrated prediction at every tolerance, including the tail.}
+\label{fig:vt}
+\end{figure}
+
+\needspace{8\baselineskip}
+\paragraph{Assumptions, and whether they hold for us.}
+\begin{enumerate}[label=(A\arabic*)]
+\item \emph{The device is a point of the model}: Markovian gates of Kraus rank $\le4$, state and effects of rank
+  $\le4$, independent shots (no drift). Not exactly true; tested in simulation with truths of higher rank
+  (Section~\ref{sec:simulation}), and checked on the device by the deviance against bootstrap replicates.
+\item \emph{The prior has the right noise scale.} The widths depend on the size of the incoherent noise per gate, not on its
+  detailed structure: at two qubits another random noise realization changed the required shots by a factor
+  0.74--1.01. We bracket the scale with $\times1$, $\times2$, $\times4$ (Section~\ref{sec:noise}).
+\item \emph{The Fisher information at the prior's centre stands for its average over the prior} (the exact inequality
+  averages it). Not checked directly; the validations below test the result.
+\item \emph{Counts large enough for the Fisher information.} 6\,\% of the outcomes have an expected count below 5 at
+  $\times2$, 33\,\% at $\times1$. Merging them into one outcome per circuit changes the worst van Trees width by at most
+  2.3\,\%, so the prediction does not rest on them.
+\item \emph{The fit reaches a good maximum.} The van Trees inequality holds for every estimator, but nothing guarantees
+  that ours attains it. The rehearsal tests this.
+\end{enumerate}
+The van Trees right-hand side is a lower bound on the error averaged over truths drawn from the prior, not a confidence
+interval for one device. With our heuristic $\tau$ and approximation (A3) it is a \emph{calibrated prediction}, and its
+value rests on validation. On the IQM Garnet device the pre-registered prediction of the share of errors within $\delta$
+was 99.84\,\% (one qubit) and 99.86\,\% (two qubits). The bootstrap gave 99.89\,\% and 99.86\,\%, with the bootstrap
+spread at 0.81--0.84 of the predicted width. In the four-qubit simulation the errors are 0.83 of the predicted width
+(median) and 96.9--97.2\,\% fall within $\pm1.96\sigvT$ (Figure~\ref{fig:vt}b,c).
+
+\paragraph{Why not the LAN width.} LAN requires every direction that moves an element to be resolved relative to its
+own size. In our model an incoherent rate is a squared Kraus amplitude, $r = a^2\ge0$. With a resolution $u = r/\sigma_r$
+below about 2 the estimate piles up at $r = 0$ instead of fluctuating as $F^{-1}$ says. Its error is then bounded by the
+rate itself, not by $\sigma_r$ (Appendix~\ref{app:fold}). At the chosen design the weakest gate rate is resolved at only
+$u = 1.35$, so:
+\begin{itemize}
+\item The LAN width is too wide: per element, $\sigvT/\sigLAN$ has median 0.40 (5--95\,\%: 0.20--0.49). On the
+  two-qubit device LAN predicted 67\,\% of the errors within $\delta$; the bootstrap found 99.86\,\%
+  (Figure~\ref{fig:vt}b). The bootstrap spread was 0.05 (one qubit) and 0.22 (two qubits) of the LAN width.
+\item Designing with LAN would waste shots: at $(2300, 40)$ and $\times2$ it asks for $\mLAN = 288$ shots against
+  $\mvT = 40$; at two qubits 3473 against 227.
+\item LAN stays useful as the conservative end, and $\mLAN/\mrun$ measures how much a design relies on the prior. The
+  chosen design meets $\delta$ even by LAN at $\times1$ and $\times2$, so the choice of design does not hinge on the
+  prior, but its margin does. When the rates become resolved (more shots, more noise or deeper circuits), the two widths
+  converge automatically.
+\end{itemize}
+
+%=====================================================================================================================
+\section{How the strength of the noise affects the design}
+\label{sec:noise}
+
+\begin{answer}
+\textbf{Short answer.} Stronger incoherent noise makes every element harder to estimate, for two reasons: the
+unresolved incoherent part is larger, so the prior width grows like its square root, and long circuits decohere, so
+the useful depth falls. At the chosen design the worst error grows from $3.6$ to $4.3$ to $6.2\times10^{-3}$ from
+$\times1$ to $\times4$, and the shots needed grow from $\le32$ to 40 to 108 per circuit. A design made for some noise
+level holds for less noise but not for more, so we design at twice the calibration noise.
+\end{answer}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/noise_strength.pdf}
+\caption{\textbf{(a)} Worst element (95\,\% half-width) at the full budget against the noise of the prior, for the two
+candidate designs; solid lines: van Trees, dashed lines: LAN. \textbf{(b)} Worst element against shots per circuit
+for the chosen design; dots at $1.5\,\mvT$, the shots the criterion requires (at $\times1$ already $\le48$). The run
+uses 430. \textbf{(c)} Worst element against depth at fixed $N$ and $m$.}
+\label{fig:noise}
+\end{figure}
+
+
+\textbf{Why the noise matters.} The Fisher directions split into strong ones (coherent errors and SPAM) and weak ones
+(the incoherent rates). The strong directions are set mainly by the target gates and the circuits and barely depend on
+the noise. The weak ones depend on the incoherent part in three ways:
+\begin{enumerate}
+\item \emph{Prior width.} $\tau_0$ scales as the square root of the total incoherent weight: $\tau$ grows by about
+  $\sqrt2$ per doubling of the noise (Table~\ref{tab:noise}). The weak directions contribute up to $\tau^2$ each, so the
+  van Trees width grows with the noise even at fixed information.
+\item \emph{Depth.} A random sequence of length $L$ decoheres roughly as $(1-\bar r)^L$, so depth stops paying near
+  $L^*\approx1/(2\bar r)$, which is 136 at $\times1$ and 68 at $\times2$. Depth still helps up to 64 here
+  (Figure~\ref{fig:noise}c: $-25\,\%$ from 24 to 40, another $-16\,\%$ from 40 to 64), but a noisier device lowers the
+  optimum. At two qubits the gain stopped where this rule predicted.
+\item \emph{Rare outcomes.} Noisier circuits give flatter outcome distributions, so fewer outcomes have small expected
+  counts (Table~\ref{tab:noise}). This is the only effect of noise that helps.
+\end{enumerate}
+Between $\times2$ and $\times4$ the worst van Trees error grows as (noise factor)$^{0.52}$. Extrapolating this power law
+puts it at $\delta$ only near $\times10$. The data-only LAN error reaches $\delta$ already near $\times3$, so beyond
+that the design relies on the prior.
+
+\begin{table}[hb]
+\centering\small
+\caption{The chosen design $(2300, 40)$ at the three priors. Incoherent weight: mean $1-\mu_1$ of the one-qubit slots /
+CZ--CZ. $L^*\approx1/(2\bar r)$: heuristic useful depth, with $\bar r$ the mean incoherent rate per gate of a random
+sequence.}
+\label{tab:noise}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $\times1$ & $\times2$ & $\times4$\\
+\midrule
+target infidelity: one-qubit slot / CZ--CZ ($10^{-3}$) & 3.0 / 9.0 & 6.0 / 18 & 12 / 36\\
+prior width $\tau = 2\tau_0$ & 0.011 & 0.016 & 0.022\\
+worst element, van Trees / LAN ($10^{-3}$) & 3.6 / 6.5 & 4.3 / 8.2 & 6.2 / 11.7\\
+$\mvT$; required $1.5\,\mvT$; margin $\mrun/(1.5\,\mvT)$ & $\le32$; $\le48$; $\ge9$ & 40; 60; 7.2 & 108; 162; 2.7\\
+predicted elements outside $\delta$ (of 587\,520) & $\approx0$ & 0.009 & 13\\
+outcomes with expected count below 5 & 33\,\% & 6\,\% & 0.2\,\%\\
+useful depth $L^*$ & $\approx136$ & $\approx68$ & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Why we design at $\times2$.} At two qubits we varied the true noise around fixed designs. A design held for every less noisy truth
+(down to 1/24 of its noise strength) and failed for noisier ones beyond about 1.4 in strength, about 2 in infidelity.
+The window is lopsided, so we err on the noisy side. On Garnet the incoherent weight estimated by GST was 1--3.7 times the
+$\times1$ prior at one and two qubits. So the doubling and the 1.5 margin together were needed there: either alone would
+not have been conservative over the whole design grid. The chosen four-qubit design still meets the full criterion at
+$\times4$ (margin 2.7). $\times4$ is twice the noise the design was made for and above the largest excess seen on the
+device.
+
+%=====================================================================================================================
+\section{What the target $\delta$ represents}
+\label{sec:delta}
+
+\begin{answer}
+\textbf{Short answer.} $\delta$ is the half-width of a 95\,\% interval for \emph{one} gauge-fixed PTM element, the same
+for all 587\,520 elements. It is a sensible uniform accuracy for the gate maps, but its value of $10^{-2}$ is not tied to a
+physical figure of merit. It is strict for coherent errors: a $10^{-2}$ change in an element is a rotation error of
+$0.01$\,rad, worth an infidelity of only $2.5\times10^{-5}$. It is loose for incoherent errors, which lower each
+diagonal (``survival'') element by about the gate infidelity, $3$--$6\times10^{-3}$ here, below $\delta$. The design
+over-delivers (median $2.4$, worst $4.3\times10^{-3}$), and the budget supports $\delta\approx5\times10^{-3}$. Gate
+infidelities and SPAM errors need their own targets.
+\end{answer}
+
+\paragraph{Definition.} The design requires $1.96\,\max_f\sigvT\le\delta$: every element's predicted 95\,\% interval
+is at most $\pm\delta$ wide. Three consequences:
+\begin{itemize}
+\item \emph{Per element, not simultaneous.} The guarantee is not that all elements are within $\delta$ at once. In
+  practice it nearly is: the worst element sets the design, and most are far inside it. At $\times2$ the predicted
+  expected number of elements outside $\delta$ is $587\,520\times1.5\times10^{-8} = 0.009$, so by the union bound all
+  elements are within $\delta$ at once with probability $\ge99\,\%$. At $\times4$ it is 13 elements. A formal
+  simultaneous guarantee would need $5.36\sigma$ instead of $1.96\sigma$ (Appendix~\ref{app:union}).
+\item \emph{Absolute.} PTM elements lie in $[-1,1]$, and the target PTMs of our (Clifford) gates contain only 0 and
+  $\pm1$. The same $\delta$ for every element is natural for visualizing the maps, but it ignores how large the errors
+  are that we want to see.
+\item \emph{Gauge-fixed.} An element is defined only after a gauge choice (here the unitary gauge closest to the
+  target). The numbers and their error bars belong to that convention.
+\end{itemize}
+
+\paragraph{What size of error does $\delta$ resolve?} (Derivations in Appendix~\ref{app:signatures}.)
+\begin{itemize}
+\item \emph{Coherent error.} An over-rotation by $\varepsilon$ on one qubit changes off-diagonal elements by
+  $\sin\varepsilon\approx\varepsilon$ and costs an entanglement infidelity $\sin^2(\varepsilon/2)\approx\varepsilon^2/4$. A
+  half-width $\delta = 10^{-2}$ resolves $\varepsilon\approx0.01$\,rad ($0.6^\circ$), an infidelity of
+  $2.5\times10^{-5}$, two orders of magnitude below the gate errors.
+\item \emph{Incoherent error.} Each Pauli string mapped to $\pm$ a Pauli string by the target has a ``survival'' element
+  of magnitude 1. The \emph{mean} shortfall of the 255 survival elements of a gate equals $\tfrac{256}{255}$ times its
+  entanglement infidelity, exactly. The one-qubit slots have infidelities of about $3\times10^{-3}$ ($\times1$) to
+  $6\times10^{-3}$ ($\times2$), so each survival element moves by less than $\delta$.
+\end{itemize}
+Figure~\ref{fig:delta} shows both for the rehearsal truth. The elements with target 0 deviate by up to
+$2.8\times10^{-2}$, and 31\,\% of them by more than the median predicted half-width. The survival elements all deviate
+by about $6\times10^{-3}$ (median $6.3\times10^{-3}$), above the predicted half-widths but below $\delta$. A design that
+only just met $\delta = 10^{-2}$ would not resolve the incoherent decay element by element. Ours resolves it at about
+5 standard deviations per element, because it over-delivers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/delta_scale.pdf}
+\caption{\textbf{(a)} Predicted 95\,\% half-widths of all 587\,520 elements at the chosen design, prior $\times2$, $m =
+430$. \textbf{(b)} How far the rehearsal truth (prior $\times2$) is from the target, per gauge-fixed element: elements
+with target 0, where coherent errors show, and the 2295 survival elements (target $\pm1$), where incoherent decay
+shows. Shaded: the range from the median to the worst predicted half-width.}
+\label{fig:delta}
+\end{figure}
+
+\paragraph{Is $\delta = 10^{-2}$ meaningful?} As a check that the whole map is determined, yes; as the only target, no.
+\begin{enumerate}
+\item \emph{The budget allows more.} Under the same rules ($\times2$ prior, 1.5 margin), $10^6$ shots support
+  $\delta = 5.1\times10^{-3}$ at $(2300, 40)$ and $4.2\times10^{-3}$ at $(2300, 64)$. We can tighten $\delta$, keep
+  the slack as protection against what the prediction does not model (rank, leakage, drift), or spend fewer shots.
+\item \emph{What people will quote are derived numbers}: infidelity and incoherent weight per gate, coherent rotation
+  angles, the combined SPAM error. Each is an average or another smooth function of many elements, so its error is not
+  $\delta$. The same machinery gives its width, with $\mathbf d_\varphi$ in place of $\mathbf d_f$ in~(\ref{eq:vt}).
+  A natural next target is a relative one, for example infidelity per gate to $\pm20\,\%$ at 95\,\%.
+\item \emph{Accuracy per element does not imply unbiased derived numbers.} The rehearsal fits are within $\delta$ for
+  every element, yet they overestimate the incoherent weight of the one-qubit gates by 40\,\%
+  (Section~\ref{sec:simulation}). The error is small per element but has the same sign on every survival element, so it
+  adds up in the infidelity.
+\end{enumerate}
+
+%=====================================================================================================================
+\section{What the simulated four-qubit data show}
+\label{sec:simulation}
+
+\begin{answer}
+\textbf{Short answer.} The design works in simulation: 100\,\% of the elements within $\delta$ in all four fits, and
+errors 0.80--0.84 of the predicted width (median), per gate and overall. Truths of higher rank than the model cost at
+most 7\,\%. Two findings matter for reporting device results: the one-qubit gates come out with 1.4 times the true
+incoherent error, and state preparation and measurement errors cannot be separated, only their combination.
+\end{answer}
+
+The truth is the $\times2$ prior with a different noise seed from the design prior. Fits d0 and d1 are two independent
+datasets of the rank-4 truth; A has gates of Kraus rank 16; B has, in addition, a full-rank state and POVM built from
+per-qubit preparation and readout errors. All fits use the device procedure, including the ``freeze'' remedy described
+below.
+
+\begin{table}[t]
+\centering\small
+\caption{The four simulated fits at $(2300, 40)$, $m = 430$. $e$: error of an element (estimate minus truth); $\sigma$: its van Trees width at the
+design prior (the prediction made before data). Gaussian errors would give 95\,\% coverage and a median $|e|/\sigma$ of 0.674.}
+\label{tab:rehearsal}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & d0 & d1 & A: gates rank 16 & B: also full-rank SPAM\\
+\midrule
+elements within $\delta$ & 100\,\% & 100\,\% & 100\,\% & 100\,\%\\
+coverage of $\pm1.96\sigma$ & 97.2\,\% & 96.9\,\% & 97.2\,\% & 95.7\,\%\\
+median $|e|/\sigma$, relative to 0.674 & 0.84 & 0.83 & 0.81 & 0.84\\
+worst $|e|$ ($10^{-3}$) & 7.1 & 7.4 & 6.1 & 7.9\\
+incoherent weight / truth: 1-qubit; CZ--CZ & 1.42; 0.97 & 1.42; 0.87 & 1.43; 0.92 & 1.48; 1.02\\
+outer iterations; fit time (2 cores) & 11; 2.3\,h & 10; 2.1\,h & 11; 2.4\,h & 14; 3.0\,h\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/rehearsal.pdf}
+\caption{The four simulated fits. \textbf{(a)} Root-mean-square (rms) error over rms predicted width, per gate. \textbf{(b)}
+Incoherent weight $1-\mu_1$ of the estimate over the truth's, per gate. \textbf{(c)} The three small eigenvalues of
+the prepared state: truth (with its standard deviation at $m = 430$), the four fits without freeze, and the three
+fits with freeze whose truth has this state.}
+\label{fig:rehearsal}
+\end{figure}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+\item \textbf{The prediction is accurate and slightly conservative}, overall (Table~\ref{tab:rehearsal}) and per gate
+  (Figure~\ref{fig:rehearsal}a: 0.87--1.03 for the rank-4 truth). The design prior and the truth give practically the
+  same widths ($\tau_0$ 0.3\,\% apart), so a wrong noise realization in the prior costs nothing.
+\item \textbf{A model that is too small costs little.} Gates of Kraus rank 16 cost nothing measurable: the fit absorbs
+  the weight beyond rank 4, $3.5\times10^{-3}$ per one-qubit slot and $1.0\times10^{-2}$ for CZ--CZ. A full-rank state
+  and POVM widen the one-qubit errors by about 7\,\% (coverage 95.7\,\%), well inside the 1.5 margin. The deviance (twice
+  the log-likelihood gap to a perfect fit) does not flag either violation, as at two qubits.
+\item \textbf{A systematic error: too much incoherent noise on the one-qubit gates} (Figure~\ref{fig:rehearsal}b). All
+  four fits put 1.42--1.48 times the true incoherent weight on the eight one-qubit slots. CZ--CZ is not inflated
+  (0.87--1.02). The excess is uniform over the Paulis, like added depolarizing noise, and it is gauge-invariant. Its
+  largest effect on single elements is $5.6\times10^{-3}$, on 804 survival elements, 56\,\% of $\delta$. Our hypothesis
+  is the finite-sample bias of a squared norm: incoherent weight is a sum of squared Kraus norms, so zero-mean noise
+  in the estimate adds to it on average. Two diagnostic fits that would test this are designed but deferred. For the
+  device, the bootstrap measures this bias directly (replicate mean minus estimate) and can correct it.
+  \emph{Consequence:} GST incoherent errors and infidelities of the one-qubit gates from this design may be
+  overestimated by tens of percent. That matters when they are compared with RB.
+\item \textbf{State versus measurement error is not determined} (Figure~\ref{fig:rehearsal}c). Without a remedy the
+  estimated state came out exactly pure in every fit. This is an optimizer trap: the measurement, fitted first, absorbs
+  all of the SPAM error, and the state then collapses and cannot recover. We fixed it by fitting only the gates in the
+  first iteration (``freeze''). The state is then mixed and at its maximum, and nothing else changes: the gate elements
+  move by a median of 0.15 of their width. Even so, state and measurement both come out too clean, the state by about
+  4 standard deviations. This reflects a gauge freedom of every GST experiment: moving depolarizing noise between state
+  and measurement leaves all probabilities unchanged for unital gates (the ``SPAM gauge
+  group''~\cite[Sec.~6.2]{nielsen2021}; ``blame gauge''~\cite{lin2019}). We therefore report only the combined SPAM
+  error, for example the outcome probabilities of the empty circuit, which the fits get right.
+\item \textbf{Convergence.} The fits stop on their tolerance after 10--14 outer iterations. The first, gate-only
+  iteration already gains 87--92\,\% of the likelihood. The estimate is more likely than the truth by about
+  $0.48\,\nid$ in deviance, about half of what local asymptotic normality predicts (about $\nid$). This is open, but it
+  does not show in the error statistics.
+\end{enumerate}
+
+%=====================================================================================================================
+\section{Resources: quantum processor and post-processing}
+\label{sec:resources}
+
+\begin{answer}
+\textbf{Short answer.} The QPU part is small: 23 jobs and about 5 minutes of execution. The classical part dominates:
+about 5 hours to design (already done), and 1.5 days on our 8-core server for the device fit and a 50-replicate bootstrap.
+\end{answer}
+
+\begin{table}[h]
+\centering\small
+\caption{Resources of the four-qubit experiment. ``Measured'': in the design scan or the rehearsal on Baldur (8
+physical cores, 70\,GB available memory). The QPU time is extrapolated from the one- and two-qubit Garnet jobs of
+2026-11-30, which ran 3260--3310 shots per second (30\,000 shots in 9.2\,s; 35\,000 in 10.6--10.8\,s).}
+\label{tab:resources}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Quantum processor}}\\
+circuits; shots per circuit; total & 2300; 430; 989\,000\\
+circuit depth & 0--40 gate layers (one-qubit gate on one qubit, or both CZ at once), then readout of 4 qubits\\
+jobs & 23 of $\le100$ circuits, about 13\,s of execution each; one pinned calibration set; shuffled order\\
+execution time & $\approx5$ minutes, plus queue (extrapolated, not measured at four qubits)\\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Classical (Baldur)}}\\
+one design evaluation & 28--32\,min, 7.1\,GB, 2 cores (eigendecomposition 11--14\,min, widths 11--12\,min); measured\\
+design scan & 12 evaluations in 6 waves of 4: about 5\,h; measured. Run-day re-evaluation: 4 evaluations, $\approx1$\,h\\
+one fit & 2.1--3.0\,h, 5.7\,GB, 2 cores, 10--14 outer iterations of up to 14.5\,min; measured. Cap of 20 iterations: 4.7\,h\\
+bootstrap & 50 replicates on 4 workers $\times$ 2 cores: 13 rounds, 28--39\,h; with the device fit 30--42\,h\\
+laptop (M2 Pro) & one design evaluation: about 21\,min and 5\,GB; a fit would occupy it for several hours\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/resources.pdf}
+\caption{Wall-clock time per stage, from calibration snapshot to error bars. Blue: measured; grey: estimated from
+measured times. The QPU bar is too short to see.}
+\label{fig:resources}
+\end{figure}
+
+\textbf{How the costs scale.} The fit time per iteration grows roughly with $N\Lmax$, because sequences are padded to
+$\Lmax$; this was measured at two depths and assumed proportional to $N$. The fit gains nothing from more than 2 cores
+(4 cores were 18\,\% slower), so parallelism goes into running replicates side by side. A design evaluation is
+dominated by an eigendecomposition of fixed size ($18\,047$), so it barely depends on $N$ and $\Lmax$. Four of them run
+in parallel within Baldur's memory.
+
+%=====================================================================================================================
+\section{Is a bootstrap on the device data necessary, and how many replicates?}
+\label{sec:bootstrap}
+
+\begin{answer}
+\textbf{Short answer.} Yes, for the first four-qubit device run. The van Trees width is a prediction averaged over
+plausible devices. It cannot see the estimator's bias, it cannot give the reference distribution of the goodness-of-fit
+test, and at four qubits it has not been validated on hardware yet. A parametric bootstrap does all three. Aggregate
+checks (share within $\delta$, calibration of the van Trees width, bias per gate) are stable with 10--20 replicates.
+Statements about the worst element need about 50, which is the plan (1.5 days). Percentile intervals would need about
+1000 replicates and are out of reach.
+\end{answer}
+
+\paragraph{What the bootstrap is.} We simulate $B$ datasets from the device estimate with the same circuits and shots,
+fit each exactly like the device data, gauge-fix them the same way, and use the spread $s_f$ of each element over the
+replicates as its error bar~\cite[Sec.~6.3.2]{nielsen2021}.
+
+\paragraph{Why the van Trees width alone is not enough on the device.}
+\begin{itemize}
+\item \emph{Bias.} The van Trees width describes spread, not bias. The simulations show a 40\,\% bias in the one-qubit
+  incoherent weight. The bootstrap measures it as replicate mean minus estimate and allows the standard bias
+  correction~\cite{efron1993}.
+\item \emph{Goodness of fit.} To test the model on the device, the deviance of the data must be compared with a
+  reference distribution. The textbook $\chi^2$ reference is miscalibrated in this regime: data simulated from the model
+  itself looked like a 13-standard-deviation violation at two qubits. The bootstrap deviances are the reference. At two
+  qubits they flagged a real violation (2.6 standard deviations), which the design survived after inflating the error
+  bars by 6.5\,\%.
+\item \emph{Validation.} At one and two qubits the bootstrap confirmed the van Trees prediction to 20\,\%. At four
+  qubits it has only been confirmed in simulation.
+\end{itemize}
+What the bootstrap cannot do: its replicates come from the rank-4 estimate, so they never leave the model, and it does
+not see the extra spread of a model violation (test B: $+7\,\%$). That is what the deviance comparison and the 1.5
+margin are for. Near a boundary of the model the bootstrap is known to be inconsistent~\cite{andrews2000}, which affects
+quantities such as small rates more than PTM elements.
+
+\paragraph{How many replicates.}
+\begin{itemize}
+\item \emph{One standard deviation} from $B$ replicates has a relative error of about $1/\sqrt{2(B-1)}$: $\pm23\,\%$ at
+  $B=10$, $\pm16\,\%$ at 20, $\pm10\,\%$ at 50, $\pm7\,\%$ at 100 (Appendix~\ref{app:bootstrap}). Nielsen et al.\ note
+  that $k$ quantities need $O(\log k)$ replicates~\cite[Sec.~6.3.2]{nielsen2021}, with a sizeable constant: about 140
+  replicates to have all 1440 two-qubit elements within $\pm25\,\%$ at once.
+\item \emph{Aggregates are cheap.} We re-analysed the two-qubit device bootstrap with random subsets of its 50
+  replicates (Figure~\ref{fig:bootstrap}a). The share of errors within $\delta$ is $99.857\,\%\pm0.07$ percentage points
+  already at $B = 10$. The median calibration ratio $s_f/\sigvT$ is stable to 2\,\%, but biased low at small $B$
+  ($-10\,\%$ at 10, $-5\,\%$ at 20), because the sample standard deviation is skewed.
+\item \emph{The worst element is expensive.} The largest $s_f$ over many elements picks up upward fluctuations: $+27\,\%$
+  at $B = 10$, $+13\,\%$ at 20, $+6\,\%$ at 30, relative to $B = 50$. With 587\,520 elements instead of 1440 the effect
+  is larger at every $B$. We should report a high quantile or the share within $\delta$, not the maximum.
+\item \emph{Cost} (Figure~\ref{fig:bootstrap}b): with the device fit, 13--18\,h for $B = 20$ and 30--42\,h for $B =
+  50$ on 4 workers. $B = 100$ breaks our 48-hour rule, and 1000 replicates for percentile intervals~\cite{efron1993}
+  would take about a month.
+\end{itemize}
+
+\textbf{Recommendation.} Keep $B = 50$ for the first device run, set from the measured fit time (if the fit hits the
+cap of 20 iterations, $B = 40$). If it confirms the van Trees width, as at one and two qubits, later runs with the same
+gate set could use $B\approx20$ for the aggregate checks, the deviance reference and the bias. Per-element error bars
+would then come from the van Trees width at the estimate, scaled by the measured calibration ratio.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/bootstrap.pdf}
+\caption{\textbf{(a)} The two-qubit device bootstrap re-analysed with fewer replicates (2000 random subsets of the 50
+per $B$), each statistic relative to its value at $B = 50$. Lines: median over subsets; bands: 5--95\,\%.
+\textbf{(b)} Wall-clock time of the four-qubit device fit plus $B$ replicates on 4 workers of 2 cores each, for the
+fastest and slowest measured fit and for a fit that runs to the cap of 20 iterations.}
+\label{fig:bootstrap}
+\end{figure}
+
+%=====================================================================================================================
+\section{Does the informational completeness of the circuits matter?}
+\label{sec:ic}
+
+\begin{answer}
+\textbf{Short answer.} In standard GST the circuits are built to be informationally complete, so that any gate set can
+be reconstructed. Ours are not: 34\,500 independent outcome probabilities cannot determine the 526\,335 parameters of a
+general four-qubit gate set. What we need, and check, is that the circuits determine our rank-4 model, which they do
+with a factor 2 of redundancy. The price is that the rank assumption can only partly be tested by the data. In
+simulation a violation cost at most 7\,\%; structured noise (leakage, crosstalk, drift) is untested.
+\end{answer}
+
+\paragraph{Standard GST versus ours.} In standard GST~\cite{nielsen2021} the circuits are preparation fiducials, germs
+and measurement fiducials. The fiducials are chosen so that the effective states and measurements span the operator
+space (informational completeness), and the germs amplify every error direction. Our circuits are random sequences
+without that structure. The question then becomes which gate sets the data determine.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/identifiability.pdf}
+\caption{Gauge-invariant parameters each model needs from the data, against the independent data of our design: 15
+free probabilities per circuit (16 outcomes summing to 1), $15N = 34\,500$. Dark: identifiable with $N = 2300$; light:
+not, whatever the number of shots. Counts in Appendix~\ref{app:counts}.}
+\label{fig:ic}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Within our model the design is complete, and we check it numerically.} For every design evaluated, the
+  Fisher information has rank $\nid = 17\,376$: every gauge-invariant parameter of the rank-4 model is locally
+  identifiable~\cite{rothenberg1971}. Every PTM element is estimable (its gradient has no component outside the
+  identifiable directions; measured share $<10^{-12}$), and the conditioning is adequate. This is the condition that
+  matters for our estimator, and it replaces informational completeness in the design checks. Near the threshold
+  ($N = 1400\approx1.2N_{\rm id}$) the rank is still full but the weakest directions are 13 times worse conditioned.
+  That is why we keep $N\approx2N_{\rm id}$.
+\item \textbf{For a general gate set the design is far from complete} (Figure~\ref{fig:ic}). Nine general
+  trace-preserving four-qubit gates, a state and a 16-outcome POVM have 526\,335 gauge-invariant parameters, which would
+  need $N\ge35\,089$ circuits. Already Kraus rank 16 would need $N\ge4701$. With 2300 circuits the reconstruction rests
+  on the low rank, as in compressive sensing~\cite{brieger2023}.
+\item \textbf{What that costs.} If the device lies outside the model, the fit returns the rank-4 gate set that best
+  explains these circuits. Departures that change other circuits but not these cannot be seen, and part of the rest is
+  absorbed. In the simulations, random noise of higher Kraus rank was absorbed almost completely: no measurable cost for
+  the gates, 7\,\% for a full-rank state and POVM. The deviance did not flag either. Structured violations (leakage out
+  of the qubit space, crosstalk between the two pairs, drift) were not simulated. They would show, if at all, as a
+  deviance excess growing with depth, which the device analysis checks.
+\item \textbf{The preparations and measurements still span the operator space.} The gate set never entangles the pair
+  QB1--QB2 with QB4--QB5, so the effective states and measurements are products across the two pairs. Products of
+  spanning sets span the tensor product, so this loses no completeness. The Fisher rank confirms it.
+\item \textbf{One incompleteness no design can remove.} The state--measurement split of Section~\ref{sec:simulation} is
+  a gauge freedom, not a lack of circuits~\cite{nielsen2021, lin2019}. Breaking it needs an extra physical assumption,
+  for example one qubit that can be prepared and measured independently.
+\end{enumerate}
+
+\textbf{Options, if we want the rank assumption tested by data} (for discussion; none is planned):
+\begin{itemize}
+\item fit the device data also with state and POVM rank 5, which adds 391 parameters and stays identifiable, and compare
+  deviances against bootstrap references;
+\item hold out a random 10\,\% of the circuits from the fit and compare their predicted and observed counts. This is a
+  check that does not depend on the model being right, at the cost of some precision;
+\item add a small structured sub-experiment, for example two-qubit GST on each pair, whose circuits are informationally
+  complete for that pair.
+\end{itemize}
+
+%=====================================================================================================================
+\section{Next steps}
+\label{sec:next}
+
+\begin{enumerate}
+\item \textbf{Run day: pin and pre-register} (code not yet written). Take a fresh calibration snapshot, rebuild the
+  $\times1$ and $\times2$ priors, and re-evaluate $(2300, 40)$ (4 evaluations, about 1\,h). Write the predictions
+  (share within $\delta$, worst element) to file before the first job. If the design fails at the new $\times2$ prior,
+  stop and discuss.
+\item \textbf{Device run.} Submit 23 jobs on QB1, QB2, QB4, QB5 with the pinned calibration set (code ready). Check the
+  first job for format, calibration identifier and a sane deviance before submitting the rest.
+\item \textbf{Device fit} with freeze and the standard stopping rule (code ready). Inspect the trajectory and the
+  stopping reason, then fix $B$ from the measured fit time.
+\item \textbf{Bootstrap and analysis} (code not yet written; about 1.5 days on Baldur). Compare against the
+  pre-registered prediction: share of errors within $\delta$, $s_f$ against the van Trees and LAN widths, the design
+  re-evaluated at the estimate, infidelity and incoherent weight per gate against calibration (SPAM only combined),
+  deviance against bootstrap deviances, also per sequence length, and the bias per element and per gate.
+\item \textbf{Deferred, on demand:} the two diagnostic fits for the one-qubit bias (exact probabilities; four times the
+  shots, simulation only), a fit with a stricter stopping rule (about 14\,h) if separate state and measurement errors
+  are wanted, and a timing of 8 workers of 1 core, which could nearly double bootstrap throughput.
+\end{enumerate}
+
+%=====================================================================================================================
+\section{Points for discussion}
+\label{sec:discussion}
+
+\begin{itemize}
+\item \textbf{What should the target be?} $\delta = 10^{-2}$ per element is met with slack. Options: tighten to
+  $\approx5\times10^{-3}$ at the same cost; spend fewer shots or circuits; keep the slack as protection; and add targets
+  for derived numbers (infidelity per gate, combined SPAM error) (Section~\ref{sec:delta}).
+\item \textbf{Shots against circuits.} Our rule picks the smallest error. If circuits cost more on the device than
+  shots, the rule ``fewest circuits that pass with margin'' would pick $(1750, 40)$ at the same predicted accuracy
+  (within 6\,\%), with a full bootstrap in about 41\,h. Is the $10^6$ total-shot cap firm?
+\item \textbf{Comparing GST with RB.} At one and two qubits GST found 1--3.7 times the calibration's incoherent weight
+  and half its SPAM error. The four-qubit simulations show that GST itself overestimates one-qubit incoherent error by
+  about 40\,\% at this budget. Such comparisons need the bootstrap bias estimate next to them.
+\item \textbf{How far to trust the rank-4 model} on four qubits, and whether one of the options of
+  Section~\ref{sec:ic} is worth its cost.
+\end{itemize}
+
+%=====================================================================================================================
+\appendix
+\section{Derivations}
+\label{app:derivations}
+
+\subsection{The van Trees inequality and the width (\ref{eq:vt})}
+\label{app:vantrees}
+Let $z\in\mathbb R^D$ be coordinates on the model with a prior density $\pi(z)$, data $n\sim P(n\mid z)$ with score
+$s = \nabla_z\log P$, and $\varphi(z)$ the quantity of interest. Fix $c\in\mathbb R^D$ and set $U =
+c^\top\nabla_z\log[P(n\mid z)\pi(z)]$. For any estimator $\hat\varphi(n)$:
+\begin{enumerate}
+\item $\mathbb E[(\hat\varphi - \varphi)U] = \sum_n\int(\hat\varphi - \varphi)\,c^\top\nabla_z[P\pi]\,dz =
+  c^\top\,\mathbb E_\pi[\nabla\varphi]$, by integration by parts in $z$ (boundary terms vanish because $\pi$ decays;
+  $\hat\varphi$ does not depend on $z$). No unbiasedness is needed: this is why the bound holds for every estimator.
+\item $\mathbb E[U^2] = c^\top(\mathbb E_\pi[F] + F_\pi)c$, with $F_\pi = \mathbb E_\pi[\nabla\log\pi\nabla\log\pi^\top]$,
+  because the cross term contains $\mathbb E[s\mid z] = 0$.
+\item Cauchy--Schwarz, $(c^\top\bar{\mathbf d})^2\le\mathbb E[(\hat\varphi-\varphi)^2]\,\mathbb E[U^2]$, maximized over
+  $c$, gives $\mathbb E[(\hat\varphi-\varphi)^2]\ge\bar{\mathbf d}^\top(\mathbb E_\pi[F] + F_\pi)^{-1}\bar{\mathbf d}$
+  with $\bar{\mathbf d} = \mathbb E_\pi[\nabla\varphi]$~\cite{vantrees1968, gill1995}.
+\end{enumerate}
+For a Gaussian prior of width $\tau$, $F_\pi = I/\tau^2$. Replacing $\mathbb E_\pi[F]$ and $\bar{\mathbf d}$ by their
+values at the prior's centre (assumption A3) and expanding in the eigenbasis of $F$ gives~(\ref{eq:vt}). Gauge
+directions drop out because $\mathbf d_f$ is orthogonal to them.
+
+\subsection{Why LAN overstates the error of unresolved rates}
+\label{app:fold}
+Take one rate $r = a^2\ge0$ with Cramér--Rao standard deviation $\sigma_r$, and summarize the data by $X\sim\mathcal
+N(r,\sigma_r^2)$. The likelihood in the amplitude, $\exp[-(X-a^2)^2/2\sigma_r^2]$, is maximal at $\hat r = \max(X,0)$.
+With $u = r/\sigma_r$ and $\phi$, $\Phi$ the standard normal density and distribution function, integrating gives
+\[
+\mathbb E[(\hat r - r)^2]/\sigma_r^2 = \Phi(u) - u\,\phi(u) + u^2\,\Phi(-u),
+\]
+which rises from $\tfrac12$ at $u = 0$ to 1 as $u\to\infty$ (its derivative is $2u\,\Phi(-u)\ge0$). The estimate is
+zero with probability $\Phi(-u)$. For $u\gtrsim2$ the estimate is Gaussian for practical purposes. For $u\lesssim1$ its
+error is set by $r$ itself, which in PTM units is the incoherent part, the scale that $\tau$ encodes.
+
+\subsection{Coherent and incoherent signatures in PTM elements}
+\label{app:signatures}
+PTM: $R_{ij} = \operatorname{tr}(P_i\,\mathcal G(P_j))/d$ with Pauli strings $P_i$, $d = 16$.
+\begin{itemize}
+\item \emph{Entanglement fidelity from the PTM.} For Kraus operators $K_k$, $F_e = \sum_k|\operatorname{tr}K_k|^2/d^2$.
+  The Pauli twirl identity $\sum_iP_iXP_i = d\operatorname{tr}(X)\,I$ gives $\operatorname{tr}R = \frac1d\sum_{k,i}
+  \operatorname{tr}(P_iK_kP_iK_k^\dagger) = \sum_k|\operatorname{tr}K_k|^2$, so $F_e = \operatorname{tr}R/d^2$. Relative to
+  a unitary target with PTM $C$ (orthogonal), $F_e = \operatorname{tr}(C^\top R)/d^2$.
+\item \emph{Incoherent decay.} For a Clifford target, $C$ is a signed permutation, $C_{\pi(i)i} = s_i = \pm1$. With
+  the survival shortfalls $\epsilon_i = 1 - s_iR_{\pi(i)i}$ ($i = 1..d^2-1$; $R_{00} = 1$ for a trace-preserving gate),
+  $\operatorname{tr}(C^\top R) = d^2 - \sum_i\epsilon_i$. Hence $1 - F_e = \frac{d^2-1}{d^2}\,\overline{\epsilon}$:
+  the mean shortfall of the 255 survival elements is $\tfrac{256}{255}$ times the entanglement infidelity, exactly.
+\item \emph{Coherent error.} $U = e^{-i\varepsilon X/2}$ on one qubit, identity on the other three. Its one-qubit PTM rotates
+  $(Y, Z)$ by $\varepsilon$, so every Pauli string with $Y$ or $Z$ on that qubit acquires an off-diagonal element
+  $\pm\sin\varepsilon$ and a survival shortfall $1-\cos\varepsilon$. $|\operatorname{tr}U|^2/d^2 = \cos^2(\varepsilon/2)$,
+  so $1 - F_e = \sin^2(\varepsilon/2)\approx\varepsilon^2/4$. Composing with the Clifford target permutes columns and
+  does not change these magnitudes.
+\end{itemize}
+
+\subsection{Infidelity of an embedded gate}
+\label{app:embedding}
+With $F_{\rm avg} = (DF_e + 1)/(D+1)$~\cite{horodecki1999, nielsen2002}, $r_{\rm avg} = \frac{D}{D+1}(1-F_e)$. $F_e =
+\operatorname{tr}R/D^2$ is multiplicative under tensor products, and the identity has $F_e = 1$, so a one-qubit channel
+keeps its $F_e$ when embedded. Hence $r_{\rm avg}^{(4)} = \frac{16}{17}\cdot\frac32\,r_{\rm avg}^{(1)} = \frac{24}{17}\,r_{\rm
+avg}^{(1)}$, with superscripts counting qubits, and for a two-qubit gate $\frac{16}{17}\cdot\frac54 = \frac{20}{17}$. Each one-qubit slot gets $\frac{24}{17}$
+times the sum of the four qubits' gate errors, because the spectators idle for one gate duration.
+
+\subsection{Parameter counts}
+\label{app:counts}
+\emph{Low-rank model} (Kraus rank $r_K$, state rank $r_\rho$, effect rank $r_E$, $n_g = 9$ gates, $n_{\rm out} = 16$
+outcomes): each factor is a Stiefel manifold minus its mixing gauge, and the Hilbert-space unitary gauge is removed once,
+\[
+\nid = n_g\,(2d^2r_K - d^2 - r_K^2) + (2dr_\rho - r_\rho^2 - 1) + (2n_{\rm out}dr_E - d^2 - n_{\rm out}r_E^2) - (d^2-1),
+\]
+which gives 17\,376 for ranks 4/4/4, 19\,824 for 4/16/16, and 70\,512 for 16/4/4.
+
+\emph{General trace-preserving gate set}, at an interior point: each gate has $d^4 - d^2 = 65\,280$ parameters (a real
+$d^2\times d^2$ PTM with the first row fixed), the state $d^2-1 = 255$, the POVM $(n_{\rm out}-1)d^2 = 3840$. A gauge
+transformation $B$ ($\rho\to B\rho$, $E\to EB^{-1}$, $G\to BGB^{-1}$) must keep the gates trace-preserving, so its first
+row is fixed: $d^4 - d^2$ gauge parameters. In total $9\cdot65\,280 + 255 + 3840 - 65\,280 = 526\,335$. Each circuit
+gives at most 15 independent probabilities, so $N\ge35\,089$.
+
+\subsection{Bootstrap precision}
+\label{app:bootstrap}
+For $B$ Gaussian replicates with standard deviation $\sigma$, $(B-1)s^2/\sigma^2\sim\chi^2_{B-1}$~\cite{casella2002},
+whose variance is $2(B-1)$. The delta method gives $s/\sigma\approx\mathcal N\big(1, 1/(2(B-1))\big)$. For $k$ elements
+at once within $\pm\varepsilon$ with probability 95\,\%, the union bound needs $B - 1\ge z^2/(2\varepsilon^2)$ with $z =
+\Phi^{-1}(1 - 0.025/k)$, which grows like $\sqrt{2\ln k}$. The wall time with $P$ workers is $T_{\rm fit}\,(1 + \lceil
+B/P\rceil)$, including the device fit.
+
+\subsection{Simultaneous coverage}
+\label{app:union}
+$P(\text{some }|e_f| > \delta)\le\sum_fP(|e_f|>\delta)$, the expected number of elements outside $\delta$. For a
+simultaneous 95\,\% guarantee with $k = 587\,520$ elements at $z\sigma$: $z = \Phi^{-1}(1 - 0.05/(2k)) = 5.36$. Under
+$\sigma\propto m^{-1/2}$ this costs $(5.36/1.96)^2\approx7.5$ times the shots.
+
+%=====================================================================================================================
+\section{Glossary}
+\label{app:glossary}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+GST & gate set tomography: self-consistent estimation of gates, state preparation and measurement\\
+PTM & Pauli transfer matrix, $R_{ij} = \operatorname{tr}(P_i\,\mathcal G(P_j))/d$; 255 non-trivial rows $\times$ 256
+  columns per gate\\
+SPAM; POVM & state preparation and measurement; positive operator-valued measure (the measurement)\\
+CPTP & completely positive and trace-preserving (a physical channel)\\
+RB & randomized benchmarking, the source of the calibration gate errors\\
+QPU & quantum processing unit\\
+LAN & local asymptotic normality: the large-shot limit in which the estimate is Gaussian with covariance $F^+$\\
+van Trees width $\sigvT$ & Equation~(\ref{eq:vt}); vT in subscripts\\
+$N$, $m$, $\Lmax$ & number of circuits, shots per circuit, maximal sequence length\\
+$\mrun$ & $\lfloor10^6/N\rfloor$ rounded down to a multiple of 10: shots per circuit at the full budget\\
+$\mvT$, $\mLAN$ & smallest $m$ at which the worst element reaches $\delta$ by the van Trees / LAN width\\
+$\nid$, $N_{\rm id}$ & identifiable parameters (17\,376); smallest $N$ that can identify them, $\lceil\nid/15\rceil = 1159$\\
+$\times1$, $\times2$, $\times4$ & rough prior matched to 1, 2, 4 times the calibration infidelities\\
+$\tau$, $\tau_0$ & prior width of the van Trees width, $\tau = 2\tau_0$\\
+$1-\mu_1$ & incoherent weight of a gate: Choi weight outside its largest eigenvalue\\
+deviance & $2m\sum f\log(f/p)$ over circuits and outcomes: twice the log-likelihood gap to the observed frequencies\\
+freeze & fit only the gates in the first outer iteration, then all blocks; avoids the collapse of the state\\
+T3 rule & stopping rule of the fits: at most 20 outer iterations, stop below 1\,nat or $10^{-3}$ relative change\\
+Baldur & our compute server: 8 physical cores, about 70\,GB of free memory\\
+rms & root mean square\\
+\bottomrule
+\end{tabularx}
+
+%=====================================================================================================================
+\begin{thebibliography}{99}\small
+\setlength{\itemsep}{1pt}
+\bibitem{nielsen2021} E.~Nielsen, J.~K. Gamble, K.~Rudinger, T.~Scholten, K.~Young, R.~Blume-Kohout,
+  \emph{Gate set tomography}, Quantum \textbf{5}, 557 (2021), arXiv:2009.07301.$^\dagger$ (Sec.~6.2: SPAM gauge
+  group; Sec.~6.3.1: LAN; Sec.~6.3.2: bootstrap and $O(\log k)$ replicates.)
+\bibitem{brieger2023} R.~Brieger, I.~Roth, M.~Kliesch, \emph{Compressive gate set tomography}, PRX Quantum
+  \textbf{4}, 010325 (2023), arXiv:2112.05176.
+\bibitem{vantrees1968} H.~L. Van Trees, \emph{Detection, Estimation, and Modulation Theory, Part I}, Wiley (1968).
+\bibitem{gill1995} R.~D. Gill, B.~Y. Levit, \emph{Applications of the van Trees inequality: a Bayesian Cramér--Rao
+  bound}, Bernoulli \textbf{1}, 59 (1995).
+\bibitem{lin2019} J.~Lin, J.~J. Wallman, I.~Hincks, R.~Laflamme, \emph{Independent state and measurement
+  characterization for quantum computers}, arXiv:1910.07511.$^\dagger$ (Sec.~II, Eqs.~(4)--(7): blame gauge.)
+\bibitem{rothenberg1971} T.~J. Rothenberg, \emph{Identification in parametric models}, Econometrica \textbf{39}, 577
+  (1971).
+\bibitem{efron1993} B.~Efron, R.~J. Tibshirani, \emph{An Introduction to the Bootstrap}, Chapman \& Hall (1993).
+\bibitem{andrews2000} D.~W.~K. Andrews, \emph{Inconsistency of the bootstrap when a parameter is on the boundary of
+  the parameter space}, Econometrica \textbf{68}, 399 (2000).$^\dagger$ (abstract)
+\bibitem{casella2002} G.~Casella, R.~L. Berger, \emph{Statistical Inference}, 2nd ed., Duxbury (2002).
+\bibitem{horodecki1999} M.~Horodecki, P.~Horodecki, R.~Horodecki, \emph{General teleportation channel, singlet
+  fraction, and quasidistillation}, Phys.\ Rev.\ A \textbf{60}, 1888 (1999).
+\bibitem{nielsen2002} M.~A. Nielsen, \emph{A simple formula for the average gate fidelity of a quantum dynamical
+  operation}, Phys.\ Lett.\ A \textbf{303}, 249 (2002).
+\end{thebibliography}
+{\footnotesize\sloppy $^\dagger$ Statement and location checked against the source text. The other references are cited from
+memory, without a checked location. What the report takes from them is standard: the van Trees inequality (derived
+in Appendix~\ref{app:vantrees}), local identifiability from the rank of the Fisher information~\cite{rothenberg1971},
+the $\chi^2$ distribution of a Gaussian sample variance~\cite{casella2002}, the bootstrap bias correction and the
+replicate count of percentile intervals~\cite{efron1993}, and the average-fidelity formula~\cite{horodecki1999,
+nielsen2002}.
+\par}
+
+\end{document}

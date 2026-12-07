@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md), to decide
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -491,7 +491,7 @@ Memory: about 5–6 GB per evaluation (11 GB with LAPACK's `evd` driver) and a f
 
 | | |
 |---|---|
-| **New** | `scripts/device_fit.py`, `scripts/device_design_dense.py`, `scripts/34_device_design_4q.py`, `scripts/35_rehearsal_4q.py`, `scripts/36_device_fit_bootstrap_4q.py`; `../../baldur/run.sh`, `../../baldur/fetch.sh`; notebooks `../device_design_4q.ipynb`, `../rehearsal_4q.ipynb`, `../device_transferability_4q.ipynb` |
+| **New** | `scripts/device_fit.py`, `scripts/device_design_dense.py`, `scripts/34_device_design_4q.py`, `scripts/35_rehearsal_4q.py`, `scripts/36_device_fit_bootstrap_4q.py`; `../../baldur/run.sh`, `../../baldur/fetch.sh`; notebooks `../device_design_4q.ipynb`, `../rehearsal_4q.ipynb`, `../rehearsal_4q_freeze.ipynb` (7.10), `../device_transferability_4q.ipynb` |
 | **Changed** | `scripts/device_prior.py` (4Q gate set, general embedding, ranks, self-check); `scripts/device_run.py`, `scripts/32_device_submit.py` (4Q branch only); TRANSFERABILITY.md and VALIDITY.md at checkpoint 3. Only if needed: `src/mGST/jitted_objective.py` (data as arguments), a trajectory hook in `src/mGST/trust_region.py` |
 | **Unchanged** | `scripts/ptm_design.py`, `scripts/fisher_dense.py`, `scripts/fisher_matrix_free.py`, scripts 31 and 33 |
 | **Reused** | `fisher_dense.{evaluate_design, prior_width, design_scan_row, ptm_element_widths, dense_fisher_information(merged_outcome_mask=…), small_eigenvalues}`; `fisher_matrix_free.gauge_fix_to_target`; `ptm_design.{design_requirements, required_shots, seq_len_list}`; `device_design.select_design` (template); `mGST.simulate.{generate_sequence_indices, run_optimization_workflow, get_random_noisy_kraus_tensors_for_gate_set, apply_noisy_kraus_tensors_to_target_gate_set}`; `mGST.utility_functions_comparisons.{create_4q_gst_config, get_compressed_rep_from_mgst_output, get_compressed_perturbed_kraus_from_superop}`; `mGST.gauge_analysis._circuit_probabilities`; `device_run.{design_circuits, transpile_for_device, submit_in_jobs, retrieve_counts, counts_to_frequencies}` |
@@ -689,6 +689,12 @@ Fit and bootstrap per design [Inferred: per-iteration time linear in $L_{\max}$ 
 - **Decided (7.7):** D3 go to the device, settings unchanged; D1 $B = 50$ on 4 workers × 2 cores, about 1 day.
 - **Tests A and B, truths outside the rank-4 model, pass** (7.9, run after D3). Gates of Kraus rank 16 cost nothing measurable. A full-rank state and POVM widen the one-qubit gate errors by about 7 % (coverage 95.6 % instead of 97 %); 100 % of the elements stay within $\delta$, worst $7.9\times10^{-3}$.
 - **New: the estimated state is exactly pure in all four fits**, while the truth's three small eigenvalues ($0.5$–$1.3\times10^{-2}$) are resolved at 2.9–8.8σ by the Fisher information. The preparation error moves into the measurement, and the predicted probabilities stay correct, so the gate elements are not affected. The state optimization stops at a point where a small mixing still lowers the deviance (7.9). State and measurement errors from the device fit cannot be reported separately as it stands.
+- **Re-run with freeze (7.10, 2026-12-07): the trap is gone and nothing else changes.**
+  - The state is mixed and at its maximum.
+  - Every gate criterion is the same within a few tenths of a percent, and so is the 1.4× one-qubit systematic error. The trap was not its cause.
+  - $\Lambda$ gains only 15–36 units.
+  - The state and measurement are still both too clean (state λ₂, λ₃ about 4σ low), so R4 stays with split-independent quantities.
+  - A fit takes 2.1–3.0 h with four at once, and D1 ($B = 50$) still fits in 48 h.
 
 ### 7.2 The criteria
 
@@ -827,6 +833,7 @@ The hypothesis has testable predictions; the tests are in 7.8, deferred. One pre
 **D1, bootstrap size and layout: decided 2026-12-05 — $B = 50$ on $P = 4$ workers × 2 cores.** 50 replicates on 4 workers are 13 rounds; at the measured $T_{\rm fit} = 1.64$ h that is 21 h, plus the device fit, about 23 h. Four fits at once share memory bandwidth more than the rehearsal did; the probes, run 4 at a time, suggest up to 20 % longer [Inferred], so about 27 h, inside the 48 h of the rule.
 
 - *Caveat:* device data may need more iterations. If the device fit runs to the cap of 20 iterations ($T_{\rm fit}\approx 4.3$ h), $B = 50$ takes 56 h; the rule then gives $B = 44$ (11 rounds, 47 h). $B$ is set after the device fit, with its measured time.
+- *Re-checked with freeze (7.10):* $T_{\rm fit}$ = 2.1–3.0 h with four fits at once, so 30–42 h in total; $B = 50$ holds. At the cap of 20 iterations, about 4.7 h per fit, the rule gives $B = 40$.
 - *Not measured:* 8 workers × 1 core. The eigendecomposition on 1 core was only 1.4× slower than on 2 (1083 s against 11–14 min, Stage 0 and 6.8), and the fit gained nothing from 2 → 4 cores, so 1 core per fit might almost double the throughput. A one-iteration timing at the start of Stage 5 would settle it.
 
 **Added after D3: tests A and B (7.9), truths outside the rank-4 model.** Run 2026-12-05: both pass, so the model ranks of the device fit stay 4/4/4. They also showed that the estimated state is pure in every fit (7.9), which affects how preparation and measurement errors are reported (R4); the options are listed at the end of 7.9.
@@ -835,7 +842,7 @@ The hypothesis has testable predictions; the tests are in 7.8, deferred. One pre
 
 ### 7.8 Deferred: two diagnostic fits for the systematic error
 
-[Proposed 2026-12-05; not run. Deferred at D3.] These fits would find the *cause* of the extra one-qubit incoherent weight of 7.5. They are not needed for the device run or for its error bars, for three reasons:
+[Proposed 2026-12-05; deferred at D3. Prepared to run 2026-12-08, not run yet: launcher step `stage3_rehearsal.sh diagnostic`, analysis script 45; changes against the plan below at the end of this section.] These fits would find the *cause* of the extra one-qubit incoherent weight of 7.5. They are not needed for the device run or for its error bars, for three reasons:
 - **The design and the device data do not depend on the cause.** The error stays below $\delta$ at the ×2 truth (largest 56 % of $\delta$), and all four criteria pass with it included (7.2).
 - **The device bootstrap measures the bias anyway** (R6, 7.7). Replicates are simulated from the estimate and fitted with the same procedure. A shift the procedure adds, whether from the estimator or from the optimizer, shows as bootstrap mean − estimate.
 - **The correction is the same for both causes.** Subtracting the bootstrap bias (7.5, last item) works for any shift that the procedure adds reproducibly.
@@ -859,6 +866,11 @@ The hypothesis has testable predictions; the tests are in 7.8, deferred. One pre
 - **What they need.** Two options in `scripts/35_rehearsal_4q.py`: `fit --exact` (frequencies = truth probabilities) and `--shot-factor` (multiplies $m_{\rm run}$ in sampling and cost). Analysis: the incoherent weight per gate and the survival shift per gate of Figure 5 (a, b), against the two rehearsal fits.
 - **Cost.** Each fit takes about 1.6–2 h on 2 cores of Baldur (7.6); both fit in one run on 4 cores. Test 2 may need more outer iterations, because the likelihood is sharper at 4× the shots.
 - **What they do not settle.** The CZ–CZ exception (7.5: 0.97× and 0.85× instead of an inflation) and the shortfall of $\Lambda$ (7.3).
+
+**Changes when preparing the run (2026-12-08).**
+- **Freeze of 1 outer iteration**, as every fit since 7.10. The references are therefore `d0_T3_fz1` and `d1_T3_fz1`: one-qubit ratio 1.419 and 1.420, extra survival decay $2.12$ and $2.16\times10^{-3}$, CZ–CZ 0.97 and 0.87 (recomputed by script 45 from the fit files).
+- **Test 1 needs a matched stopping point.** [Derived here, from `trust_region.convergence_criteria_from_relative_precision`.] The T3 relative rule stops when an outer iteration removes less than $10^{-3}$ of the reducible cost $R = f - f_0$. The reference fits stopped at $R\approx1.35\times10^4$ nats, i.e. at a decrease below about 13 nats per iteration. With exact probabilities $R\to0$ at the truth, so the same rule asks for ever smaller steps, and the exact fit converges further than a sampled fit would. That alone could remove a shift caused by stopping early, and "no shift" would then not separate the two causes. Test 1 therefore stores the Kraus operators after every outer iteration, and script 45 also reads the incoherent weight at the first iteration $k$ (after the freeze) with $R_{k-1}-R_k < 10^{-3}(R_{k-1}+R_{\rm sampled})$, where $R_{\rm sampled}$ is the reference fits' final reducible cost: the stop a sampled fit would have made. Test 2 needs no such correction: at the optimum $R = m\sum_c\mathrm{KL}(y_c\Vert\hat p_c)$, and $y-\hat p\propto m^{-1/2}$ makes each KL term $\propto 1/m$, so $R$ does not depend on $m$ to leading order (it is not the $\chi^2$ value either: $1.35\times10^4$ nats against $(15N-n_{\rm id})/2\approx0.86\times10^4$, the miscalibration of the $\chi^2$ reference noted in the report). The rule then stops at the same number of nats, and an optimizer shift stays at the same number of standard deviations (the $1/\sqrt m$ line of the table).
+- **Outputs.** `fits/exact_T3_fz1` and `fits/d0_T3_m4x_fz1` (`.json`, `.npz` with `trajectory_kraus`); every fit JSON now holds a `systematic` block (incoherent weight per gate, extra survival decay per gate). Figure `figures/4q_diagnostic_fits.png` from script 45.
 
 ### 7.9 Tests A and B: a truth outside the rank-4 model
 
@@ -969,6 +981,134 @@ This holds for the checkpoint-2 fits too; the state was not part of the checkpoi
   - the state.
 - Freeze with $k = 1$ is the default of `device_fit.fit` since 2026-12-07. The re-run is prepared: `playground/baldur/stage3_rehearsal.sh freeze` (outputs with the suffix `_fz1`).
 - SPAM-only iterations after the stop do not fix the state-measurement split (STATE_COLLAPSE 6.7). For R4, see STATE_COLLAPSE 7, item 2.
+- The split is weakly determined in any GST: moving depolarizing noise between state and measurement is a gauge freedom for unital gates, the "SPAM gauge group" of Nielsen et al. (2021). It changes the gate PTM elements by at most about 0.05σ, and the entanglement infidelity not at all (STATE_COLLAPSE 6.8).
+- **Done 2026-12-07: the re-run is analysed in 7.10.**
+
+### 7.10 The four fits again, with freeze
+
+[Numerical: Baldur, 2026-12-07 from 02:01, scripts of commit 21e564e, `playground/baldur/stage3_rehearsal.sh freeze`: the four fits at the same time, 2 cores each (cores 0–1 d0, 2–3 d1, 4–5 A, 6–7 B; logs `logs/*_fz1.log`); outputs `data/rehearsal_4q/2026-12-03_provisional/fits/*_fz1.{json,npz}`; figures and tables from [`../rehearsal_4q_freeze.ipynb`](../rehearsal_4q_freeze.ipynb), read-only.] Each fit uses the same dataset, start (perturbed target, seed 42), T3 rule and design as its twin in 7.2 and 7.9. The only change is freeze with $k = 1$: in the first outer iteration the POVM and state blocks return their input and the stopping rules are suspended, so only the gates are fitted (`device_fit.fit(freeze_outer=1)`, STATE_COLLAPSE 6.5). Every comparison below is paired: the same data fitted without and with freeze.
+
+#### Answers in brief
+
+- **Freeze removes the trap at 4Q.**
+  - Every fit ends with a mixed state, of rank 3 or 4.
+  - No mixing that the rank-4 model allows lowers the deviance: the most negative slope is 0 to −4, against −7400 to −11 000 without freeze.
+  - One frozen iteration is enough.
+- **Nothing on the gate elements changes.**
+  - All four criteria, coverage, tails, the shared error with d1, and test B's 7 % widening come out within the paired differences of a few tenths of a percent.
+  - Freeze moves single elements by a median of 0.13–0.16σ.
+  - **The one-qubit systematic error of 7.5 remains: 1.42–1.48×.** So the trap does not cause it.
+- **The deviance gain is small:** 15–36 units, 0.1–0.2 % of $n_{\rm id}$. $\Lambda/n_{\rm id}$ stays at 0.47–0.50. The trap is not the shortfall of 7.3.
+- **The SPAM split is still not the truth's, and now errs to the clean side on both sides.**
+  - The state's λ₂ and λ₃ are 3.8–4.2σ below the truth's, and λ₄ is zero (2.9σ).
+  - The POVM readout error is 7–10 % below the truth's.
+  - The empty-circuit probabilities, which do not depend on the split, are as good as without freeze.
+- **The cost of a fit rises:** 10–14 outer iterations (instead of 9) of up to about 14.5 min (instead of about 11), so 2.1–3.0 h.
+  - The extra time per iteration is in the state block, which takes 4.4–5.0 min for a mixed state against 1.2–1.6 min for a pure one.
+  - D1 still holds: $B = 50$ on 4 workers × 2 cores takes 28–39 h, plus the device fit.
+
+#### The criteria, paired
+
+| | d0 | | d1 | | A: gates rank 16 | | B: also state, POVM full rank | |
+|---|---|---|---|---|---|---|---|---|
+| | no freeze | **freeze** | no freeze | **freeze** | no freeze | **freeze** | no freeze | **freeze** |
+| outer iterations (all stopped on the tolerance) | 9 | 11 | 9 | 10 | 9 | 11 | 9 | 14 |
+| fit time | 1.64 h | 2.33 h | 1.94 h | 2.13 h | 1.60 h | 2.36 h | 1.64 h | 2.98 h |
+| $D$(estimate) | 27 031.6 | 27 016.5 | 26 912.8 | 26 876.7 | 26 946.1 | 26 930.9 | 27 242.1 | 27 205.8 |
+| $\Lambda/n_{\rm id}$ | 0.478 | 0.479 | 0.469 | 0.471 | 0.496 | 0.497 | 0.494 | 0.497 |
+| within $\delta$ | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % | 100 % |
+| coverage of $\pm1.96\sigma^{\rm vT}$ | 97.20 % | 97.22 % | 96.93 % | 96.91 % | 97.07 % | 97.15 % | 95.60 % | 95.72 % |
+| median $\lvert e\rvert/\sigma$ ÷ 0.674 | 0.835 | 0.837 | 0.833 | 0.825 | 0.814 | 0.805 | 0.852 | 0.840 |
+| rms $\lvert e\rvert/\sigma$ | 0.883 | 0.884 | 0.888 | 0.885 | 0.873 | 0.865 | 0.947 | 0.936 |
+| elements beyond 3σ | 1688 | 1795 | 2216 | 2042 | 1941 | 1830 | 3270 | 3067 |
+| worst $\lvert e\rvert$ ($10^{-3}$) | 6.81 | 7.14 | 7.65 | 7.42 | 6.33 | 6.07 | 7.85 | 7.89 |
+| shared error with d1 of the same variant ($10^{-4}$) | 3.32 | 3.39 | — | — | 2.09 | 2.23 | 3.04 | 2.89 |
+| incoherent weight estimate/truth: one-qubit mean; CZ–CZ | 1.41; 0.97 | 1.42; 0.97 | 1.43; 0.85 | 1.42; 0.87 | 1.45; 0.92 | 1.43; 0.92 | 1.51; 1.04 | 1.48; 1.02 |
+
+$\sigma$: the vT width of the design prior, the pre-registered prediction. Peak memory 5.7 GB in every fit.
+
+#### Convergence
+
+![Convergence with and without freeze](figures/4q_freeze_convergence.png)
+
+*$D$(estimate) − $D$(truth) at the end of every block against the outer iteration; dashed: without freeze, solid: with freeze; grey band: the frozen iteration (only the Kraus block runs). Dotted: $-n_{\rm id}$.*
+
+- **The first, gate-only block climbs 87 % of the deviance of the whole fit** (B: 92 %): from $3.59\times10^5$ above the truth to $3.8\times10^4$ (B: from $2.44\times10^5$ to $1.3\times10^4$). At 2Q it was 98 % (STATE_COLLAPSE 6.5, item 6). [Derived from the trajectory table of the notebook: (start − after the first block)/(start − end).]
+- **Freeze lags, then ends lower.** After outer iteration 2 the freeze fits are still $2.0$–$2.3\times10^3$ above the truth (d0, A), while the fits without freeze are already about $4\times10^3$ below it. At equal iteration counts they stay behind throughout. They pass their twin's final deviance at iteration 9 (d1), 11 (d0, A) and 13 (B), stop one iteration later or at once, and end 15–36 units lower.
+- **The gain is too small to explain the shortfall of $\Lambda$** (7.3, $0.52\,n_{\rm id}\approx9000$ units). This agrees with the estimate in 7.9, at most about 117 units from the state.
+
+#### The state, and the split between state and measurement
+
+![The state with and without freeze](figures/4q_freeze_state.png)
+
+*(a) The state's small eigenvalues: truth (grey), without freeze (open, all zero), with freeze (filled). (b) Deviance when the state is mixed with the best vector $v$ the rank-4 model allows, $\rho_t = (1-t)\rho + t|v\rangle\langle v|$, gates and POVM fixed. (c) State impurity $1-\lambda_1$ against the POVM readout error (sum of the small eigenvalues of the 16 effects); arrows from the fit without freeze to the fit with freeze.*
+
+| | truth | d0 | d1 | A | truth B | B |
+|---|---|---|---|---|---|---|
+| state λ₂, λ₃, λ₄ ($10^{-3}$), freeze | 13.1, 8.7, 4.6 | 6.9, 2.1, 0 | 7.4, 2.6, 0.05 | 7.3, 2.1, 0 | 17.5, 12.9, 4.4 | 13.3, 9.8, 1.2 |
+| distance below the truth in LAN widths (σ = 1.49, 1.56, 1.61 ×10⁻³) | | 4.1, 4.2, 2.9 | 3.8, 3.9, 2.8 | 3.9, 4.2, 2.9 | | |
+| most negative allowed slope: no freeze; freeze | | −8535; −0.1 | −11 014; −4.4 | −8453; −0.0 | | −7396; −1.1 |
+| POVM readout error: no freeze; freeze | 1.738 | 1.751; 1.606 | 1.727; 1.565 | 1.730; 1.596 | 2.354 | 2.313; 2.049 |
+| empty circuit, largest $\lvert p - p_{\rm truth}\rvert$: no freeze; freeze | | 0.0085; 0.0088 | 0.0108; 0.0110 | 0.0119; 0.0110 | | 0.0202; 0.0180 |
+
+"Allowed": any $v$ if the state has rank below 4 (eigenvalues above $10^{-8}$), a $v$ in its support if it has rank 4; the mixture then stays in the model. LAN widths: at the truth and $m_{\rm run}$, from the Fisher evaluation of 7.2. The state eigenvalues are invariant under the unitary gauge, the only gauge the fit and the gauge fixing use, so they can be compared with the truth's without gauge fixing.
+
+- **The trap is gone.** Without freeze the state is pure, and mixing lowers $D$ by 4–7 units at $t\approx0.001$ (Fig. b, dashed). With freeze, the best allowed slope is 0 to −4. Along $t$ the deviance only rises (Fig. b, solid), so the state is at its maximum for the gates and POVM of the fit.
+  - In d0 and A, λ₄ is $3$–$6\times10^{-10}$: the state sits on the boundary of the model. The slope of −0.1 shows that the data do not ask for more weight there, so nothing is lost.
+- **The split is still off, and both SPAM operators are too clean.**
+  - λ₂ and λ₃ are about half and a quarter of the truth's: 3.8–4.2 LAN widths too low in all three rank-4 fits.
+  - The readout error is also 7–10 % below the truth's.
+  - Freeze moved the split in the direction of the depolarizing gauge move of STATE_COLLAPSE 6.8: more impurity in the state, less in the measurement (Fig. c). But it moved past the truth's readout error before reaching the truth's state.
+  - Three fits sharing the same offset make it systematic, not sampling.
+- **Two readings, not separated by these fits.** [Inferred]
+  - (i) **T3 stops before the split settles.** At 2Q with freeze, the readout error at the T3 stop is 25 % below its value at the maximum and is still moving (STATE_COLLAPSE 6.6–6.7). The 4Q fits stop after 10–14 iterations; at 2Q the split needed 19–35.
+  - (ii) **A bias of the estimator along a weakly determined direction.**
+  - A tight-rule fit of d0 would tell them apart: about 60 iterations × 14.5 min ≈ 14 h on 2 cores of Baldur.
+- **The quantities that do not depend on the split are unaffected.** The predicted probabilities of the empty circuit are as close to the truth's with freeze as without (table, last row).
+
+#### The gate elements
+
+![Gate elements with and without freeze](figures/4q_freeze_gates.png)
+
+*(a) Share of elements with $|e|>t$: freeze (solid), no freeze (dashed), prediction (vT, design prior). (b) $|e_{\rm freeze}-e_{\rm no\,freeze}|/\sigma^{\rm vT}$, how far freeze moved each element. (c) Incoherent weight $1-\mu_1$ per gate, estimate over truth.*
+
+- **Freeze moves the elements, but not their statistics.**
+  - Median distance between the two estimates: 0.13–0.16σ. 99th percentile 0.75–0.90σ; largest 1.7–2.3σ; 0.14–0.56 % of the elements move by more than 1σ.
+  - CZ–CZ moves a little more than the one-qubit gates (median 0.19–0.25σ against 0.13–0.15σ).
+  - This is the size seen at 2Q between the T3 stop and the best maximum (median 0.13σ, 99th percentile 0.83σ, STATE_COLLAPSE 6.6, item 2). Coverage, tails and the shared error with d1 stay within a few tenths of a percent (table).
+- **The one-qubit systematic error of 7.5 is not a product of the trap.**
+  - Incoherent weight on the one-qubit gates: 1.42, 1.42, 1.43 and 1.48× with freeze, against 1.41, 1.43, 1.45 and 1.51× without.
+  - The per-gate pattern is the same (Fig. c): Rx QB4 1.13× and Ry QB5 1.73× in d0 in both variants.
+  - So the explanation of 7.5 (the bias of a squared norm) and the deferred diagnostics of 7.8 stand as they were.
+- **Test B's widening stays:** rms 0.936σ against 0.865–0.885σ for the other three fits with freeze.
+
+#### Time, and the bootstrap budget D1
+
+![Time per iteration](figures/4q_freeze_timing.png)
+
+*Wall time per outer iteration. Without freeze: two fits at a time (d0 on 2 cores, d1 on 4; A and B on 2 each). With freeze: four at a time on 2 cores each, the layout D1 chose for the bootstrap.*
+
+| min per block, mean of the fitted blocks | POVM | Kraus | state | per outer iteration, after the first |
+|---|---|---|---|---|
+| d0 without freeze (2 at a time) | 1.2 | 7.8 | 1.8 | 10.7 |
+| d0 with freeze (4 at a time) | 1.0 | 7.8 | 3.9 | 13.6 |
+| B with freeze (4 at a time) | 1.2 | 7.8 | 3.8 | 13.5 |
+
+- **The state block takes about 3× longer for a mixed state.** From iteration 4 on (B: from iteration 6), it takes 4.4–5.0 min, against 1.2–1.6 min for the collapsed state of the fits without freeze in the same iterations. The record does not count inner trust-region steps, so the cause is not established. [Inferred] A collapsed state leaves fewer directions to optimize.
+- **Four fits at once cost little.** In the later iterations the Kraus block takes 8.6 min, against 8.0 min with two fits at a time: 7 %, inside the 20 % assumed in 7.7. After the other three fits finished, B's iterations dropped from 14.3–14.7 to 13.7 min.
+- **D1 still holds: $B = 50$ on 4 workers × 2 cores.**
+  - 13 rounds of 2.1–3.0 h take 28–39 h, plus the device fit (2–3 h): 30–42 h, inside the 48 h of the rule.
+  - If the device fit runs to the cap of 20 iterations: 3.7 + 19 × 14.5 min ≈ 4.7 h per fit. That leaves 10 rounds in 48 h, so $B = 40$ instead of the 44 of 7.7's caveat.
+  - $B$ is still set after the device fit, from its measured time.
+
+#### What this changes
+
+- **D3 stands.** The device fit uses `device_fit.fit` with freeze $k = 1$ (the default) and the T3 rule unchanged.
+- **D1 stands** as above.
+- **R4.** As before, report the split-independent SPAM quantities: the outcome probabilities of the empty circuit, or the combined SPAM error. A separate state and readout error at T3 would be off by about 4σ in the state, in the direction of a too clean state. Options for separate values are in STATE_COLLAPSE 7, item 2.
+- **R6** (bias of the one-qubit incoherent weight) stays in the device analysis, with the same motivation as before.
+
+**Next:** Stage 4 (unchanged from 7.7). Decide on the tight-rule fit of d0 (14 h, Baldur) only if separate state and measurement errors are wanted for the device report.
 
 ## 8. Checkpoint 3: device
 

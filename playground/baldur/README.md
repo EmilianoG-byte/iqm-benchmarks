@@ -246,6 +246,41 @@ the bootstrap size (D1).
 
 ---
 
+## The two diagnostic fits for the one-qubit systematic error (about 2.5–5 h)
+
+Why (FOUR_QUBIT_DEVICE.md 7.8): the rehearsal fits put about 1.42 times the truth's incoherent weight on the one-qubit
+gates. These two simulated fits tell whether that comes from the estimator (sampling noise inflates a squared norm) or
+from the optimizer. Same truth, design, start and settings as the reference fits `d0_T3_fz1` and `d1_T3_fz1`.
+
+| process | cores | what | output |
+|---|---|---|---|
+| `diag_exact` | 0–1 (2) | test 1: the truth's exact probabilities, m = 430 in the cost | `fits/exact_T3_fz1` |
+| `diag_shots_4x` | 2–3 (2) | test 2: sampled data at 1720 shots per circuit (simulation only) | `fits/d0_T3_m4x_fz1` |
+
+```bash
+git pull                                                          # script 35 options --exact, --shot-factor
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh diagnostic    # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh diagnostic
+```
+
+Cores 4–7 stay free. Memory: about 6 GB per fit. Time: the reference fits took 2.1–2.3 h for 10–11 outer iterations.
+Test 1 will probably run longer, up to the cap of 20 outer iterations (about 4.5–5 h): with exact data the cost floor is
+reached at the truth, so the relative stopping rule asks for ever smaller steps. Test 2 may also need more iterations,
+because the likelihood is sharper. Progress: `tail -f playground/gauge/identifiability_and_cramer_rao/logs/diag_exact.log`.
+If a fit is still running after about 8 h, send me its log rather than stopping it.
+
+Then on the laptop:
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 45_diagnostic_fits_4q.py
+```
+
+It prints the comparison table and writes `figures/4q_diagnostic_fits.png`. **Checkpoint.** Stop there and read it
+together.
+
+---
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not

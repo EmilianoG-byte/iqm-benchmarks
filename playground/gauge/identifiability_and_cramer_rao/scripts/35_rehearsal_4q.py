@@ -27,12 +27,26 @@ Modes:
              --freeze-outer k (default 1, `device_fit.FREEZE_OUTER_ITERATIONS`): state and POVM held fixed during the
              first k outer iterations (STATE_COLLAPSE 6.5); labels get the suffix _fz<k>. The checkpoint-2 fits and
              tests A and B (files without the suffix) are --freeze-outer 0.
+             The two diagnostic fits for the systematic error of the one-qubit gates (FOUR_QUBIT_DEVICE.md 7.8):
+             --exact          test 1: the truth's exact outcome probabilities in place of sampled frequencies (no
+                              sampling noise); m_run stays in the cost. --dataset is then unused; label exact_<settings>.
+             --shot-factor F  test 2: F * m_run shots per circuit, in the sampling and in the cost (simulation only,
+                              outside the device budget at F > 1); label suffix _m<F>x. The predictions in the JSON then
+                              use the widths at m_run divided by sqrt(F): exact for LAN, approximate for van Trees,
+                              whose prior term does not scale with m.
+             Both store the Kraus operators after every Kraus block (trajectory_kraus in the npz), so that the incoherent
+             weight can be followed along the optimization: test 1 converges further than a sampled fit, because its
+             reducible cost goes to 0 (see `matched_stopping_iteration` in script 45).
+             Every fit JSON holds "systematic": incoherent weight per gate (estimate, truth, ratio) and the extra decay
+             of the survival entries per gate (`systematic_error_summary`).
 
 Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
     python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir2>
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --truth gates_spam
+    python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --exact            (diagnostic test 1)
+    python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --shot-factor 4    (diagnostic test 2)
 """
 import argparse
 import json
@@ -48,6 +62,7 @@ warnings.filterwarnings("ignore", message="Casting complex values to real")
 import device_design_dense as ddd
 import device_fit
 import device_prior
+import fisher_matrix_free
 from mGST.simulate import generate_sequence_indices
 import ptm_design
 
@@ -181,6 +196,54 @@ def truth_rank_report(operators, target, kraus_rank, state_rank, povm_rank):
                 effect_0_eigenvalues_largest_6=effect_eigenvalues[0, :6].tolist(), povm_infidelity=device_prior.povm_infidelity(povm))
 
 
+# ---------------------------------------------------------------- the systematic error (FOUR_QUBIT_DEVICE.md 7.5, 7.8)
+
+def incoherent_weight_per_gate(kraus):
+    """Incoherent weight 1 - mu_1 of every gate: one minus the largest normalized Choi eigenvalue (gauge-invariant).
+    kraus: (num_gates, rank, d, d). Returns (num_gates,)."""
+    return 1 - np.asarray(ptm_design.choi_eigenvalues(jnp.asarray(kraus)))[:, 0]
+
+
+def survival_signs(target_kraus):
+    """Sign of the target PTM entry, flattened like `device_fit.gauge_fixed_elements` (rows 1..d^2-1 of every gate):
+    +-1 on the survival entries (the target maps a Pauli to +- a Pauli), 0 elsewhere. Returns (num_elements,)."""
+    target_ptms = np.asarray(fisher_matrix_free.pauli_transfer_matrices(jnp.asarray(target_kraus)))
+    signs = np.where(np.isclose(np.abs(target_ptms), 1.0), np.sign(target_ptms), 0.0)
+    return signs[:, 1:, :].reshape(-1)
+
+
+def systematic_error_summary(estimate_kraus, truth_kraus, errors, target_kraus, num_one_qubit_gates=8):
+    """The two measures of the systematic error of FOUR_QUBIT_DEVICE.md 7.5 (notebook rehearsal_4q, Figure 5 a, b).
+
+    Args:
+        estimate_kraus, truth_kraus: (num_gates, rank, d, d) Kraus tensors; the ranks may differ.
+        errors: gauge-fixed PTM elements of the estimate minus the truth's, (num_elements,) in the order of
+            `device_fit.gauge_fixed_elements`.
+        target_kraus: Kraus tensor of the target gate set.
+        num_one_qubit_gates: the first gates are the one-qubit slots (8 for 4QXYCZ), the last is CZ-CZ.
+
+    Returns:
+        dict with, per gate, the incoherent weight of estimate and truth and their ratio; the extra decay of the survival
+        entries, mean over them of -s_i * e_i with s_i = +-1 the target entry (positive: the estimate decays more than
+        the truth; FOUR_QUBIT_DEVICE.md 7.5 quotes about 2.2e-3 on the one-qubit gates at m = 430); and the means over
+        the one-qubit gates.
+    """
+    estimate_weight = incoherent_weight_per_gate(estimate_kraus)
+    truth_weight = incoherent_weight_per_gate(truth_kraus)
+    signs = survival_signs(target_kraus)
+    num_gates = estimate_weight.size
+    gate_of_element = np.repeat(np.arange(num_gates), signs.size // num_gates)
+    extra_decay = np.array([np.mean(-signs[(gate_of_element == gate) & (signs != 0)] * errors[(gate_of_element == gate) & (signs != 0)])
+                            for gate in range(num_gates)])
+    ratio = estimate_weight / truth_weight
+    return dict(incoherent_weight_estimate=estimate_weight.tolist(), incoherent_weight_truth=truth_weight.tolist(),
+                incoherent_weight_ratio=ratio.tolist(), extra_survival_decay=extra_decay.tolist(),
+                one_qubit_mean_incoherent_weight_ratio=float(ratio[:num_one_qubit_gates].mean()),
+                one_qubit_mean_extra_survival_decay=float(extra_decay[:num_one_qubit_gates].mean()),
+                two_qubit_incoherent_weight_ratio=ratio[num_one_qubit_gates:].tolist(),
+                two_qubit_extra_survival_decay=extra_decay[num_one_qubit_gates:].tolist())
+
+
 # ---------------------------------------------------------------- modes
 
 def mode_probe(arguments):
@@ -249,9 +312,11 @@ def mode_fit(arguments):
     rehearsal_dir = arguments.rehearsal_dir
     settings = json.loads((rehearsal_dir / "run.json").read_text())
     selection = settings["selection"]
-    label = f"d{arguments.dataset}_{arguments.settings}"
+    label = ("exact" if arguments.exact else f"d{arguments.dataset}") + f"_{arguments.settings}"
     if arguments.truth != "model":
         label += f"_{arguments.truth}_k{arguments.truth_gate_rank}"
+    if arguments.shot_factor != 1:
+        label += f"_m{arguments.shot_factor}x"
     if arguments.freeze_outer > 0:
         label += f"_fz{arguments.freeze_outer}"
     output = rehearsal_dir / "fits" / f"{label}.npz"
@@ -260,7 +325,9 @@ def mode_fit(arguments):
         return
     output.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
-    num_circuits, L_max, num_shots, delta = selection["N"], selection["L_max"], selection["m_run"], settings["delta"]
+    num_circuits, L_max, delta = selection["N"], selection["L_max"], settings["delta"]
+    num_shots = selection["m_run"] * arguments.shot_factor
+    is_diagnostic = arguments.exact or arguments.shot_factor != 1
     design_label = f"N{num_circuits}_L{L_max}_x2"
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
@@ -274,12 +341,19 @@ def mode_fit(arguments):
           f"state beyond rank {model_ranks[1]}: {rank_report['state_weight_beyond_model_rank']:.2e}; "
           f"effects beyond rank {model_ranks[2]}: max {rank_report['effect_weight_beyond_model_rank_max']:.2e}", flush=True)
     sequences = design_sequences_dict(num_gates, num_circuits, L_max, settings["design_seed"])
-    frequencies, _ = device_fit.simulate_frequencies(truth, sequences["gate_indices"], num_shots, DATASET_SEED_OFFSET + arguments.dataset)
+    frequencies, probabilities = device_fit.simulate_frequencies(truth, sequences["gate_indices"], num_shots, DATASET_SEED_OFFSET + arguments.dataset)
+    if arguments.exact:
+        frequencies = probabilities                  # test 1: no sampling noise; the deviance of the truth is 0
     initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
-    print(f"[fit {label}] {num_circuits} circuits, L_max {L_max}, m {num_shots}; settings {arguments.settings}", flush=True)
+    print(f"[fit {label}] {num_circuits} circuits, L_max {L_max}, m {num_shots}; "
+          f"data {'exact probabilities' if arguments.exact else 'sampled'}; settings {arguments.settings}", flush=True)
     # the placeholder must have the model's shapes; the rank-4 truth is not used by the optimizer when data are given
     estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, rank4_truth, settings=arguments.settings,
-                                      freeze_outer=arguments.freeze_outer)
+                                      freeze_outer=arguments.freeze_outer, keep_operators=is_diagnostic)
+    # the diagnostic fits keep the Kraus operators after every Kraus block, to follow the incoherent weight
+    kraus_blocks = [entry for entry in record["trajectory"] if entry["operator"] == "kraus"] if is_diagnostic else []
+    trajectory_arrays = dict(trajectory_kraus=np.stack([entry["operators"][0] for entry in kraus_blocks]),
+                             trajectory_kraus_outer_iteration=np.array([entry["outer_iteration"] for entry in kraus_blocks])) if kraus_blocks else {}
 
     deviance_truth = device_fit.deviance(truth, frequencies, sequences["gate_indices"], num_shots)
     deviance_estimate = device_fit.deviance(estimate, frequencies, sequences["gate_indices"], num_shots)
@@ -291,13 +365,15 @@ def mode_fit(arguments):
     num_identifiable = json.loads((rehearsal_dir / "points" / f"{design_label}.json").read_text())["num_identifiable"] \
         if (rehearsal_dir / "points" / f"{design_label}.json").exists() else None
 
+    systematic = systematic_error_summary(np.asarray(estimate[0]), np.asarray(truth[0]), errors, target["kraus"])
     predictions = {}
     # "truth": the widths at the rank-4 rehearsal truth; for tests A and B that is the in-model truth with the same
     # coherent errors and incoherent weights, not the truth of the data (its widths are not defined in the model)
     for name, folder in [("design prior", Path(settings["design_run_dir"])), ("truth" if arguments.truth == "model" else "rank-4 truth", rehearsal_dir)]:
         path = folder / "points" / f"{design_label}.npz"
         if path.exists():
-            sigma = np.load(path)["element_van_trees_at_run"][0]
+            # widths at m_run; at F times the shots divided by sqrt(F) (module docstring: approximate for van Trees)
+            sigma = np.load(path)["element_van_trees_at_run"][0] / np.sqrt(arguments.shot_factor)
             predictions[name] = dict(predicted_within_delta=ddd.fraction_within(sigma, delta),
                                      median_abs_error_over_sigma=float(np.median(np.abs(errors) / sigma)),
                                      ratio_to_gaussian_median=float(np.median(np.abs(errors) / sigma) / HALF_NORMAL_MEDIAN),
@@ -305,8 +381,9 @@ def mode_fit(arguments):
     timing = trajectory_summary(record)
     trajectory = record["trajectory"]
     num_outer_done = 1 + max(entry["outer_iteration"] for entry in trajectory) if trajectory else 0
-    summary = dict(label=label, dataset=arguments.dataset, settings=arguments.settings, freeze_outer=arguments.freeze_outer, N=num_circuits, L_max=L_max, num_shots=num_shots,
-                   truth=arguments.truth, truth_gate_rank=arguments.truth_gate_rank if arguments.truth != "model" else settings["kraus_rank"],
+    summary = dict(label=label, dataset=None if arguments.exact else arguments.dataset, settings=arguments.settings, freeze_outer=arguments.freeze_outer,
+                   N=num_circuits, L_max=L_max, num_shots=num_shots, exact_probabilities=arguments.exact, shot_factor=arguments.shot_factor,
+                   systematic=systematic, truth=arguments.truth, truth_gate_rank=arguments.truth_gate_rank if arguments.truth != "model" else settings["kraus_rank"],
                    truth_rank_report=rank_report, deviance_at_truncated_truth=deviance_truncated_truth,
                    truncation_deviance_excess=deviance_truncated_truth - deviance_truth,
                    fit_seconds=record["fit_seconds"], seconds_before_first_block=timing["seconds_before_first_block"],
@@ -324,6 +401,7 @@ def mode_fit(arguments):
                    wall_seconds=time.perf_counter() - started)
     save_record(output, record, extra_arrays=dict(errors=errors, estimate_kraus=np.asarray(estimate[0]), estimate_povm=np.asarray(estimate[1]),
                                                   estimate_state=np.asarray(estimate[2]), frequencies=np.asarray(frequencies),
+                                                  **trajectory_arrays,
                                                   **({} if arguments.truth == "model" else dict(truth_kraus=np.asarray(truth[0]), truth_povm=np.asarray(truth[1]),
                                                                                                 truth_state=np.asarray(truth[2])))))
     output.with_suffix(".json").write_text(json.dumps(summary, indent=1, default=float))
@@ -351,7 +429,14 @@ def main():
     fit.add_argument("--truth-gate-rank", type=int, default=16, help="Kraus rank of every gate of the truth for --truth gates / gates_spam")
     fit.add_argument("--freeze-outer", type=int, default=device_fit.FREEZE_OUTER_ITERATIONS,
                      help="outer iterations with state and POVM held fixed (STATE_COLLAPSE 6.5); 0: the checkpoint-2 fits")
+    fit.add_argument("--exact", action="store_true",
+                     help="diagnostic test 1 (FOUR_QUBIT_DEVICE.md 7.8): fit the truth's exact probabilities; m_run stays in the cost")
+    fit.add_argument("--shot-factor", type=int, default=1,
+                     help="diagnostic test 2 (FOUR_QUBIT_DEVICE.md 7.8): this many times m_run shots, in sampling and cost")
     arguments = parser.parse_args()
+    if arguments.mode == "fit" and (arguments.shot_factor < 1 or (arguments.exact and arguments.shot_factor != 1)):
+        parser.error("--shot-factor must be a whole number >= 1, and is not combined with --exact (with exact data it "
+                     "would only rescale the cost, and with it the stopping rule in nats)")
     {"probe": mode_probe, "setup": mode_setup, "fit": mode_fit}[arguments.mode](arguments)
 
 

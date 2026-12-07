@@ -56,6 +56,15 @@ It concerns the fit procedure as such (`mGST.trust_region` via `run_optimization
    - With freeze, the T3 stop is good enough for the gate elements: a median of 0.13σ from the best maximum, with the statistics of the oracle fit.
    - It is not good enough for a separate state and measurement: at T3 the readout error is 0.057, against 0.077–0.082 at the maximum ([Section 6.6](#66-what-the-trap-and-the-t3-stop-do-to-the-gate-elements-and-to-the-spam-split)).
 10. **Extra SPAM-only iterations after the stop, with the gates held fixed, do not fix the split.** Thirty of them close 31 % of the way in readout error and then stall: they find the best SPAM operators for the gates of the T3 stop. The split is weakly determined by the data even at the maximum: fits of equal deviance differ by up to 0.012 in readout error, against a spread over datasets of 0.0066. Freeze with $k = 1$, now the default of `device_fit`, holds on all ten 2Q datasets ([Section 6.7](#67-spam-only-iterations-after-the-stop-they-do-not-fix-the-split)).
+11. **Why the split is hard to pin down, and why the gate elements do not care.**
+   - Moving depolarizing noise between state and measurement is a gauge transformation, $\operatorname{diag}(1, q, \dots, q)$ in PTM form. It leaves unital gates unchanged and scales only each gate's non-unital column by $q$.
+   - So only the gates' non-unital parts, and the positivity and rank constraints, fix the split. Every GST protocol has this freedom: it is the "blame gauge" of Lin et al. and the "SPAM gauge group" of Nielsen et al.
+   - For the gate PTM elements this means a change of at most about 0.05σ, and none in the entanglement infidelity ([Section 6.8](#68-why-the-spam-split-is-hard-to-pin-down-and-what-it-does-not-affect)).
+12. **At 4Q, freeze with $k = 1$ removes the trap and changes nothing else** (2026-12-07; the four checkpoint-2 fits re-run on Baldur).
+   - Every state ends mixed, and no mixing the model allows lowers the deviance: the slope is 0 to −4, against −7400 to −11 000 without freeze.
+   - The gate elements move by a median of 0.13–0.16σ. Their statistics, and the 1.4× one-qubit incoherent weight of FOUR_QUBIT_DEVICE 7.5, are unchanged. The deviance gains only 15–36.
+   - The split at the T3 stop is still off: state λ₂ and λ₃ are about 4 LAN widths below the truth's, and the readout error is 7–10 % low. Both SPAM operators are too clean.
+   - A fit takes 2.1–3.0 h instead of 1.6–1.9 h ([Section 6.9](#69-freeze-at-four-qubits)).
 
 ---
 
@@ -389,7 +398,7 @@ Wall time per fit: 100–160 s for T3 and 230–430 s for tight, with five fits 
    - At the T3 stop, the split is still moving: readout error 0.057, against 0.077–0.082 (tight, oracle fit); $\lambda_3$ $3.8\times10^{-3}$, against $2.0$–$2.7\times10^{-3}$.
    - Both approach from the side where the frozen start leaves them (Figure 5).
    - Separate state and measurement errors need the tight rule, or a check that the split has stopped moving. SPAM-only iterations after the stop do not suffice (Section 6.7).
-4. **No arm inflates the incoherent weight.** The ratio estimate/truth per gate is 0.96–1.06 in every arm, trapped or not. The 2Q data therefore do not show the 4Q systematic error (FOUR_QUBIT_DEVICE 7.5: 1.4× on the one-qubit gates), and they do not tie it to the trap either. Whether freeze changes it at 4Q is open.
+4. **No arm inflates the incoherent weight.** The ratio estimate/truth per gate is 0.96–1.06 in every arm, trapped or not. The 2Q data therefore do not show the 4Q systematic error (FOUR_QUBIT_DEVICE 7.5: 1.4× on the one-qubit gates), and they do not tie it to the trap either. At 4Q freeze does not change it: 1.42–1.48× with freeze against 1.41–1.51× without (Section 6.9).
 
 **Why the T3 rule may carry over to 4Q** [Derived here; whether the remaining gap spreads over the elements in the same way is Inferred].
 - The relative-change rule stops when one outer iteration lowers $D$ by less than $10^{-3}D$. The logs report "relative change in reducible cost"; at 4Q a gain of 17 at $D$ = 27 032 gave $6.4\times10^{-4}$ (FOUR_QUBIT_DEVICE 7.2).
@@ -421,17 +430,9 @@ Wall time per fit: 100–160 s for T3 and 230–430 s for tight, with five fits 
    - The T3 stop is 0.016 (against the tight fit) to 0.021 (against the oracle fit) below at the median: about 2.5–3 times that spread.
    - In the full fit with the tight rule, the readout error comes within 10 % of its final value only after 19–35 outer iterations, while $D$ changes by 0.4–2.2 from iteration 30 on (script 39 records). The split lies along a nearly flat direction of the likelihood.
 
-**Why the split can be nearly flat** [Derived here]. Let $D_p(X) = (1-p)X + p\operatorname{tr}(X)\,I/d$, with inverse $D_p^{-1}(X) = (X - p\operatorname{tr}(X)I/d)/(1-p)$. For a trace-preserving gate $\Phi$ with $\Phi(I) = I + \Delta$ ($\Delta$ traceless; $\Delta = 0$ for a unital gate):
+**Why the split is weakly determined** is the subject of [Section 6.8](#68-why-the-spam-split-is-hard-to-pin-down-and-what-it-does-not-affect): moving depolarizing noise between state and measurement is a gauge freedom for unital gates.
 
-$$D_p\circ\Phi\circ D_p^{-1}(X) = \Phi(X) - p\operatorname{tr}(X)\,\Delta/d.$$
-
-This follows from $\operatorname{tr}\,D_p^{-1}(X) = \operatorname{tr}X$ and linearity. The gauge transformation $G = D_p$ maps $\rho\to D_p(\rho)$, $E_i\to D_p^{-1}(E_i)$ ($D_p$ is self-adjoint) and every gate to $D_p\circ\Phi\circ D_p^{-1}$, and leaves every outcome probability unchanged. Its effect:
-- It moves depolarizing noise from the measurement into the state ($p > 0$), or back ($p < 0$).
-- It leaves unital gates unchanged, and scales each gate's non-unital part by $1 - p$.
-- So with unital gates and full-rank SPAM operators (2Q), how much depolarizing SPAM noise sits in the state and how much in the measurement is not identifiable at all, within the range that positivity allows. Only the gates' non-unital parts tell the two apart.
-- At 4Q, rank 4 of 16, $D_p(\rho)$ leaves the model, so the rank constraint also fixes the split.
-
-**But the drift from the T3 stop to the maximum is not mainly this move** [Numerical: script 43].
+**But the drift from the T3 stop to the maximum is not mainly that gauge move** [Numerical: script 43].
 - The change in readout error corresponds to $p$ = −0.002 to −0.008.
 - The predicted state changes have the right sign for $\lambda_3$, which falls in 8 of 10 datasets. But $\lambda_2$ rises in 4 of 10 datasets where the move predicts a fall.
 - The gates' non-unital norms change by factors of 0.85–1.09 per gate, against a predicted 1.002–1.008.
@@ -439,18 +440,89 @@ This follows from $\operatorname{tr}\,D_p^{-1}(X) = \operatorname{tr}X$ and line
 
 **Consequence for reporting the split (R4).** The SPAM-only continuation is not the fix. It stays in `device_fit` as an option, off by default. Section 7, item 2 lists what remains.
 
+
+### 6.8 Why the SPAM split is hard to pin down, and what it does not affect
+
+[Derived here, unless marked otherwise; the literature section at the end gives the same statements in published form.] Three reasons, from the simplest circuit to the model.
+
+**1. The empty circuit cannot tell them apart** (Section 3.3). Without gates, a preparation error and a readout error give exactly the same outcome probabilities.
+
+**2. Gates without a non-unital part cannot tell the depolarizing part apart either: for them the split is a gauge freedom.**
+- Write a trace-preserving gate's Pauli transfer matrix (PTM) in blocks as $R = \begin{pmatrix}1 & 0\\ t & T\end{pmatrix}$. Here $t$ (column 0, rows $1..d^2-1$) is the non-unital part: $t = 0$ exactly when the gate maps the identity to itself, as unitary and Pauli channels do. $T$ is the unital block.
+- The global depolarizing map is $D_p = \operatorname{diag}(1, q, \dots, q)$ with $q = 1 - p$. Then
+
+$$D_p\,R\,D_p^{-1} = \begin{pmatrix}1 & 0\\ q\,t & T\end{pmatrix}.$$
+
+- So the gauge transformation $G = D_p$ does three things, and leaves every outcome probability unchanged:
+  - it scales the state's Pauli vector by $q$ (more mixed for $p > 0$);
+  - it scales the effects' Pauli vectors by $1/q$ (sharper for $p > 0$);
+  - it scales every gate's non-unital part by $q$, and leaves its unital block, and so every unital gate, unchanged.
+- *With unital gates* the depolarizing part of the split is therefore not identifiable at all, within the range that positivity allows.
+- *With our gates* only the non-unital parts tell the two apart. At 2Q they are small: $\lvert t_g\rvert$ = 0.014–0.020 on realization 0 (script 43). So the information is small, and the likelihood is nearly flat along the split (Section 6.7, item 3).
+- *Why it is weakly identifiable rather than not at all.* In our model the move is not exactly available. The transformed gate need not be completely positive, and a rank-4 Kraus gate sits on the boundary of the completely positive set. At 4Q, $D_p(\rho)$ also has rank 16, outside the rank-4 state model. These constraints, and the non-unital parts, are what fix the split in the fit.
+
+**3. SPAM errors are not amplified by depth** [Source: Nielsen et al. 2021, Section 6.2, p. 29 (checked)]. A gate acts up to $L$ times per circuit, so its estimation error scales as $O(1/(L\sqrt{m}))$. Preparation and measurement act once per circuit, so theirs scales as $O(1/\sqrt{m})$. (The paper writes $N$ for the repetitions of a circuit, which is $m$ here.)
+
+**What the split does not affect: the gate PTM elements.**
+- *Derived.* The gauge move changes only each gate's non-unital column, by the factor $q$; every other gate element is unchanged.
+  - With $\lvert p\rvert$ = 0.002–0.008, the drift-equivalent values of script 43, and $\lvert t_g\rvert\le0.020$, that is at most $1.6\times10^{-4}$ per column vector. This is about 0.05 of the median vT width ($3.15\times10^{-3}$).
+  - The unitary gauge fixing to the target does not remove this freedom, but it is this small.
+  - The entanglement infidelity to a unitary target, $1 - \operatorname{tr}(R_{\rm target}^{\mathsf T}R)/d^2$, does not change at all: the target's non-unital column is zero, so the trace involves only the unital block.
+- *Numerical* (Section 6.6). Fits whose split is off have the gate-element error statistics of the oracle fit. This holds for the T3 stop (readout error 0.016–0.021 low) and even for the trapped fits (pure state). At 4Q, the trapped rehearsal fits passed every gate criterion (FOUR_QUBIT_DEVICE 7.2, 7.9).
+- *Caveats.*
+  - The drift from the T3 stop to the maximum is not purely the gauge move (Section 6.7), so the derived bound alone does not cover everything; the numerical evidence does, at 2Q and for the trapped 4Q fits.
+  - The trapped fits did move single elements by up to 3σ (Section 6.6, item 1). That came from the trap and the early stop together, not from the split as such.
+  - The 1.4× incoherent weight on the 4Q one-qubit gates (FOUR_QUBIT_DEVICE 7.5) is not caused by the trap: the freeze fits have it too (Section 6.9).
+
+**Is this a problem of GST in general? Yes.**
+- *Gauge freedom.* Every self-consistent tomography, of which GST is the standard example, determines the gate set only up to a gauge transformation $\rho\to B\rho$, $E\to EB^{-1}$, $\Phi\to B\Phi B^{-1}$, and "most quality metrics for individual components (such as [the state-preparation and measurement error rates] or gate error rates) are not gauge-invariant" [Source: Lin, Wallman, Hincks, Laflamme, *Independent state and measurement characterization for quantum computers*, arXiv:1910.07511, Section II, Eq. (4) and text, p. 2 (checked)].
+- *Even ideal unitary gates do not help.* Lin et al. show this in Eqs. (5)–(7) on p. 2 (checked). The state's Pauli components $s_Q$ and the measurement's $m_{P,i}$ enter the probabilities only as products, so $s_Q\to x\,s_Q$, $m_{P,i}\to m_{P,i}/x$ leaves them unchanged. They call this the "blame gauge", after Jackson and van Enk [Phys. Rev. A 92, 042312 (2015); not checked]. Their footnote [20] notes that it leaves unitary gates intact. This is point 2 above with $x = q$.
+- *The same group in the GST review.* Nielsen et al., *Gate set tomography*, Quantum 5, 557 (2021), arXiv:2009.07301, Section 6.2, p. 29 (checked) defines a "SPAM gauge group" $\{\operatorname{diag}(\alpha, \beta, \dots, \beta)\}$; for trace-preserving gate sets it is $\{\operatorname{diag}(1, \beta, \dots, \beta)\}$.
+  - Its matrices "slosh error between SPAM operations and the non-unital part of the gates".
+  - The staged gauge optimization described there ends with an optimization over this group, with all weight on the SPAM operations, under a positivity constraint.
+  - [Inferred] So the separate preparation and measurement errors a GST report gives are, along this direction, a convention of the gauge optimization (the smallest SPAM error compatible with positivity), not a measurement.
+- *How the literature breaks it.* An additional assumption is needed. Lin et al. assume one qubit, or an ancilla, whose state can be prepared and measured independently of the others: "a sufficient condition for breaking the gauge symmetry" [p. 3 (checked)]. In our fits, what breaks it is physical but weak information: the non-unital parts of the gates and the positivity and rank constraints of the model.
+- *What can be reported without a convention.* The outcome probabilities of circuits, in particular of the empty circuit: the combined SPAM error, which is how Lin et al. define the "SPAM error" (Eq. (3), p. 2, checked). Also gate quantities that do not involve the non-unital column, such as the entanglement infidelity above.
+
+### 6.9 Freeze at four qubits
+
+[Numerical: Baldur, 2026-12-07, commit 21e564e; the four checkpoint-2 fits (datasets d0 and d1 of the rank-4 truth; tests A and B with truths outside the rank-4 model) re-run with `device_fit.fit(freeze_outer=1)`, the same data, start and T3 rule; notebook [`../rehearsal_4q_freeze.ipynb`](../rehearsal_4q_freeze.ipynb). Full report: FOUR_QUBIT_DEVICE 7.10.]
+
+| | d0 | d1 | A | B |
+|---|---|---|---|---|
+| outer iterations: no freeze → freeze | 9 → 11 | 9 → 10 | 9 → 11 | 9 → 14 |
+| $D$(no freeze) − $D$(freeze) | 15.1 | 36.2 | 15.2 | 36.3 |
+| state rank; most negative allowed slope (no freeze: rank 1, −7400 to −11 000) | 3; −0.1 | 4; −4.4 | 3; −0.0 | 4; −1.1 |
+| state λ₂, λ₃, λ₄ ($10^{-3}$); truth 13.1, 8.7, 4.6 (B: 17.5, 12.9, 4.4) | 6.9, 2.1, 0 | 7.4, 2.6, 0.05 | 7.3, 2.1, 0 | 13.3, 9.8, 1.2 |
+| POVM readout error: no freeze → freeze; truth 1.738 (B: 2.354) | 1.751 → 1.606 | 1.727 → 1.565 | 1.730 → 1.596 | 2.313 → 2.049 |
+| gate elements moved by freeze: median; largest ($\sigma^{m vT}$) | 0.15; 1.8 | 0.13; 1.7 | 0.16; 2.0 | 0.15; 2.3 |
+| one-qubit incoherent weight / truth: no freeze → freeze | 1.41 → 1.42 | 1.43 → 1.42 | 1.45 → 1.43 | 1.51 → 1.48 |
+
+(Readout error: the sum of all but the largest eigenvalue of the 16 effects, as in Section 3.3. "Allowed" slope: over unit vectors $u$ that keep $\rho_t$ in the rank-4 model, i.e. any $u$ if the state has rank below 4, and $u$ in its support if it has rank 4. This extends the slope of Section 0, defined for a rank-deficient state.)
+
+1. **One frozen iteration is enough at 4Q.** The first, gate-only block climbs 87 % of the deviance of the whole fit (B: 92 %; 2Q: 98 %, Section 6.5). No state collapses. In d0 and A, λ₄ ends at $3$–$6\times10^{-10}$, on the boundary, but with a slope of −0.1 or less: the data do not ask for more weight there. The per-block operators were not saved, so the readout error after the first unfrozen POVM block (Section 7, item 1) cannot be read off. The final slopes make that check unnecessary.
+2. **The trap cost the 4Q fits little deviance:** 15–36 units, 0.1–0.2 % of $n_{\rm id}$. This is well below the estimate of about 117 units in FOUR_QUBIT_DEVICE 7.9, and far from the shortfall of $\Lambda$ there ($\approx 9000$).
+3. **The gate elements behave as at 2Q** (Section 6.6, items 1–2). Freeze moves them by a median of 0.13–0.16σ. The coverage, tails and within-δ shares stay within a few tenths of a percent.
+4. **The split at the T3 stop differs from 2Q.**
+   - At 2Q with freeze the T3 stop had the state about right and the POVM too clean (Section 6.6).
+   - At 4Q both are too clean. λ₂ and λ₃ are 3.8–4.2 LAN widths below the truth's in all three fits with a rank-4 truth (widths at the truth: $1.5$–$1.6\times10^{-3}$), and the readout error is 7–10 % low.
+   - Freeze moved the split from the measurement toward the state, the direction of the gauge move of Section 6.8, but not far enough on the state side.
+   - [Inferred] Two readings are open. (i) T3 stops before the split settles: at 2Q the split needed 19–35 iterations, and the 4Q fits stop after 10–14. (ii) A bias along a weakly determined direction. A tight-rule fit of d0, about 14 h on Baldur, would separate them.
+   - The predicted probabilities of the empty circuit, which do not depend on the split, are unchanged by freeze.
+5. **The state block is about 3× slower once the state is mixed**: 4.4–5.0 min against 1.2–1.6 min, out of an outer iteration of about 14.5 min. Fits take 2.1–3.0 h with four at once on 2 cores each. [Inferred] A pure state leaves the trust region fewer directions; inner steps are not recorded.
+
 ---
 
 ## 7. Open, to decide
 
-1. **Freeze in the device fit: done 2026-12-07** (`device_fit.fit(freeze_outer=1)`, the default; `freeze_outer=0` reproduces the earlier fits; checked on 2Q in Section 6.7). Next: re-run the four 4Q fits of checkpoint 2 with it on Baldur: d0, d1 and tests A and B (4 fits × 2 cores, about 2 h; `playground/baldur/stage3_rehearsal.sh freeze`, outputs `d<k>_T3[_<truth>_k16]_fz1`). At 2Q, freeze beat restore at both iteration caps (Section 6.5).
+1. **Freeze in the device fit: done 2026-12-07** (`device_fit.fit(freeze_outer=1)`, the default; `freeze_outer=0` reproduces the earlier fits; checked on 2Q in Section 6.7). **The four 4Q fits of checkpoint 2 were re-run with it on Baldur the same day** (`playground/baldur/stage3_rehearsal.sh freeze`, outputs `d<k>_T3[_<truth>_k16]_fz1`): the trap is gone, and the gate results and the decisions of checkpoint 2 stand (Section 6.9, FOUR_QUBIT_DEVICE 7.10). At 2Q, freeze beat restore at both iteration caps (Section 6.5). The notes below were written before the re-run.
    - *Why all four.* All checkpoint-2 numbers come from fits with the trap. The gate-element criteria are expected to hold (Section 6.6), but these must be measured again: $\Lambda$ and the iteration count; the fit time behind D1 ($B$ = 50); the one-qubit systematic error of FOUR_QUBIT_DEVICE 7.5; test B's 7 % widening; and the state eigenvalues against the truth's 8.8/5.6/2.9σ.
    - *Not affected:* the design scan of checkpoint 1, which uses the Fisher information at the priors and no fit.
    - *$k = 1$.* At 2Q the first gate block climbs 98 % of the deviance, and $k$ up to 5 changed only the iteration count (Section 6.5, item 6). The earlier suggestion of $k = 2$–3 at 4Q was a guess without a derivation. The 4Q fits show whether one block is enough: the POVM readout error after the first unfrozen block, and the state after the first state block. If it is not, use $k = 2$.
-   - *Restore as well* (`freeze_restore`)? It is insurance against a later collapse, at one gradient per rank-deficient state block.
+   - *Restore as well* (`freeze_restore`)? It is insurance against a later collapse, at one gradient per rank-deficient state block. Not needed at 4Q: no state collapsed (Section 6.9, item 1).
 2. **The stopping rule.** With freeze, T3 is good enough for the gate elements at 2Q (Section 6.6), and per identifiable parameter it is about as strict at 4Q as at 2Q. A tighter rule is needed only if the state and measurement errors are to be reported separately (R4). At T3 the 2Q readout error is still 25 % below its value at the maximum, and SPAM-only iterations do not close the gap (Section 6.7). Options for R4:
-   - report only split-independent SPAM quantities, such as the outcome probabilities of the empty circuit, as FOUR_QUBIT_DEVICE 7.9 proposes. T3 already gets them right, at no cost.
-   - the tight rule for the device fit alone. At 2Q it took 44–60 outer iterations; at 4Q, at about 11 min per iteration (FOUR_QUBIT_DEVICE 7.6), up to about 11 h on Baldur. The split would then come without a bootstrap error bar, since a tight bootstrap would take days. Even at the maximum, the split is uncertain by about 0.007 in readout error at 2Q (Section 6.7, item 3).
+   - report only split-independent SPAM quantities, such as the outcome probabilities of the empty circuit, as FOUR_QUBIT_DEVICE 7.9 proposes. T3 already gets them right, at no cost. This is also what the GST literature can report without a convention (Section 6.8).
+   - the tight rule for the device fit alone. At 2Q it took 44–60 outer iterations; at 4Q, at about 14.5 min per iteration with freeze (FOUR_QUBIT_DEVICE 7.10), up to about 14.5 h on Baldur. At the 4Q T3 stop the state is about 4 LAN widths too clean (Section 6.9, item 4); whether the tight rule fixes that is untested. A tight-rule fit of the rehearsal dataset d0 would test it first. The split would then come without a bootstrap error bar, since a tight bootstrap would take days. Even at the maximum, the split is uncertain by about 0.007 in readout error at 2Q (Section 6.7, item 3).
 3. **The 4Q start from the truth** (two iterations so far, Section 4): run to convergence on Baldur to see whether $\lambda_2$ and $\lambda_3$ settle, as at 2Q, or vanish. With freeze in place this matters less.
 4. **Earlier results** to revisit, if wanted: the T3 statistics of OPTIMIZATION.md, and the 1Q/2Q bootstrap spreads of SPAM quantities, which came from fits with the trap.
 5. **Realization 4 of the 2Q refits:** the over-mixed local maximum of the plain cold fit. It is avoided by both remedies, but not explained.
@@ -474,3 +546,4 @@ This follows from $\operatorname{tr}\,D_p^{-1}(X) = \operatorname{tr}X$ and line
 | [`scripts/43_split_direction_2q.py`](scripts/43_split_direction_2q.py) | whether the drift of the split from the T3 stop to the tight fit is a depolarizing gauge move (Section 6.7); saved fits only, about 10 s |
 | `data/state_collapse/` | outputs of scripts 37–40 and 42 (npz, logs; the freeze runs log to `logs_freeze/`, script 42 to `logs_polish/`) |
 | [`../state_collapse.ipynb`](../state_collapse.ipynb) | Figures 1–5 and the tables, read-only |
+| [`../rehearsal_4q_freeze.ipynb`](../rehearsal_4q_freeze.ipynb) | the 4Q fits with and without freeze, paired (Section 6.9, FOUR_QUBIT_DEVICE 7.10), read-only; figures `figures/4q_freeze_*.png` |

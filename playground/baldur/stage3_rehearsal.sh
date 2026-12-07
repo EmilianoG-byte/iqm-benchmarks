@@ -17,6 +17,12 @@
 #   freeze   the fits of checkpoint 2 (datasets 0, 1) and of tests A and B (dataset 0) again, with freeze of 1 outer
 #            iteration (STATE_COLLAPSE.md 7, item 1); 2 cores each (cores FIRST_CORE..FIRST_CORE+7); outputs and
 #            logs get the suffix _fz1, so the earlier fits and logs stay                                       one fit time
+#   diagnostic  the two diagnostic fits for the systematic error of the one-qubit gates (FOUR_QUBIT_DEVICE.md 7.8),
+#            freeze 1 as the reference fits d0/d1_T3_fz1; 2 cores each (cores FIRST_CORE..FIRST_CORE+3)    2-4.5 h
+#              1  diag_exact      the truth's exact probabilities, m = 430 in the cost -> fits/exact_T3_fz1
+#              2  diag_shots_4x   sampled data at 4 x 430 = 1720 shots per circuit     -> fits/d0_T3_m4x_fz1
+#            Test 1 may run to the cap of 20 outer iterations: with exact data the relative stopping rule is stricter.
+#            Analysis on the laptop after fetch.sh: python 45_diagnostic_fits_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -119,6 +125,13 @@ case "$STEP" in
                   "rehearsal_fit_d1_fz1|$((c + 2))|$((c + 3))|$base --dataset 1" \
                   "rank_gates_fz1|$((c + 4))|$((c + 5))|$base --dataset 0 --truth-gate-rank 16 --truth gates" \
                   "rank_gates_spam_fz1|$((c + 6))|$((c + 7))|$base --dataset 0 --truth-gate-rank 16 --truth gates_spam"
+        ;;
+    diagnostic)
+        if (( MAX_CORES < 4 )); then echo "the diagnostic step needs 4 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --dataset 0 --freeze-outer 1"
+        launch_on "diag_exact|$c|$((c + 1))|$base --exact" \
+                  "diag_shots_4x|$((c + 2))|$((c + 3))|$base --shot-factor 4"
         ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
