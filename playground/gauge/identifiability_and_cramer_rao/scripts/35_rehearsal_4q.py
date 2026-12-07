@@ -24,6 +24,9 @@ Modes:
                            errors at 2x the calibration (`device_prior.product_spam_from_calibration`) -> test B
              Outputs of a non-default truth are labelled d<k>_<settings>_<truth>_k<rank>; they also hold the truth's
              operators, its rank report and the deviance of the truth truncated to the model ranks.
+             --freeze-outer k (default 1, `device_fit.FREEZE_OUTER_ITERATIONS`): state and POVM held fixed during the
+             first k outer iterations (STATE_COLLAPSE 6.5); labels get the suffix _fz<k>. The checkpoint-2 fits and
+             tests A and B (files without the suffix) are --freeze-outer 0.
 
 Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
@@ -202,7 +205,8 @@ def mode_probe(arguments):
     initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
     print(f"[probe {label}] simulated {arguments.N} circuits x {num_shots} shots in {simulation_seconds:.1f} s; fitting "
           f"{arguments.num_outer} outer iterations", flush=True)
-    _, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, prior, num_outer=arguments.num_outer)
+    # freeze_outer=0: the probe times full outer iterations (all three blocks), as at checkpoint 1
+    _, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, prior, num_outer=arguments.num_outer, freeze_outer=0)
     timing = trajectory_summary(record)
     per_iteration = timing["seconds_per_outer_iteration"]
     steady = per_iteration[-1] if len(per_iteration) > 1 else per_iteration[0]
@@ -248,6 +252,8 @@ def mode_fit(arguments):
     label = f"d{arguments.dataset}_{arguments.settings}"
     if arguments.truth != "model":
         label += f"_{arguments.truth}_k{arguments.truth_gate_rank}"
+    if arguments.freeze_outer > 0:
+        label += f"_fz{arguments.freeze_outer}"
     output = rehearsal_dir / "fits" / f"{label}.npz"
     if output.exists():
         print(f"{output} exists; nothing to do")
@@ -272,7 +278,8 @@ def mode_fit(arguments):
     initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
     print(f"[fit {label}] {num_circuits} circuits, L_max {L_max}, m {num_shots}; settings {arguments.settings}", flush=True)
     # the placeholder must have the model's shapes; the rank-4 truth is not used by the optimizer when data are given
-    estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, rank4_truth, settings=arguments.settings)
+    estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, rank4_truth, settings=arguments.settings,
+                                      freeze_outer=arguments.freeze_outer)
 
     deviance_truth = device_fit.deviance(truth, frequencies, sequences["gate_indices"], num_shots)
     deviance_estimate = device_fit.deviance(estimate, frequencies, sequences["gate_indices"], num_shots)
@@ -298,7 +305,7 @@ def mode_fit(arguments):
     timing = trajectory_summary(record)
     trajectory = record["trajectory"]
     num_outer_done = 1 + max(entry["outer_iteration"] for entry in trajectory) if trajectory else 0
-    summary = dict(label=label, dataset=arguments.dataset, settings=arguments.settings, N=num_circuits, L_max=L_max, num_shots=num_shots,
+    summary = dict(label=label, dataset=arguments.dataset, settings=arguments.settings, freeze_outer=arguments.freeze_outer, N=num_circuits, L_max=L_max, num_shots=num_shots,
                    truth=arguments.truth, truth_gate_rank=arguments.truth_gate_rank if arguments.truth != "model" else settings["kraus_rank"],
                    truth_rank_report=rank_report, deviance_at_truncated_truth=deviance_truncated_truth,
                    truncation_deviance_excess=deviance_truncated_truth - deviance_truth,
@@ -342,6 +349,8 @@ def main():
     fit.add_argument("--settings", default="T3", choices=list(device_fit.OPTIMIZER_SETTINGS))
     fit.add_argument("--truth", default="model", choices=TRUTH_CHOICES, help="truth outside the model: gates (test A), gates_spam (test B)")
     fit.add_argument("--truth-gate-rank", type=int, default=16, help="Kraus rank of every gate of the truth for --truth gates / gates_spam")
+    fit.add_argument("--freeze-outer", type=int, default=device_fit.FREEZE_OUTER_ITERATIONS,
+                     help="outer iterations with state and POVM held fixed (STATE_COLLAPSE 6.5); 0: the checkpoint-2 fits")
     arguments = parser.parse_args()
     {"probe": mode_probe, "setup": mode_setup, "fit": mode_fit}[arguments.mode](arguments)
 

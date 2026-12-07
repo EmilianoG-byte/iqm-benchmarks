@@ -84,7 +84,9 @@ def recording_trust_region(*positional, **keywords):
 # because the recorder looks the function up when the fit starts.
 trust_region._optimize_single_operator = recording_single_operator
 trust_region.run_trust_region_optimization = recording_trust_region
-estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, truth, settings="T3", num_outer=args.num_outer)
+# freeze_outer=0: the fit as in the rehearsal of checkpoint 2, whose collapse this script traces (STATE_COLLAPSE 4)
+estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, truth, settings="T3", num_outer=args.num_outer,
+                                  freeze_outer=0)
 
 gate_rows = jnp.asarray(ptm_design.pad_sequences(sequences["gate_indices"]))
 frequencies_by_circuit = jnp.asarray(frequencies.T)

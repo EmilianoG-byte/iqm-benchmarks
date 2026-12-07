@@ -55,6 +55,7 @@ It concerns the fit procedure as such (`mGST.trust_region` via `run_optimization
    - At 2Q the trap leaves the error statistics of the gate elements unchanged: coverage 95.3–96.4 % and 99.7–99.9 % within $\delta$ in every arm. But it moves single elements by up to 3σ, and the worst element grows from $1.2$ to $1.65\times10^{-2}$.
    - With freeze, the T3 stop is good enough for the gate elements: a median of 0.13σ from the best maximum, with the statistics of the oracle fit.
    - It is not good enough for a separate state and measurement: at T3 the readout error is 0.057, against 0.077–0.082 at the maximum ([Section 6.6](#66-what-the-trap-and-the-t3-stop-do-to-the-gate-elements-and-to-the-spam-split)).
+10. **Extra SPAM-only iterations after the stop, with the gates held fixed, do not fix the split.** Thirty of them close 31 % of the way in readout error and then stall: they find the best SPAM operators for the gates of the T3 stop. The split is weakly determined by the data even at the maximum: fits of equal deviance differ by up to 0.012 in readout error, against a spread over datasets of 0.0066. Freeze with $k = 1$, now the default of `device_fit`, holds on all ten 2Q datasets ([Section 6.7](#67-spam-only-iterations-after-the-stop-they-do-not-fix-the-split)).
 
 ---
 
@@ -341,7 +342,7 @@ Wall time per fit: 100–160 s for T3 and 230–430 s for tight, with five fits 
 - Two numbers of the 4Q check show whether this is harmless: the POVM readout error after the first block that is not frozen (at or below the truth's, as at 2Q), and the state eigenvalues after the first state block (no collapse).
 - The trap of Section 3.2 also remains possible later in the fit, if a SPAM slope ever becomes large and positive again. Restore can cover that case, and the two remedies combine (`--remedy freeze_restore`, not run yet).
 
-**In the code.** Freeze is implemented as a wrapper in script 39 (the SPAM blocks return their input; the stopping rules are suspended while frozen). [Inferred, not checked:] `OperatorSchedule` in `mGST.typing` already allows per-iteration options for each operator, so a schedule with zero inner steps for the POVM and state during the first $k$ iterations might express freeze without a wrapper, if `_optimize_single_operator` accepts zero steps. The stopping rule would still need the suspension.
+**In the code.** Freeze is implemented as a wrapper in script 39 (the SPAM blocks return their input; the stopping rules are suspended while frozen), and since 2026-12-07 in `device_fit.operators_held_fixed`, used by `device_fit.fit` with `freeze_outer = 1` by default. [Inferred, not checked:] `OperatorSchedule` in `mGST.typing` already allows per-iteration options for each operator, so a schedule with zero inner steps for the POVM and state during the first $k$ iterations might express freeze without a wrapper, if `_optimize_single_operator` accepts zero steps. The stopping rule would still need the suspension.
 
 ### 6.6 What the trap and the T3 stop do to the gate elements and to the SPAM split
 
@@ -387,7 +388,7 @@ Wall time per fit: 100–160 s for T3 and 230–430 s for tight, with five fits 
 3. **For the SPAM split, T3 is not enough.**
    - At the T3 stop, the split is still moving: readout error 0.057, against 0.077–0.082 (tight, oracle fit); $\lambda_3$ $3.8\times10^{-3}$, against $2.0$–$2.7\times10^{-3}$.
    - Both approach from the side where the frozen start leaves them (Figure 5).
-   - Separate state and measurement errors need the tight rule, or a check that the split has stopped moving.
+   - Separate state and measurement errors need the tight rule, or a check that the split has stopped moving. SPAM-only iterations after the stop do not suffice (Section 6.7).
 4. **No arm inflates the incoherent weight.** The ratio estimate/truth per gate is 0.96–1.06 in every arm, trapped or not. The 2Q data therefore do not show the 4Q systematic error (FOUR_QUBIT_DEVICE 7.5: 1.4× on the one-qubit gates), and they do not tie it to the trap either. Whether freeze changes it at 4Q is open.
 
 **Why the T3 rule may carry over to 4Q** [Derived here; whether the remaining gap spreads over the elements in the same way is Inferred].
@@ -396,18 +397,60 @@ Wall time per fit: 100–160 s for T3 and 230–430 s for tight, with five fits 
   - 2Q: $1.15/624 = 1.8\times10^{-3}$ units;
   - 4Q: $27/17\,376 = 1.6\times10^{-3}$ units.
 
+### 6.7 SPAM-only iterations after the stop: they do not fix the split
+
+**Idea.** The T3 stop leaves the split between state and measurement short of the maximum (Section 6.6, item 3). After the fit stops, continue with outer iterations in which the gates are held fixed and only the POVM and state blocks run. If the split still moves only because the SPAM blocks lack iterations, this finishes the job at a fraction of a full iteration's cost.
+
+[Numerical: script 42, ten 2Q datasets, 2026-12-07.] The fit is `device_fit.fit`, the function of the 4Q fits: T3 rule, freeze with $k = 1$, then 30 SPAM-only outer iterations (`spam_polish_outer = 30`, stopping rules suspended).
+- *Check of the code.* On realization 0 the new freeze in `device_fit` reproduces script 39 with $k = 1$: +6.18 against +6.2, 14 outer iterations.
+- *Run time.* Main fit 72–113 s; 30 SPAM-only iterations 51–63 s.
+
+| | at the T3 stop | after 1 | after 10 | after 30 SPAM-only iterations | freeze, tight rule ($k = 2$) | oracle fit |
+|---|---|---|---|---|---|---|
+| $D - D(\text{oracle fit})$, median (range) | 6.9 (5.8–11.9) | 6.6 | 6.3 | 6.2 (5.2–11.2) | 0.1 (−1.4 to 1.0) | 0 |
+| POVM readout error, median (range) | 0.060 (0.051–0.070) | 0.062 | 0.065 | 0.066 (0.057–0.074) | 0.077 (0.061–0.085) | 0.082 (0.066–0.087) |
+| state $\lambda_3$ ($10^{-3}$), median | 3.4 | | | 2.8 | 2.7 | 2.0 |
+
+(Truth: readout error 0.076, $\lambda_3 = 2.3\times10^{-3}$.)
+
+1. **Freeze with $k = 1$ holds on all ten datasets.** No state collapses ($\lambda_2$ = 7.5–11.7, $\lambda_3$ = 1.4–5.4 ×10⁻³ at the stop). The T3 rule stops after 14–18 outer iterations at a median of 6.9 from the best maximum, the same as $k = 2$ (7.0). The spread is somewhat wider: realization 2 ends at 11.9, against 4.9 with $k = 2$.
+2. **The SPAM-only iterations stall early.** They close a median of 13 % (5–23 %) of the deviance gap between the T3 stop and the tight fit, and 31 % (26–53 %) of the change in readout error. Most of this comes in the first 10 iterations: between iterations 10 and 30, $D$ falls by 0–0.6. So they find the best SPAM operators for the gates of the T3 stop, and those are still far from the split at the maximum. [Inferred] The rest of the way needs the gates to move with the SPAM operators.
+3. **The split is weakly determined by the data, even at the maximum.**
+   - Fits at practically the same deviance disagree on it. On realization 8 the tight fit has readout 0.066 and the oracle fit 0.077, although the tight fit's deviance is 1.4 lower. On realization 9 they have 0.061 and 0.066 at equal deviance.
+   - Over the ten datasets, the oracle fit's readout error has a standard deviation of 0.0066 around the truth's 0.076.
+   - The T3 stop is 0.016 (against the tight fit) to 0.021 (against the oracle fit) below at the median: about 2.5–3 times that spread.
+   - In the full fit with the tight rule, the readout error comes within 10 % of its final value only after 19–35 outer iterations, while $D$ changes by 0.4–2.2 from iteration 30 on (script 39 records). The split lies along a nearly flat direction of the likelihood.
+
+**Why the split can be nearly flat** [Derived here]. Let $D_p(X) = (1-p)X + p\operatorname{tr}(X)\,I/d$, with inverse $D_p^{-1}(X) = (X - p\operatorname{tr}(X)I/d)/(1-p)$. For a trace-preserving gate $\Phi$ with $\Phi(I) = I + \Delta$ ($\Delta$ traceless; $\Delta = 0$ for a unital gate):
+
+$$D_p\circ\Phi\circ D_p^{-1}(X) = \Phi(X) - p\operatorname{tr}(X)\,\Delta/d.$$
+
+This follows from $\operatorname{tr}\,D_p^{-1}(X) = \operatorname{tr}X$ and linearity. The gauge transformation $G = D_p$ maps $\rho\to D_p(\rho)$, $E_i\to D_p^{-1}(E_i)$ ($D_p$ is self-adjoint) and every gate to $D_p\circ\Phi\circ D_p^{-1}$, and leaves every outcome probability unchanged. Its effect:
+- It moves depolarizing noise from the measurement into the state ($p > 0$), or back ($p < 0$).
+- It leaves unital gates unchanged, and scales each gate's non-unital part by $1 - p$.
+- So with unital gates and full-rank SPAM operators (2Q), how much depolarizing SPAM noise sits in the state and how much in the measurement is not identifiable at all, within the range that positivity allows. Only the gates' non-unital parts tell the two apart.
+- At 4Q, rank 4 of 16, $D_p(\rho)$ leaves the model, so the rank constraint also fixes the split.
+
+**But the drift from the T3 stop to the maximum is not mainly this move** [Numerical: script 43].
+- The change in readout error corresponds to $p$ = −0.002 to −0.008.
+- The predicted state changes have the right sign for $\lambda_3$, which falls in 8 of 10 datasets. But $\lambda_2$ rises in 4 of 10 datasets where the move predicts a fall.
+- The gates' non-unital norms change by factors of 0.85–1.09 per gate, against a predicted 1.002–1.008.
+- So the identity explains why the split can be weakly determined, but not the drift itself.
+
+**Consequence for reporting the split (R4).** The SPAM-only continuation is not the fix. It stays in `device_fit` as an option, off by default. Section 7, item 2 lists what remains.
+
 ---
 
 ## 7. Open, to decide
 
-1. **Adopt freeze in the device fit** (`device_fit.fit`, as a wrapper as in script 39, with the stopping rules suspended while frozen), and re-run the four 4Q fits of checkpoint 2 with it on Baldur: d0, d1 and tests A and B (4 fits × 2 cores, about 2 h). At 2Q, freeze beat restore at both iteration caps (Section 6.5).
+1. **Freeze in the device fit: done 2026-12-07** (`device_fit.fit(freeze_outer=1)`, the default; `freeze_outer=0` reproduces the earlier fits; checked on 2Q in Section 6.7). Next: re-run the four 4Q fits of checkpoint 2 with it on Baldur: d0, d1 and tests A and B (4 fits × 2 cores, about 2 h; `playground/baldur/stage3_rehearsal.sh freeze`, outputs `d<k>_T3[_<truth>_k16]_fz1`). At 2Q, freeze beat restore at both iteration caps (Section 6.5).
    - *Why all four.* All checkpoint-2 numbers come from fits with the trap. The gate-element criteria are expected to hold (Section 6.6), but these must be measured again: $\Lambda$ and the iteration count; the fit time behind D1 ($B$ = 50); the one-qubit systematic error of FOUR_QUBIT_DEVICE 7.5; test B's 7 % widening; and the state eigenvalues against the truth's 8.8/5.6/2.9σ.
    - *Not affected:* the design scan of checkpoint 1, which uses the Fisher information at the priors and no fit.
    - *$k = 1$.* At 2Q the first gate block climbs 98 % of the deviance, and $k$ up to 5 changed only the iteration count (Section 6.5, item 6). The earlier suggestion of $k = 2$–3 at 4Q was a guess without a derivation. The 4Q fits show whether one block is enough: the POVM readout error after the first unfrozen block, and the state after the first state block. If it is not, use $k = 2$.
    - *Restore as well* (`freeze_restore`)? It is insurance against a later collapse, at one gradient per rank-deficient state block.
-2. **The stopping rule.** With freeze, T3 is good enough for the gate elements at 2Q (Section 6.6), and per identifiable parameter it is about as strict at 4Q as at 2Q. A tighter rule is needed only if the state and measurement errors are to be reported separately (R4): at T3 the 2Q readout error is still 25 % below its value at the maximum. Options for R4:
-   - the tight rule for the device fit alone, not for the bootstrap;
-   - or report only split-independent SPAM quantities, as FOUR_QUBIT_DEVICE 7.9 proposes.
+2. **The stopping rule.** With freeze, T3 is good enough for the gate elements at 2Q (Section 6.6), and per identifiable parameter it is about as strict at 4Q as at 2Q. A tighter rule is needed only if the state and measurement errors are to be reported separately (R4). At T3 the 2Q readout error is still 25 % below its value at the maximum, and SPAM-only iterations do not close the gap (Section 6.7). Options for R4:
+   - report only split-independent SPAM quantities, such as the outcome probabilities of the empty circuit, as FOUR_QUBIT_DEVICE 7.9 proposes. T3 already gets them right, at no cost.
+   - the tight rule for the device fit alone. At 2Q it took 44–60 outer iterations; at 4Q, at about 11 min per iteration (FOUR_QUBIT_DEVICE 7.6), up to about 11 h on Baldur. The split would then come without a bootstrap error bar, since a tight bootstrap would take days. Even at the maximum, the split is uncertain by about 0.007 in readout error at 2Q (Section 6.7, item 3).
 3. **The 4Q start from the truth** (two iterations so far, Section 4): run to convergence on Baldur to see whether $\lambda_2$ and $\lambda_3$ settle, as at 2Q, or vanish. With freeze in place this matters less.
 4. **Earlier results** to revisit, if wanted: the T3 statistics of OPTIMIZATION.md, and the 1Q/2Q bootstrap spreads of SPAM quantities, which came from fits with the trap.
 5. **Realization 4 of the 2Q refits:** the over-mixed local maximum of the plain cold fit. It is avoided by both remedies, but not explained.
@@ -427,5 +470,7 @@ Wall time per fit: 100–160 s for T3 and 230–430 s for tight, with five fits 
 | [`scripts/39_state_remedies_2q.py`](scripts/39_state_remedies_2q.py) | 2Q cold fits with a remedy (`--remedy none, polish, restore, delay, delay_restore, freeze, freeze_restore`), `--tight`, `--num-outer`, `--delay`, `--freeze`, `--realization`; compares with the oracle fit of OPTIMIZATION.md; records the state eigenvalues and the POVM readout error after every block |
 | [`scripts/40_block_order_2q.py`](scripts/40_block_order_2q.py) | 2Q cold fit with the block order changed (`--order povm_kraus_state` or `state_kraus_povm`, without touching `src/`), recording the small eigenvalues of state, POVM effects and gates after every block |
 | [`scripts/41_gate_elements_by_remedy_2q.py`](scripts/41_gate_elements_by_remedy_2q.py) | the tables of Section 6.6 and the gains per gate-only block of Section 6.5, item 6, from the saved fits of scripts 17 and 39 (about 30 s; uses the cached PTMs of `../warm_start_2q.ipynb` in `data/warm_start/`) |
-| `data/state_collapse/` | outputs of scripts 37–40 (npz, logs; the freeze runs log to `logs_freeze/`) |
+| [`scripts/42_spam_polish_2q.py`](scripts/42_spam_polish_2q.py) | 2Q fit with `device_fit.fit` (T3, `--freeze`, default 1), then `--polish` SPAM-only outer iterations (default 30); the deviance, readout error and state eigenvalues after each, against the oracle fit and the tight freeze fit (Section 6.7) |
+| [`scripts/43_split_direction_2q.py`](scripts/43_split_direction_2q.py) | whether the drift of the split from the T3 stop to the tight fit is a depolarizing gauge move (Section 6.7); saved fits only, about 10 s |
+| `data/state_collapse/` | outputs of scripts 37–40 and 42 (npz, logs; the freeze runs log to `logs_freeze/`, script 42 to `logs_polish/`) |
 | [`../state_collapse.ipynb`](../state_collapse.ipynb) | Figures 1–5 and the tables, read-only |

@@ -14,6 +14,9 @@
 #            2 cores each (cores FIRST_CORE..FIRST_CORE+3)                                                         one fit time
 #              A  rank_gates       every gate at Kraus rank 16, state and POVM of the rehearsal truth (rank 4)
 #              B  rank_gates_spam  as A, plus full-rank product state and POVM from the calibration at x2
+#   freeze   the fits of checkpoint 2 (datasets 0, 1) and of tests A and B (dataset 0) again, with freeze of 1 outer
+#            iteration (STATE_COLLAPSE.md 7, item 1); 2 cores each (cores FIRST_CORE..FIRST_CORE+7); outputs and
+#            logs get the suffix _fz1, so the earlier fits and logs stay                                       one fit time
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -108,11 +111,20 @@ case "$STEP" in
         launch_on "rank_gates|$c|$((c + 1))|$base --truth gates" \
                   "rank_gates_spam|$((c + 2))|$((c + 3))|$base --truth gates_spam"
         ;;
+    freeze)
+        if (( MAX_CORES < 8 )); then echo "the freeze step needs 8 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --rehearsal-dir $REHEARSAL_DIR --freeze-outer 1"
+        launch_on "rehearsal_fit_d0_fz1|$c|$((c + 1))|$base --dataset 0" \
+                  "rehearsal_fit_d1_fz1|$((c + 2))|$((c + 3))|$base --dataset 1" \
+                  "rank_gates_fz1|$((c + 4))|$((c + 5))|$base --dataset 0 --truth-gate-rank 16 --truth gates" \
+                  "rank_gates_spam_fz1|$((c + 6))|$((c + 7))|$base --dataset 0 --truth-gate-rank 16 --truth gates_spam"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
         ;;
     *)
-        sed -n '2,17p' "$0"; exit 1
+        sed -n '2,20p' "$0"; exit 1
         ;;
 esac

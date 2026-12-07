@@ -1,0 +1,3 @@
+r9 freeze 1: main fit 16 outer iterations (Relative change in reducible cost 9.12e-04 below target rela), 89 s; SPAM-only 30 outer iterations, 58 s
+   after SPAM-only iteration 0: D-D(oracle) +5.77, readout 0.0548, lambda2,3 1.07e-02,3.43e-03 | 1: D-D(oracle) +5.56, readout 0.0554, lambda2,3 1.06e-02,3.38e-03 | 3: D-D(oracle) +5.51, readout 0.0560, lambda2,3 1.05e-02,3.32e-03 | 10: D-D(oracle) +5.49, readout 0.0567, lambda2,3 1.04e-02,3.25e-03 | 30: D-D(oracle) +5.48, readout 0.0568, lambda2,3 1.04e-02,3.24e-03
+   oracle fit: readout 0.0656, lambda2,3 1.19e-02,1.96e-03; tight freeze: D-D(oracle) -0.01, readout 0.0613, lambda2,3 1.10e-02,3.49e-03; truth: readout 0.0763

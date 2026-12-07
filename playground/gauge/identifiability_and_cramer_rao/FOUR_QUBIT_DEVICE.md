@@ -967,6 +967,8 @@ This holds for the checkpoint-2 fits too; the state was not part of the checkpoi
   - the one-qubit systematic error of 7.5;
   - test B's widening;
   - the state.
+- Freeze with $k = 1$ is the default of `device_fit.fit` since 2026-12-07. The re-run is prepared: `playground/baldur/stage3_rehearsal.sh freeze` (outputs with the suffix `_fz1`).
+- SPAM-only iterations after the stop do not fix the state-measurement split (STATE_COLLAPSE 6.7). For R4, see STATE_COLLAPSE 7, item 2.
 
 ## 8. Checkpoint 3: device
 
