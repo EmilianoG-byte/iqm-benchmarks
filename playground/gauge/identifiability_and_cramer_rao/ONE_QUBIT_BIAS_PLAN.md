@@ -1,0 +1,149 @@
+# The one-qubit incoherent bias at four qubits: what the design certifies, what it misses, and the plan
+
+Written 2026-12-08 with Claude, after the diagnostic fits ([FOUR_QUBIT_DEVICE.md](FOUR_QUBIT_DEVICE.md) 7.11) and the two-qubit check (7.13). It answers three questions:
+
+1. Why did the design criterion pass (2300, 40), when the simulated fits then got the one-qubit incoherent error wrong by 40 %? Is the criterion measuring the wrong thing?
+2. Why does the ×1 truth matter so much?
+3. What is the plan now?
+
+**Provenance** as in the other files: **[Derived here]**, **[Inferred]** (reasoned, not tested), **[Numerical: …]**; section numbers refer to FOUR_QUBIT_DEVICE.md unless stated.
+
+**Terms.**
+- PTM: Pauli transfer matrix.
+- Element: one of its 587 520 non-trivial entries over the nine gates.
+- δ = 10⁻²: the target per element, as a 95 % half-width.
+- Survival elements: the entries where the target maps a Pauli to ± a Pauli (255 per gate).
+- Incoherent weight $w = 1-\mu_1$: the Choi weight outside the largest eigenvalue. Its three "small" eigenvalues $\mu_2,\mu_3,\mu_4$ are the incoherent rates of the rank-4 model.
+- σ: the local asymptotic normality (LAN, data-only) width of such an eigenvalue. Resolution $u = \mu/\sigma$: how many widths the rate sits above zero.
+- ×1, ×2: truths or priors at 1 or 2 times the calibration infidelities.
+- R6: the item of the device analysis that removes this bias with the bootstrap, $\tilde\theta = 2\hat\theta - \overline{\theta^*}$ (estimate minus [replicate mean − estimate]).
+
+---
+
+## 1. In brief
+
+- **The design criterion was met, and it is still met.** It asks every PTM element to be within δ, and in every simulated fit every element was. The one-qubit bias moves elements by at most 5.6 × 10⁻³, inside δ.
+- **The criterion does not cover what went wrong.**
+  - It is a statement about the spread of single elements. The bias is a small shift with the same sign on all 255 survival elements of a gate.
+  - Summed into the incoherent weight of a one-qubit gate, that shift is 40 % of the weight, about 4 statistical errors of it.
+  - The criterion is not wrong. It is incomplete for one use of the data: **one-qubit incoherent errors and infidelities, for example to compare with randomized benchmarking.**
+- **"Not resolving the one-qubit gates" means one thing.** The three small Choi eigenvalues of each one-qubit gate sit only 1.0 (×1) to 1.5 (×2) widths above zero at (2300, 40). Coherent errors, CZ–CZ and the combined state-preparation-and-measurement error are fine.
+- **×1 matters because the bootstrap correction is most likely to fail there, and the device may be there.**
+  - At ×1 the rates are least resolved, below the range where the bias was measured.
+  - The bootstrap replicates start from the inflated estimate, which sits inside that range.
+  - If the bias depends on $u$ between the two, the correction is off.
+- **The plan:** first a decision of yours (step 0). Then four simulation steps on Baldur, about 10 h of machine time, with two checkpoints.
+  - **Only the design evaluations can change how the device data are taken.** Everything else changes only the analysis.
+  - The device run is therefore blocked only by the design question, and only if you want to keep a design change open.
+
+---
+
+## 2. What the design criterion certifies, and why it is still met
+
+**The criterion** (Section 3.6, report Section 3): $1.96\max_f\sigma^{\rm vT}_f(m_{\rm run}) \le \delta$ over all elements $f$, with a margin of 1.5 in shots, at the ×2 prior. $\sigma^{\rm vT}$ is the van Trees width, a Fisher-information error bar with a prior.
+
+**In the rehearsal it held** [Numerical: 7.4, 7.10, 7.11]:
+- 100 % of the elements within δ in all fits; worst error 7.1–7.4 × 10⁻³;
+- the error distribution matches the prediction: median |error|/σ is 0.83 of the Gaussian value, and the coverage of ±1.96σ is about 97 % on 585 225 of the 587 520 elements;
+- the one-qubit bias moves single elements by at most 5.6 × 10⁻³ (56 % of δ), so it stays inside δ.
+
+So the design does what it was certified for. The criterion has not failed.
+
+## 3. What the criterion cannot see, and where that hurts
+
+![Error bars of the one-qubit survival elements](figures/4q_diagnostic_error_bars.png)
+
+*Errors over the pre-registered van Trees width (7.11, Figure 4). Grey: all other elements, covered as predicted. Coloured: the 2040 one-qubit survival elements, shifted by 3.3–3.6 widths.*
+
+1. **Bias.** The van Trees width is a bound on the spread of the estimate around the truth, averaged over the prior. It contains no term for a systematic shift of the estimator (report Section 8, "Bias"). A design check built on Fisher information alone cannot detect a bias; only fits of simulated data can (the rehearsal, Stage 3).
+2. **Derived quantities add up small same-sign shifts.**
+   - The incoherent weight of a one-qubit gate is about $4.8\times10^{-3}$ (×2 truth). The fits add $2.0\times10^{-3}$ to it: 40 %.
+   - The statistical error of one gate's weight from one dataset is about $4.6\times10^{-4}$ [Numerical: from the differences between d0 and d1, 7.12]. The bias is about **4 statistical errors**.
+   - The same shift spread over 255 survival elements is under $10^{-2}$ each.
+   - The report already warned of this (Section 5, "Accuracy per element does not imply unbiased derived numbers") and proposed targets for derived numbers. We did not adopt one.
+3. **The error bars of a small subset.** The 2040 one-qubit survival elements carry the bias, so their ±1.96σ intervals contain the truth in only 5.5–24 % of the fits. Every element is still within δ.
+
+**The pipeline had a warning sign.** Its rate criterion $m_{\rm rate}$ asks for $u\ge2$ on every small eigenvalue. For (2300, 40) it asked for 945 shots per circuit at ×2 and 2082 at ×1, against 430 [Numerical: 7.11].
+- We did not use it for the selection, because at two qubits it raised false alarms: it asked for 2.8–300 times more shots where the refits were fine (TRANSFERABILITY 3.2).
+- The two-qubit check of 7.13 is consistent with that: at two qubits unresolved rates caused no bias; at four qubits they do.
+- So the rate criterion is not a reliable predictor in either direction [Inferred].
+
+**Answer to "is our criterion assessing the wrong metric?"** No. It assesses the metric we set, correctly. The set of metrics was incomplete:
+- it had no target for derived quantities such as the one-qubit incoherent weight;
+- it cannot see bias by construction.
+
+Lessons for the recipe (TRANSFERABILITY §4):
+1. Set targets for the derived quantities the device report will quote, for example the incoherent weight per gate to a stated relative accuracy.
+2. Treat the rehearsal fits as the only check of bias, and compare derived quantities there, not only elements.
+3. At four qubits, treat poorly resolved rates ($u\lesssim2$) as a warning that needs a rehearsal fit.
+
+## 4. What "not resolving the one-qubit gates" means precisely
+
+| quantity | status at (2300, 40) |
+|---|---|
+| every PTM element (coherent and incoherent parts) | within δ, error bars calibrated, except the survival elements below |
+| CZ–CZ, including its incoherent weight | resolved ($u\approx3$–4.4 at the design priors), no inflation |
+| combined SPAM error (state preparation and measurement) | fine; the split between state and measurement is a gauge freedom (7.9) |
+| **small Choi eigenvalues of the 8 one-qubit gates** | **$u\approx1.0$ (×1), 1.5 (×2)**: their sum, the incoherent weight, is biased up by about 2σ per gate |
+| derived from them | one-qubit incoherent infidelity, decay of the one-qubit survival elements and their error bars |
+
+## 5. Why the ×1 truth matters
+
+1. **The device may sit there.** ×1 is the calibration level. The two-qubit device had 1–3.7 times the ×1 incoherent weight (3.4), so both ×1 and ×2 are plausible.
+2. **There the bias is least known.**
+   - At ×1 the one-qubit rates are resolved to $u\approx1.0$, below the range $u\in[1.5, 3.2]$ where the bias was measured.
+   - The empirical rule extrapolates to 65 % (one-qubit weight $2.4\times10^{-3}$ at the ×1 prior, so an excess of about $1.6\times10^{-3}$).
+   - At two qubits unresolved rates gave no excess at all (7.13). Neither is a measurement at four qubits.
+3. **The correction R6 is most likely to fail there.** This is the main reason. The bootstrap simulates its replicates from the estimate, not from the truth.
+   - At ×2: truth at $u\approx1.6$, estimate at $u\approx2.2$. Both lie in the range where the bias is a constant number of σ, so the bootstrap should see the same bias. The bootstrap check (step 2) tests this.
+   - At ×1: truth at $u\approx1.0$, estimate at $u\approx1.7$ [Inferred: 1.65 × 1.04, using the extrapolated bias]. One lies outside the measured range, one inside. If the bias in σ units differs between $u = 1.0$ and 1.7, the bootstrap measures the wrong bias, and the corrected numbers are wrong.
+4. **The element criterion is not at stake at ×1** [Inferred]. If the bias stays about 2σ per gate, it is smaller in absolute terms at ×1: σ is about 0.75 times its ×2 value ($\sigma\approx\mu/u$: half the rate, 1.04 instead of 1.57 widths). The design already predicts smaller element errors at ×1 (worst $3.6\times10^{-3}$ against $4.3\times10^{-3}$).
+
+So "most important" means **most important for the one-qubit incoherent numbers and their correction**. It is not about the design certification, which ×1 does not threaten.
+
+---
+
+## 6. The options
+
+| option | what | cost | status |
+|---|---|---|---|
+| **A. Keep the design, correct the bias** | device run at (2300, 40); report one-qubit incoherent weights and infidelities uncorrected and bootstrap-corrected | none extra on the device; the bootstrap was planned anyway | **recommended**, if the correction is validated at ×2 and ×1 (steps 2–4) |
+| B. Change the design to resolve the rates better within 10⁶ shots | more circuits or longer sequences (7.13) | evaluations 40 min; then a confirming rehearsal fit; fit and bootstrap 1.2–2 times longer; 1.5–3 times the device jobs; re-decide D1, D2 | fallback; gain unknown, because the bias is not set by $u$ alone (7.13) |
+| C. More shots | about 9 times the shots per circuit for the one-qubit rates to be as resolved as CZ–CZ | $8.7\times10^6$ (×2) to $1.9\times10^7$ (×1) shots, against the cap of $10^6$ | ruled out |
+| D. Accept and state the bias | report one-qubit incoherent numbers with the simulated bias as a caveat, or as upper bounds | none | last resort, if A fails and B does not help |
+
+## 7. The plan
+
+**Step 0: your decision, now.** Does the device report need the one-qubit incoherent weights and infidelities to a stated accuracy, for example to compare with randomized benchmarking?
+- **No:** run the device as planned. Step 1 is not needed, and steps 2–4 become optional checks of R6.
+- **Yes (recommended,** because comparing with randomized benchmarking is a stated aim, report Section 11). Proposed target: *after correction, the remaining bias of a one-qubit gate's incoherent weight is below its statistical error.* That is about ±10 % of the weight at ×2 [Numerical: $4.6\times10^{-4}/4.8\times10^{-3}$].
+
+**Steps on Baldur** (each needs all 8 cores, so one after the other; your go before each run):
+
+| step | what | code | Baldur time | answers |
+|---|---|---|---|---|
+| 1 | design evaluations, wave 1: (3500, 40), (4600, 40) at ×1 and ×2 | ready (`stage2_design.sh round2`, script 47) | about 40 min | does option B exist at all: do more circuits keep raising $u$? |
+| 2 | bootstrap check at ×2: 4 replicates from the d0 and d1 estimates | ready (`stage3_rehearsal.sh bootcheck`, script 46) | about 3 h | does R6 remove the bias where we measured it? Expectation in 7.12 |
+| ■ | **checkpoint 1:** read 1 and 2 together | | | |
+| 3 | ×1 rehearsal: ×1 truth with seed 42, 2 fits, its widths | to write: a `--truth-scale` option for script 35, a launcher step (about 1 h of work, smoke test on the laptop without a fit) | about 3.5 h (truth 20 min, then fits and widths in parallel) | how large is the bias at the device level? |
+| 4 | bootstrap check at ×1: 4 replicates from the two ×1 fits | ready after step 3 (same mode) | about 3 h | does R6 still work where truth and estimate are on different sides of the measured range? |
+| ■ | **checkpoint 2:** decide | | | |
+
+Step 1 comes first. It is the only step whose answer can change how the device data are taken, and it is short.
+
+**Decision at checkpoint 2:**
+
+| outcome | decision |
+|---|---|
+| correction within target at ×2 and ×1 | **A**: keep (2300, 40), run the device; report the one-qubit incoherent numbers corrected, with the bootstrap bias and its uncertainty |
+| within target at ×2, not at ×1 | R6 needs a better correction. Candidate [Inferred, not tested]: an iterated bootstrap, simulating again from the corrected estimate, to correct the bias of the bias estimate. If step 1 showed a large gain, also consider B |
+| fails at ×2 already | the bootstrap does not see this bias. B if step 1 showed a large gain and a confirming rehearsal fit at the new design shows a smaller bias; else D |
+
+**What does not change, whatever the outcome:** the per-element results and their δ, D3 (go to the device), the freeze in the fit, and reporting only the combined SPAM error.
+
+**Does this block the device run?**
+- Only through option B, which needs step 1 and possibly one confirming fit.
+- Steps 2–4 concern the analysis. They could even run after the device data are taken, because the data do not depend on them.
+- If you prefer to run the device soon: take step 1 now. If it shows no large gain, B is off the table, and the device can run while steps 2–4 proceed.
+
+**Total machine time:** about 10 h on Baldur over 1–2 days, plus about 1 h of coding for step 3.

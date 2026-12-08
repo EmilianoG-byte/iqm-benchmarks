@@ -1190,6 +1190,8 @@ Run the scripts from anywhere; paths are resolved relative to the script. They n
 
 [`STATE_COLLAPSE.md`](STATE_COLLAPSE.md) (2026-12-06) explains why fits from a cold start return a pure state although the data resolve its impurity (an invariant set of the trust-region steps on the factorized state), where this affected earlier results, and two remedies tested at two qubits: holding both SPAM operators fixed for the first outer iterations (freeze), which avoids the trap, and a rank-increasing step after it (restore, from Journée et al. 2010) (scripts 37–40, notebook `../state_collapse.ipynb`).
 
+[`ONE_QUBIT_BIAS_PLAN.md`](ONE_QUBIT_BIAS_PLAN.md) (2026-12-08) explains why the four-qubit design criterion (every PTM element within δ) passed although the simulated fits overestimate the one-qubit incoherent weight by 40 %, why the ×1 truth matters for the bootstrap correction of that bias, and the plan of simulations and decisions before and after the device run.
+
 **Order to regenerate the Cramér–Rao part:**
 
 ```bash

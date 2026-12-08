@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13)
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1230,6 +1230,8 @@ $\sigma$: the vT width of the design prior, the pre-registered prediction. Peak 
 - Also read: the error-bar coverage of the one-qubit survival entries after correction (before: 23.6 % and 5.5 %); the replicates' $\Lambda/n_{\rm id}$ against the data's 0.48 (does the bootstrap reproduce the shortfall of 7.3?); the replicates' deviance against the data's (the reference of the goodness-of-fit test).
 
 ### 7.13 Why more circuits resolve the rates better, a two-qubit check of the 2σ rule, and proposed design evaluations (2026-12-08)
+
+The plan that follows from 7.11–7.13, and why the design criterion passed (2300, 40) although the one-qubit incoherent weight is biased: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md).
 
 [Numerical: `scripts/47_design_rate_resolution_4q.py` on the 12 Stage-2 evaluations; the two-qubit check from the refits of [`../noise_mismatch_2q.ipynb`](../noise_mismatch_2q.ipynb) (`data/ptm_refits/default_*`, truths and widths in `data/noise_mismatch/fisher_*_n42_*`), no new fit.]
 
