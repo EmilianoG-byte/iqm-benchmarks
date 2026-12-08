@@ -1,0 +1,27 @@
+INFO:2026-12-08 22:56:31,155:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-08 22:56:31,155 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-08 22:56:31,157:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-08 22:56:31,157 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] N3500_L40_x2: gauge cost 8.130e+00; 3500 circuits, seq_len_list [1, 21, 40]; m_run 280
+  Fisher information: 384 of 3500 circuits, Jacobian 19 s, accumulation 29 s
+  Fisher information: 768 of 3500 circuits, Jacobian 38 s, accumulation 57 s
+  Fisher information: 1152 of 3500 circuits, Jacobian 57 s, accumulation 86 s
+  Fisher information: 1408 of 3500 circuits, Jacobian 69 s, accumulation 105 s
+  Fisher information: 1792 of 3500 circuits, Jacobian 87 s, accumulation 134 s
+  Fisher information: 2176 of 3500 circuits, Jacobian 105 s, accumulation 163 s
+  Fisher information: 2560 of 3500 circuits, Jacobian 124 s, accumulation 191 s
+  Fisher information: 2816 of 3500 circuits, Jacobian 136 s, accumulation 211 s
+  Fisher information: 3200 of 3500 circuits, Jacobian 158 s, accumulation 244 s
+  Fisher information: 3500 of 3500 circuits, Jacobian 176 s, accumulation 267 s
+[   1265 s, peak   5.2 GB] N3500_L40_x2: rank 17376 (n_id 17376), lambda_min / lambda_max 3.07e-05, spectral gap 1.1e+11; eigendecomposition 794 s
+[   1265 s, peak   5.2 GB] N3500_L40_x2: tau_0 = 7.7563e-03 from the reference design (waited 0 s)
+  element widths: gate 1 of 9 done, 89 s
+  element widths: gate 2 of 9 done, 175 s
+  element widths: gate 3 of 9 done, 256 s
+  element widths: gate 4 of 9 done, 338 s
+  element widths: gate 5 of 9 done, 419 s
+  element widths: gate 6 of 9 done, 500 s
+  element widths: gate 7 of 9 done, 583 s
+  element widths: gate 8 of 9 done, 664 s
+  element widths: gate 9 of 9 done, 745 s
+[   2024 s, peak   7.1 GB] N3500_L40_x2: m_vT <= 32, m_LAN 127, m_rate 401, regime B; margin 5.90; at m_run: worst 1.96 sigma_vT 4.20e-03, fraction within delta 1.0000; outcomes with m p < 5: 22.2%; saved ../data/design_4q/2026-12-03_provisional/points/N3500_L40_x2.npz

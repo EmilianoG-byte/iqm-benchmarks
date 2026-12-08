@@ -1,0 +1,27 @@
+INFO:2026-12-08 22:56:31,155:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-08 22:56:31,155 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-08 22:56:31,156:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-08 22:56:31,156 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] N4600_L40_x1: gauge cost 4.032e+00; 4600 circuits, seq_len_list [1, 21, 40]; m_run 210
+  Fisher information: 512 of 4600 circuits, Jacobian 25 s, accumulation 39 s
+  Fisher information: 1024 of 4600 circuits, Jacobian 49 s, accumulation 77 s
+  Fisher information: 1408 of 4600 circuits, Jacobian 68 s, accumulation 106 s
+  Fisher information: 1920 of 4600 circuits, Jacobian 92 s, accumulation 144 s
+  Fisher information: 2304 of 4600 circuits, Jacobian 110 s, accumulation 173 s
+  Fisher information: 2816 of 4600 circuits, Jacobian 135 s, accumulation 211 s
+  Fisher information: 3328 of 4600 circuits, Jacobian 163 s, accumulation 256 s
+  Fisher information: 3712 of 4600 circuits, Jacobian 182 s, accumulation 285 s
+  Fisher information: 4224 of 4600 circuits, Jacobian 210 s, accumulation 323 s
+  Fisher information: 4600 of 4600 circuits, Jacobian 229 s, accumulation 351 s
+[   1398 s, peak   5.3 GB] N4600_L40_x1: rank 17376 (n_id 17376), lambda_min / lambda_max 3.19e-05, spectral gap 1.1e+11; eigendecomposition 786 s
+[   1398 s, peak   5.3 GB] N4600_L40_x1: tau_0 = 5.4837e-03 from the reference design (waited 0 s)
+  element widths: gate 1 of 9 done, 90 s
+  element widths: gate 2 of 9 done, 171 s
+  element widths: gate 3 of 9 done, 253 s
+  element widths: gate 4 of 9 done, 335 s
+  element widths: gate 5 of 9 done, 418 s
+  element widths: gate 6 of 9 done, 499 s
+  element widths: gate 7 of 9 done, 581 s
+  element widths: gate 8 of 9 done, 661 s
+  element widths: gate 9 of 9 done, 739 s
+[   2149 s, peak   7.1 GB] N4600_L40_x1: m_vT <= 32, m_LAN 54, m_rate 512, regime B; margin 4.43; at m_run: worst 1.96 sigma_vT 3.44e-03, fraction within delta 1.0000; outcomes with m p < 5: 49.6%; saved ../data/design_4q/2026-12-03_provisional/points/N4600_L40_x1.npz
