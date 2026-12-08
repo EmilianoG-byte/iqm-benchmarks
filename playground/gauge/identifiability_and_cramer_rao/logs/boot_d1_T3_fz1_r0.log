@@ -1,0 +1,153 @@
+INFO:2026-12-08 14:47:46,917:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-08 14:47:46,917 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-08 14:47:46,919:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-08 14:47:46,919 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[bootstrap d1_T3_fz1_r0] data from the estimate of d1_T3_fz1 (seed 5100); 2300 circuits, L_max 40, m 430; settings T3, freeze 1 (as the source fit)
+{
+ "label": "d1_T3_fz1_r0",
+ "source": "d1_T3_fz1",
+ "source_dataset": 1,
+ "replicate": 0,
+ "sampling_seed": 5100,
+ "settings": "T3",
+ "freeze_outer": 1,
+ "N": 2300,
+ "L_max": 40,
+ "num_shots": 430,
+ "systematic_from_source": {
+  "incoherent_weight_estimate": [
+   0.008414334745947993,
+   0.00861969777803373,
+   0.007933293941233877,
+   0.007683296227218861,
+   0.008284890098374298,
+   0.007622819664783731,
+   0.008600831346747606,
+   0.008752733074056884,
+   0.012102612884886677
+  ],
+  "incoherent_weight_truth": [
+   0.00635810668603487,
+   0.007131289256540718,
+   0.005943867742622233,
+   0.0066785609151134295,
+   0.007013149586714951,
+   0.007141314611503913,
+   0.006553785070320228,
+   0.007695609406867643,
+   0.012406352924516417
+  ],
+  "incoherent_weight_ratio": [
+   1.3234025727233363,
+   1.2087152081410615,
+   1.334702299034328,
+   1.1504418878372042,
+   1.1813365729526735,
+   1.0674252682418113,
+   1.3123456528499424,
+   1.1373671156238585,
+   0.9755173787592715
+  ],
+  "extra_survival_decay": [
+   0.0021270224902979083,
+   0.001664835864611138,
+   0.0020583549476164966,
+   0.0011045848937735244,
+   0.001379983511953686,
+   0.0004560679665691429,
+   0.0022510127726539262,
+   0.0011866919355409272,
+   -0.0002583173593173406
+  ],
+  "one_qubit_mean_incoherent_weight_ratio": 1.2144670721755269,
+  "one_qubit_mean_extra_survival_decay": 0.0015285692978770937,
+  "two_qubit_incoherent_weight_ratio": [
+   0.9755173787592715
+  ],
+  "two_qubit_extra_survival_decay": [
+   -0.0002583173593173406
+  ]
+ },
+ "systematic_from_truth": {
+  "incoherent_weight_estimate": [
+   0.008414334745947993,
+   0.00861969777803373,
+   0.007933293941233877,
+   0.007683296227218861,
+   0.008284890098374298,
+   0.007622819664783731,
+   0.008600831346747606,
+   0.008752733074056884,
+   0.012102612884886677
+  ],
+  "incoherent_weight_truth": [
+   0.004836682947393145,
+   0.004614309995060961,
+   0.004723910251680508,
+   0.004747398145416359,
+   0.004674310543167803,
+   0.005125305421394777,
+   0.00494200600847805,
+   0.004765773948140817,
+   0.014215833843922887
+  ],
+  "incoherent_weight_ratio": [
+   1.7396911969355189,
+   1.8680361283182172,
+   1.6793913344165772,
+   1.618422553127786,
+   1.772430398421836,
+   1.4872908125559652,
+   1.7403522642410414,
+   1.836581669483385,
+   0.8513473791099782
+  ],
+  "extra_survival_decay": [
+   0.0037564564385271907,
+   0.004257267258993802,
+   0.0034630489738040732,
+   0.0031494094349264028,
+   0.0038203394170165834,
+   0.0026844644438733453,
+   0.0040016775133161885,
+   0.004362906501066439,
+   -0.0019857622148611157
+  ],
+  "one_qubit_mean_incoherent_weight_ratio": 1.7177745446875408,
+  "one_qubit_mean_extra_survival_decay": 0.0036869462476905035,
+  "two_qubit_incoherent_weight_ratio": [
+   0.8513473791099782
+  ],
+  "two_qubit_extra_survival_decay": [
+   -0.0019857622148611157
+  ]
+ },
+ "fit_seconds": 10745.540127380984,
+ "seconds_before_first_block": 22.044102377956733,
+ "seconds_per_outer_iteration": [
+  258.2506995269796,
+  547.4505608631298,
+  816.9068453909131,
+  1033.1603549389401,
+  1548.140833967016,
+  1255.819479695987,
+  1001.70082946599,
+  1302.3015399909345,
+  941.3393049910665,
+  972.0255033860449,
+  1046.0404026840115
+ ],
+ "num_outer_iterations": 11,
+ "convergence_reason": "Relative change in reducible cost 6.55e-04 below target relative precision 1.00e-03 \ud83c\udfaf.",
+ "stopped_on_tolerance": true,
+ "initial_deviance": 395885.98063530587,
+ "final_deviance": 26939.776200637978,
+ "deviance_at_source": 35505.02889245575,
+ "likelihood_ratio_source_minus_estimate": 8565.252691817775,
+ "likelihood_ratio_over_n_id": 0.4929358132952219,
+ "fraction_within_delta_of_source": 1.0,
+ "worst_abs_error_from_source": 0.006622729061381085,
+ "estimate_gauge_fixing_cost": 9.078605110253648,
+ "peak_memory_gigabytes": 5.556844,
+ "wall_seconds": 10771.411889591953
+}
