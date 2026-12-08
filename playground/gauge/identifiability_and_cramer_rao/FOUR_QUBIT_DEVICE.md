@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -789,7 +789,7 @@ The entries with target ±1 are the *survival* entries: the gate maps a Pauli to
   - This lowers the deviance by up to 200–210 at $x\approx0.25$–$0.5$.
   - But for $s_g>1$ it subtracts a multiple of the identity from a rank-4 Choi matrix. Its 252 zero eigenvalues turn negative: the channel is not completely positive. The fit cannot go there.
 
-**Explanation (hypothesis): the bias of a squared norm.** [Derived here.]
+**Explanation (hypothesis): the bias of a squared norm.** [Derived here.] **Refuted on 2026-12-08 in its $1/m$ form (7.11): the bias falls as $1/\sqrt m$, and it is not the optimizer.** The text below is kept as it was.
 - Incoherent noise enters the model as the squared norms of the small Kraus operators: $w = \sum_{k\ge2}\lVert K_k\rVert^2/d$.
 - If the estimate is $\hat K_k = K_k+\delta K_k$ with zero-mean noise $\delta K_k$, then $\mathbb E\,\hat w = w + \sum_{k\ge2}\mathbb E\lVert\delta K_k\rVert^2/d \;>\; w$, because the cross term has zero mean. This is the same reason $|\hat x|^2$ overestimates $|x|^2$ for a noisy vector.
 - Noise without a preferred direction in operator space adds, on average, a depolarizing-like channel: uniform over the Paulis, as in Fig. 5b.
@@ -842,7 +842,7 @@ The hypothesis has testable predictions; the tests are in 7.8, deferred. One pre
 
 ### 7.8 Deferred: two diagnostic fits for the systematic error
 
-[Proposed 2026-12-05; deferred at D3. Prepared to run 2026-12-08, not run yet: launcher step `stage3_rehearsal.sh diagnostic`, analysis script 45; changes against the plan below at the end of this section.] These fits would find the *cause* of the extra one-qubit incoherent weight of 7.5. They are not needed for the device run or for its error bars, for three reasons:
+[Proposed 2026-12-05; deferred at D3. Run 2026-12-08 (launcher step `stage3_rehearsal.sh diagnostic`, analysis script 45); results in 7.11; changes against the plan below at the end of this section.] These fits would find the *cause* of the extra one-qubit incoherent weight of 7.5. They are not needed for the device run or for its error bars, for three reasons:
 - **The design and the device data do not depend on the cause.** The error stays below $\delta$ at the ×2 truth (largest 56 % of $\delta$), and all four criteria pass with it included (7.2).
 - **The device bootstrap measures the bias anyway** (R6, 7.7). Replicates are simulated from the estimate and fitted with the same procedure. A shift the procedure adds, whether from the estimator or from the optimizer, shows as bootstrap mean − estimate.
 - **The correction is the same for both causes.** Subtracting the bootstrap bias (7.5, last item) works for any shift that the procedure adds reproducibly.
@@ -1109,6 +1109,205 @@ $\sigma$: the vT width of the design prior, the pre-registered prediction. Peak 
 - **R6** (bias of the one-qubit incoherent weight) stays in the device analysis, with the same motivation as before.
 
 **Next:** Stage 4 (unchanged from 7.7). Decide on the tight-rule fit of d0 (14 h, Baldur) only if separate state and measurement errors are wanted for the device report.
+
+### 7.11 Results of the two diagnostic fits (2026-12-08)
+
+[Numerical: Baldur, 2026-12-08, commit 01abf37, `stage3_rehearsal.sh diagnostic`, 2 cores each: test 1 4.42 h (cap of 20 iterations), test 2 3.19 h (15 iterations, relative rule); notebook [`../diagnostic_fits_4q.ipynb`](../diagnostic_fits_4q.ipynb), figures `4q_diagnostic_*`.] The design of the tests is in 7.8. The references are `d0_T3_fz1` and `d1_T3_fz1` (7.10).
+
+**Answers in brief.**
+1. **Not the optimizer.** Without sampling noise the one-qubit incoherent weight ends at 1.01× the truth's, and is at 1.05× at the iteration where a sampled fit would have stopped (iteration 10, the matched stop of 7.8). The optimizer leaves 11 % of the 0.42 excess.
+2. **Not the squared-norm bias of 7.5.** At 4× the shots the excess falls to $0.56\pm0.05$ of its value, i.e. as $m^{-0.42\pm0.07}$: consistent with $1/\sqrt m$ (1.1 standard deviations away), not with $1/m$ (6 standard deviations away).
+3. **What it is, empirically: about $2\sigma$ per one-qubit gate**, with $\sigma$ the LAN width of the small Choi eigenvalues at the truth, the same at both shot levels.
+4. **No design within the $10^6$-shot budget removes it** (Figure 5 below). It has to be corrected by the bootstrap (R6) and stated in the report.
+
+![Test 1](figures/4q_diagnostic_test1.png)
+
+*Figure 1. (a) Mean one-qubit incoherent weight over the truth's after every outer iteration. (b) Decrease of the reducible cost $R$ per outer iteration against the stopping thresholds; the exact fit's own threshold falls with $R$, so it runs to the cap.*
+
+- **Both diagnostic fits follow the same path for two iterations** (1.66, then about 1.8), then part. The exact fit falls towards 1 (1.048 at the matched stop, 1.011 at the cap).
+- **The fit at 4× the shots levels off at 1.23** over its last five iterations (1.24 → 1.232), while the exact fit is still falling at the same iterations (1.06 → 1.02). The plateau is a stationary point of the sampled likelihood, in line with the scan of 7.5 (Fig. 5c).
+- **A tighter stopping rule would not help.** At the cap the exact fit's errors are 0.1–0.2σ (median $|e| = 1.2\times10^{-4}$, worst $1.3\times10^{-3}$).
+
+![Test 2](figures/4q_diagnostic_test2.png)
+
+*Figure 2. (a) Excess incoherent weight per gate at $m = 430$ (two datasets) and $m = 1720$, with the $m = 430$ mean scaled by 1/2 and 1/4. (b) The one-qubit mean on logarithmic axes, one standard deviation error bars.*
+
+| | $m = 430$ (d0, d1) | $m = 1720$ | ratio | exponent $\alpha$ (shift $\propto m^{-\alpha}$) |
+|---|---|---|---|---|
+| one-qubit excess incoherent weight, mean per gate | $2.00\times10^{-3}$ | $1.12\times10^{-3}$ | $0.56\pm0.05$ | $0.42\pm0.07$ |
+| one-qubit extra survival decay, mean per gate | $2.14\times10^{-3}$ | $1.16\times10^{-3}$ | 0.54 | 0.44 |
+| excess without the optimizer part of test 1 | $1.78\times10^{-3}$ | $1.00\times10^{-3}$ | 0.56 | 0.41 |
+
+- **How the uncertainty was estimated** [Inferred]: the spread of one dataset comes from the two at $m = 430$ ($\overline{(e_{\rm d0}-e_{\rm d1})^2}/2$ per gate). This assumes independent gates and a spread that scales as $1/\sqrt m$; only one dataset exists at $m = 1720$.
+- **The hypothesis of 7.5 is refuted in its $1/m$ form.** The derivation there assumed zero-mean noise in the Kraus operators. A maximum-likelihood estimate need not have that.
+
+![In units of the predicted width](figures/4q_diagnostic_sigma_units.png)
+
+*Figure 3. (a) Every small Choi eigenvalue $\mu_2,\mu_3,\mu_4$ of every one-qubit gate: estimate minus truth in units of its LAN width $\sigma$ against its resolution $u = \mu/\sigma$. Black: the bias of a lone rate at its boundary, $\sigma[\phi(u)-u\Phi(-u)]$ (the estimate $\max(X,0)$ of $X\sim\mathcal N(r,\sigma^2)$, report appendix "Why LAN overstates the error of unresolved rates"). (b) The sum per gate, one-qubit gates and CZ–CZ.*
+
+| mean excess in units of $\sigma$ | $\mu_2$ | $\mu_3$ | $\mu_4$ | sum | mean $u$ |
+|---|---|---|---|---|---|
+| one-qubit, $m = 430$, d0 / d1 | 0.97 / 1.12 | 0.69 / 0.58 | 0.28 / 0.27 | 1.94 / 1.96 | 1.57 |
+| one-qubit, $m = 1720$ | 1.08 | 0.75 | 0.36 | 2.18 | 3.14 |
+| CZ–CZ, $m = 430$, d0 / d1 | 0.01 / −0.55 | −0.41 / −0.67 | −0.07 / −0.53 | −0.47 / −1.75 | 4.58 |
+| CZ–CZ, $m = 1720$ | −1.74 | −1.02 | −0.37 | −3.13 | 9.17 |
+
+- **About $2\sigma$ of incoherent weight per one-qubit gate, independent of the resolution between $u\approx1.5$ and 3.**
+  - The split $1.0 : 0.7 : 0.3$ partly reflects sorting: the three small eigenvalues lie within about $1\sigma$ of each other. Their sum does not depend on the sorting.
+  - A lone rate at its boundary gives 10 to 2000 times less ($0.03\sigma$ at $u = 1.5$, $0.0004\sigma$ at $u = 3$), and its bias falls steeply with $u$; the data do not fall.
+- **An empirical rule.** $\Delta w/w \approx \sum_k b_k\sigma_k/\sum_k\mu_k\approx(2/3)/\bar u$, with $b = (1.05, 0.67, 0.30)$ pooled over the three sampled fits.
+  - It predicts 1.433× and 1.216×; the fits gave 1.42× and 1.23×.
+  - It is established only for the one-qubit gates at $\bar u\in[1.5, 3]$.
+- **Mechanism: open** [Inferred, not tested]. It is not the boundary of one small rate. A candidate is an effect of the rank-4, completely positive model as a whole:
+  - the fit can turn the small Kraus operators towards directions outside the truth's support, to absorb sampling noise there;
+  - positivity lets it absorb only the part that adds weight;
+  - when the small eigenvalues are not well above the noise, this is not a small perturbation, and its size scales with the noise amplitude, $\propto1/\sqrt m$.
+- **CZ–CZ, resolved at $u\approx4.6$–9, is not inflated but deflated.** The deficit is −0.4 to −1.8$\times10^{-3}$ in the three sampled fits and 0 with exact data. Its scaling cannot be read from one dataset at $m = 1720$. Still open, as in 7.5.
+- **$\Lambda/n_{\rm id}$ rises from 0.47–0.48 to 0.62 at 4× the shots,** towards the value of about 1 of local asymptotic normality. The shortfall of 7.3 shrinks with the resolution.
+
+![Error bars](figures/4q_diagnostic_error_bars.png)
+
+*Figure 4. Errors over the pre-registered van Trees width: all other elements (grey) and the one-qubit survival entries, decay-signed (coloured). At $m = 1720$ the width is the one at $m = 430$ divided by 2, a lower bound of the van Trees width there (its prior term does not scale with $m$).*
+
+| coverage of $\pm1.96\sigma^{\rm vT}$ | d0 | d1 | 4× shots | exact |
+|---|---|---|---|---|
+| one-qubit survival entries (2040) | 23.6 % | 5.5 % | 8.9 % | 100 % |
+| CZ–CZ survival entries (255) | 96.9 % | 60.0 % | 12.5 % | 100 % |
+| all other elements (585 225) | 97.5 % | 97.2 % | 91.9 % (lower bound) | 100 % |
+| mean decay-signed $z$, one-qubit survival entries | 3.25 | 3.32 | 3.56 | 0.08 |
+
+- **Every element is within δ in every fit** (worst $7.4\times10^{-3}$). The pre-registered error bars do not hold on the one-qubit survival entries: they are shifted by 3.3–3.6σ, and the shift does not shrink in units of σ with more shots.
+- **The same holds for everything derived from them on the device:** one-qubit incoherent weight and infidelity, unless corrected.
+
+![Design](figures/4q_diagnostic_design.png)
+
+*Figure 5. (a) Mean resolution $\bar u$ of the one-qubit small eigenvalues for every design evaluated in Stage 2, at its full-budget shots per circuit, for the priors ×1, ×2, ×4; shaded: the range where the rule is established. (b) The one-qubit ratio the rule predicts (hollow: extrapolated), with the two observed values.*
+
+- **The calibrated device level (×1) sits below the tested range.** At the chosen design (2300, 40) it has $\bar u\approx1.0$; the rule, extrapolated, predicts 1.65×.
+- **Within the fixed total of $10^6$ shots, more circuits and longer sequences resolve the rates better than more shots per circuit.** More shots per circuit help on their own (test 2), but under the cap they cost circuits. Why: 7.13.
+  - At ×2, $\bar u$ is 0.8, 1.2, 1.5 for N = 1400, 1750, 2300 at $L = 40$.
+  - $\bar u$ is 1.5 → 1.8 from $L = 40$ to 64 at N = 2300.
+  - The best evaluated design (2300, 64) predicts 1.37× instead of 1.44× at ×2. It was not recommended at 6.9 because of its fit time: 6.3 h per fit at the cap of 20 iterations, $B = 30$. At the measured 10–14 iterations it would be about 3.4–4.8 h [Inferred: 1.6 times the 2.1–3.0 h of 7.10].
+  - Designs beyond N = 2300 were not evaluated.
+  - **Caveat (7.13):** at two qubits the same $\bar u$ gives no such bias, so a larger $\bar u$ at another design is not proof of a smaller bias.
+- **Removing the bias by design is far outside the budget.** CZ–CZ is not inflated from $u\approx4$. For the one-qubit gates to reach that at the chosen design takes about 9× the shots per circuit: $8.7\times10^6$ shots at ×2 and $1.9\times10^7$ at ×1, against the cap of $10^6$.
+- **The design pipeline already flagged the rates as unresolved.** Its $m_{\rm rate}$ ($u\ge2$ for all small eigenvalues) is 945 at ×2 and 2082 at ×1 for the chosen design, against $m = 430$. The selection used the van Trees widths of the elements instead (6.9, `selection.json`).
+
+#### What this changes
+
+- **7.5's explanation is replaced** by the empirical description above. The report's Section 6, item 3 ("finite-sample bias of a squared norm") needs the same change.
+- **D3 stands; the design is not changed for this.**
+- **R6 is the remedy, and becomes required, not optional.**
+  - **Why the bootstrap should reproduce it** [Inferred, not tested]: the replicates start from the estimate, whose one-qubit eigenvalues sit at $u\approx2.2$, inside the tested range. A bias of a fixed number of σ there would be the same in the replicates.
+  - **What to report:** the one-qubit incoherent weights and infidelities both uncorrected and bias-corrected, and the one-qubit survival-entry error bars with the bias stated.
+- **Possible next simulations** (for discussion; each about 2.5 h on 2 Baldur cores):
+  1. a bootstrap check of R6: 2–4 replicates from the d0 estimate, comparing replicate mean − estimate with estimate − truth (prepared: 7.12);
+  2. a ×1 truth (the device level, $\bar u\approx1.0$; 7.13);
+  3. design evaluations beyond N = 2300, which need no fits (proposed: 7.13).
+
+### 7.12 Plan: the bootstrap check of the bias correction (prepared 2026-12-08, not run)
+
+**Question.** On the device there is no truth. R6 measures the bias with the parametric bootstrap: bootstrap bias $b^* = \overline{\theta^*} - \hat\theta$ (replicate mean minus estimate), corrected estimate $\tilde\theta = \hat\theta - b^* = 2\hat\theta - \overline{\theta^*}$ [Source: Efron and Tibshirani 1993, Sec. 10.6, as cited in the report]. This works only if the bias at the estimate equals the bias at the truth. The rehearsal has a truth, so it can test this.
+
+**Design.**
+- 4 replicates: 2 simulated from the estimate of `d0_T3_fz1`, 2 from `d1_T3_fz1`; sampling seeds $5000 + 100k + r$ (dataset $k$, replicate $r$).
+- Each replicate is fitted exactly like its source: perturbed-target start, T3 rule, freeze 1, $m = 430$.
+- 2 cores each, all 8 cores: this is the device bootstrap layout of D1 (4 workers × 2 cores). It also measures the fit time with 4 fits at once, which D1 assumed to be up to 20 % slower [Inferred at 7.7].
+- Code: `35_rehearsal_4q.py bootstrap`, launcher `stage3_rehearsal.sh bootcheck`, analysis `46_bootstrap_check_4q.py` (figure `4q_bootstrap_check.png`). Commands in [`../../baldur/README.md`](../../baldur/README.md).
+- Smoke-tested on the laptop with the fit replaced by a stub (simulation, gauge fixing, outputs and analysis; no fit).
+- Time: one fit time with contention, about 2.5–3.5 h [Inferred]. Memory: about 23 GB in total.
+
+**Why 2 replicates per source suffice for the question.** [Numerical: `fits/d*_T3_fz1.npz`.] The one-qubit mean excess is $1.998\times10^{-3}$ (d0) and $2.011\times10^{-3}$ (d1). From the per-gate differences, one dataset's one-qubit mean has a standard deviation of about $1.6\times10^{-4}$ (assuming independent gates). The mean of 2 replicates is then known to about $1.1\times10^{-4}$, i.e. ±0.02 in the ratio to the truth's weight ($4.8\times10^{-3}$). Combined with the source's own noise, the corrected ratio is known to about ±0.04 per source. Per-element bias and per-element spreads need more replicates; they are not the goal here.
+
+**Pre-registered expectation** (written before the run).
+- **Bootstrap excess on the one-qubit gates: $2.0\times10^{-3}$ per gate**, the actual excess. Two readings of 7.11 give the same number:
+  - as a fixed number of σ: about $2\sigma$ per gate, and σ at the estimate is assumed close to σ at the truth;
+  - as the relative rule $(2/3)/\bar u$: at the estimate $\bar u\approx1.42\times1.57\approx2.2$, so $0.30\,w(\hat\theta) = 0.30\times6.8\times10^{-3} = 2.0\times10^{-3}$.
+- **Outcome classes** for the corrected one-qubit ratio $\tilde w/w_{\rm truth}$, per source:
+  - works: within $1.00\pm0.10$ for both sources (about 2.5 standard deviations);
+  - partial: the bootstrap captures 50–90 % of the actual excess;
+  - fails: it captures less than 50 %. R6 would then need another correction, for example the simulated bias at the ×1 and ×2 priors.
+- Also read: the error-bar coverage of the one-qubit survival entries after correction (before: 23.6 % and 5.5 %); the replicates' $\Lambda/n_{\rm id}$ against the data's 0.48 (does the bootstrap reproduce the shortfall of 7.3?); the replicates' deviance against the data's (the reference of the goodness-of-fit test).
+
+### 7.13 Why more circuits resolve the rates better, a two-qubit check of the 2σ rule, and proposed design evaluations (2026-12-08)
+
+[Numerical: `scripts/47_design_rate_resolution_4q.py` on the 12 Stage-2 evaluations; the two-qubit check from the refits of [`../noise_mismatch_2q.ipynb`](../noise_mismatch_2q.ipynb) (`data/ptm_refits/default_*`, truths and widths in `data/noise_mismatch/fisher_*_n42_*`), no new fit.]
+
+**Answers in brief.**
+1. **More shots per circuit do help** (test 2: 1.42 → 1.23 at 4× the shots). Under the cap of $10^6$ shots, however, more shots per circuit means fewer circuits, and fewer circuits lose more information on the one-qubit rates than the extra shots bring.
+2. **The 2σ rule does not hold at two qubits.** At $u\approx2$–4, where it held at four qubits, the two-qubit refits show no inflation. So $\bar u$ alone does not set the bias, and the extrapolation to the ×1 device level (1.65×) is uncertain in both directions.
+3. **A ×1 truth has never been fitted at four qubits.** Every four-qubit fit so far used the ×2 truth.
+4. **Proposed:** design evaluations at N = 3500 and 4600 (about 40 min on Baldur, no fits), to see whether the information per circuit keeps rising beyond N = 2300.
+
+![Resolution of the one-qubit rates per design](figures/4q_design_rate_resolution.png)
+
+*(a) One-shot information per circuit on the one-qubit small Choi eigenvalues against N. (b) Mean one-qubit resolution $\bar u$ at the full budget against $N L_{\max}$, about proportional to the fit time; shaded: the range where the 2σ rule was measured.*
+
+#### Why more circuits help at a fixed total
+
+[Derived here.] The LAN width of a small eigenvalue falls exactly as $1/\sqrt m$, $\sigma(m) = \sigma_1/\sqrt m$. Let $I = 1/\sigma_1^2$ be the information from one shot of every circuit. Then $u^2 = \mu^2 m I$, and at a fixed total $M = Nm$:
+
+$$u^2 = \mu^2\, M\, \frac{I(N, L_{\max})}{N}.$$
+
+So the split between circuits and shots matters only through $I/N$, the information per circuit. If $I$ grew in proportion to $N$, the split would not matter. It grows much faster:
+
+| one-shot information per circuit, one-qubit eigenvalues | N = 1400 | 1750 | 2300 |
+|---|---|---|---|
+| ×1, $L_{\max} = 40$ | 0.36 | 0.96 | 1.72 |
+| ×2, $L_{\max} = 40$ | 0.23 | 0.56 | 0.95 |
+
+- From N = 1750 to 2300 (×1.31), the information per circuit rises ×1.7–1.8. So $I$ grows about as $N^3$ in this range.
+- **Why** [Inferred, consistent with 6.3–6.4]: σ is the marginal width of the eigenvalue after all 17 376 identifiable parameters are estimated jointly. Near $N_{\rm id} = 1159$, many directions are nearly degenerate with the rates, and the Fisher information spent on separating them is lost to the rates. New circuits lift these near-degeneracies: the smallest relative Fisher eigenvalue rises 14× from N = 1400 to 2300 at ×2 (1.0e-6 → 1.4e-5). More shots multiply the whole Fisher matrix by $m$ and leave the degeneracies as they are.
+- **Depth** helps for a different reason: incoherent errors accumulate along the sequence. At N = 2300, ×2: 0.55, 0.95, 1.34 for $L_{\max}$ = 24, 40, 64, up to the useful depth $L^*\approx68$ (3.4).
+- **Limit.** Far above $N_{\rm id}$ the near-degeneracies are gone, $I/N$ levels off, and then the split no longer matters. Where that happens is not known; the evaluations below measure it.
+
+#### The 2σ rule at two qubits
+
+The 2Q noise-mismatch refits are fits of known truths at six noise strengths, 10 datasets each (TRANSFERABILITY 3.2; gate set 2QXYICZ, Kraus rank 4, "default" T3-like settings, no freeze). Their truths store the small Choi eigenvalues and their one-shot LAN widths, computed the same way as at four qubits. The excess is in units of $\sum_k\sigma_k$ per gate; at four qubits the rule $\sum_k b_k\sigma_k$ gives about 0.67 in these units.
+
+| design ($N$, $m$, $L_{\max}$; $N/N_{\rm id}$) | truth $s$ | mean $u$ per gate | $w$(estimate) / $w$(truth), 6 gates (± 1 standard error of the mean of 10) | excess / $\sum_k\sigma_k$ | rule prediction |
+|---|---|---|---|---|---|
+| (400, 150, 32; 1.92) | 0.025 | 0.02–0.03 | 0.52–1.31 (±0.18–0.40) | −0.01 to 0.01 | 22–40 |
+| | 0.05 | 0.06–0.11 | 0.64–1.50 (±0.13–0.27) | −0.03 to 0.05 | 7–12 |
+| | 0.1 | 0.19–0.35 | 0.99–1.32 (±0.06–0.13) | 0.00 to 0.09 | 2.9–4.4 |
+| (600, 2200, 28; 2.88) | 0.15 | 2.0–4.1 | 1.00–1.04 (±0.01–0.04) | 0.00 to 0.12 | 1.16–1.33 |
+| | 0.3 | 4.8–9.6 | 0.96–1.06 (±0.01–0.02) | −0.24 to 0.30 | 1.07–1.14 |
+| | 0.6 | 5.5–10.7 | 0.97–1.03 (±0.01–0.02) | −0.21 to 0.24 | 1.06–1.12 |
+| **4Q, one-qubit gates** (2300, 430, 40; 1.99) | ×2 | 1.57 | **1.42** | **0.65** | 1.43 |
+
+- **At the same resolution, no inflation at two qubits.** At $u\approx2$–4 (truth 0.15) the two-qubit gates come out at 1.00–1.04 of the truth, against 1.16–1.33 by the rule.
+- **Nor at the same distance from the identifiability threshold.** The design at 0.05 has $N/N_{\rm id} = 1.92$, as the four-qubit design (1.99). Its rates are unresolved, and the estimates scatter around the truth without a systematic excess.
+- **So $\bar u$ is not the whole story.** What differs is the dimension: a four-qubit gate is a 16-dimensional channel, and each of its three small Kraus operators has 256 entries, against 16 at two qubits. This fits the candidate mechanism of 7.11 (the fit turns the small Kraus operators towards directions outside the truth's support, and positivity keeps only the part that adds weight) [Inferred, not tested]. The two-qubit refits also differ in gate set, optimizer settings and freeze.
+- **Consequences.**
+  - The rule stays an empirical description of the four-qubit one-qubit gates at (2300, 40), $\bar u\in[1.5, 3.2]$.
+  - At the ×1 device level ($\bar u\approx1.0$) the bias may be larger or smaller than the extrapolated 1.65×.
+  - A design with a larger $\bar u$ is not proof of a smaller bias: only a fit at that design shows it.
+  - The bootstrap check (7.12) stays well-posed: its replicates come from estimates at $\bar u\approx2.2$, inside the measured range, at the same design.
+
+#### The ×1 truth
+
+- **At four qubits, every fit used the ×2 truth** (seed 42): d0, d1, tests A and B, their freeze refits, and both diagnostic fits (Section 4, Stage 3; 7.9–7.11). The ×1 prior entered only the design evaluations, as Fisher widths.
+- **At two qubits, truths below the design noise were fitted** (the table above, and TRANSFERABILITY 3.2), without one-qubit inflation, but that does not transfer, as shown above.
+- **The device may sit at either level**: ×1 is its calibration, and the two-qubit device had 1–3.7 times the ×1 incoherent weight (3.4). The 1.65× extrapolated for ×1 is therefore the case that matters most, and it is the least tested.
+- **What a ×1 fit would need** (not prepared): the ×1 prior with seed 42 in the rehearsal folder (`34_device_design_4q.py prior --scale 1`, 10–20 min), the widths at that truth (one evaluation, 30 min), and an option of script 35 to fit a truth at another scale. Then 2 datasets on 4 cores: one fit time, about 2–3 h.
+
+#### Proposed design evaluations (for decision; none run)
+
+At the full budget $m = \lfloor 10^6/N\rfloor$, rounded down to a multiple of 10, each at ×1 and ×2, through the existing step `stage2_design.sh round2` (commands in [`../../baldur/README.md`](../../baldur/README.md)). Each evaluation takes about 30–45 min and 7 GB on 2 cores; 4 run at once.
+
+| wave | design | $m$ | jobs of ≤ 100 circuits | $N L_{\max}$ / chosen | fit time at 10–14 iterations [Inferred: ∝ $N L_{\max}$] | B = 50 on 4 workers |
+|---|---|---|---|---|---|---|
+| 1 | (3500, 40) | 280 | 35 | 1.52 | 3.2–4.6 h | 42–60 h |
+| 1 | (4600, 40) | 210 | 46 | 2.00 | 4.2–6.0 h | 55–78 h |
+| 2, if 1 shows a gain | (4600, 24) | 210 | 46 | 1.20 | 2.5–3.6 h | 33–47 h |
+| 2, if 1 shows a gain | (6900, 24) | 140 | 69 | 1.80 | 3.8–5.4 h | 49–70 h |
+| chosen | (2300, 40) | 430 | 23 | 1 | 2.1–3.0 h (measured) | 28–39 h |
+
+- **Wave 1 asks one question:** does the information per circuit keep rising beyond N = 2300 at fixed depth? If it levels off, more circuits buy nothing, and wave 2 is not needed.
+- **Wave 2 looks for the cheapest fit** that reaches a given $\bar u$. Short sequences on many circuits keep $N L_{\max}$, and with it the fit and the bootstrap, near the 48-hour rule.
+- **Read from each evaluation** (script 47): $\bar u$ and the information per circuit; also the worst van Trees and LAN errors, the conditioning, and the rare outcomes, which grow as $m$ falls.
+- **Do not run `select`** afterwards: it would rewrite `selection.json`, the record of D2.
+- **A design change would also need:** a confirming rehearsal fit at the new design (the caveat above), the device cost of 1.5–3 times the jobs, and a re-decision of D1 and D2.
 
 ## 8. Checkpoint 3: device
 

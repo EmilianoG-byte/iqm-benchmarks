@@ -39,6 +39,12 @@ Modes:
              reducible cost goes to 0 (see `matched_stopping_iteration` in script 45).
              Every fit JSON holds "systematic": incoherent weight per gate (estimate, truth, ratio) and the extra decay
              of the survival entries per gate (`systematic_error_summary`).
+4. bootstrap one parametric bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12): data simulated from the
+             estimate of --source (a fit in <rehearsal>/fits, e.g. d0_T3_fz1) with sampling seed 5000 + 100 k + r
+             (k: the source's dataset, r: --replicate), fitted exactly as the source fit (same start, settings and
+             freeze). Saves the errors of all gauge-fixed PTM elements against the source estimate (what the device
+             bootstrap sees) and against the truth, and the incoherent weights of both comparisons
+             -> <rehearsal>/fits/bootstrap/<source>_r<r>.npz and .json. Analysis: script 46.
 
 Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
@@ -47,6 +53,7 @@ Usage:
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --truth gates_spam
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --exact            (diagnostic test 1)
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --shot-factor 4    (diagnostic test 2)
+    python 35_rehearsal_4q.py bootstrap --rehearsal-dir <dir2> --source d0_T3_fz1 --replicate 0
 """
 import argparse
 import json
@@ -68,6 +75,8 @@ import ptm_design
 
 PROBE_SEED = 4242
 DATASET_SEED_OFFSET = 1000
+BOOTSTRAP_SEED_OFFSET = 5000                     # replicate seeds: 5000 + 100 * source dataset + replicate
+BOOTSTRAP_REPLICATES_PER_SOURCE = 100
 HALF_NORMAL_MEDIAN = 0.6745                      # median of |Z| for a standard Gaussian Z
 
 
@@ -408,6 +417,86 @@ def mode_fit(arguments):
     print(json.dumps(summary, indent=1, default=float))
 
 
+def bootstrap_seed(source_dataset: int, replicate: int) -> int:
+    """Sampling seed of bootstrap replicate `replicate` of the fit of dataset `source_dataset`: distinct from the dataset
+    seeds 1000 + k and from the replicates of every other source dataset (up to 100 replicates per source)."""
+    if not 0 <= replicate < BOOTSTRAP_REPLICATES_PER_SOURCE:
+        raise ValueError(f"replicate must lie in [0, {BOOTSTRAP_REPLICATES_PER_SOURCE}), got {replicate}")
+    return BOOTSTRAP_SEED_OFFSET + BOOTSTRAP_REPLICATES_PER_SOURCE * source_dataset + replicate
+
+
+def mode_bootstrap(arguments):
+    """One parametric bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12): data simulated from the fit's
+    estimate, fitted exactly like the source fit, compared with the estimate (the replicate's "truth") and with the truth."""
+    rehearsal_dir = arguments.rehearsal_dir
+    settings = json.loads((rehearsal_dir / "run.json").read_text())
+    source_json = rehearsal_dir / "fits" / f"{arguments.source}.json"
+    source_summary = json.loads(source_json.read_text())
+    if source_summary["truth"] != "model" or source_summary.get("exact_probabilities") or source_summary.get("shot_factor", 1) != 1:
+        raise SystemExit(f"{arguments.source}: the bootstrap check needs a sampled fit of the rank-4 truth at m_run "
+                         f"(truth 'model', no --exact, no --shot-factor)")
+    label = f"{arguments.source}_r{arguments.replicate}"
+    output = rehearsal_dir / "fits" / "bootstrap" / f"{label}.npz"
+    if output.exists():
+        print(f"{output} exists; nothing to do")
+        return
+    output.parent.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
+    source_arrays = np.load(source_json.with_suffix(".npz"))
+    source_estimate = (source_arrays["estimate_kraus"], source_arrays["estimate_povm"], source_arrays["estimate_state"])
+    selection = settings["selection"]
+    num_circuits, L_max, delta = selection["N"], selection["L_max"], settings["delta"]
+    num_shots = source_summary["num_shots"]
+    fit_settings, freeze_outer = source_summary["settings"], source_summary["freeze_outer"]
+    seed = bootstrap_seed(source_summary["dataset"], arguments.replicate)
+    target = device_prior.target_gate_set(settings["gate_set"])
+    num_gates = target["kraus"].shape[0]
+    truth = load_operators(rehearsal_dir / "priors" / "x2.npz")
+    sequences = design_sequences_dict(num_gates, num_circuits, L_max, settings["design_seed"])
+    frequencies, _ = device_fit.simulate_frequencies(source_estimate, sequences["gate_indices"], num_shots, seed)
+    initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
+    print(f"[bootstrap {label}] data from the estimate of {arguments.source} (seed {seed}); {num_circuits} circuits, L_max {L_max}, "
+          f"m {num_shots}; settings {fit_settings}, freeze {freeze_outer} (as the source fit)", flush=True)
+    replicate_estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, truth,
+                                                settings=fit_settings, freeze_outer=freeze_outer)
+
+    deviance_estimate = device_fit.deviance(replicate_estimate, frequencies, sequences["gate_indices"], num_shots)
+    deviance_source = device_fit.deviance(source_estimate, frequencies, sequences["gate_indices"], num_shots)
+    _, replicate_elements, replicate_gauge = device_fit.gauge_fixed_elements(replicate_estimate, target["kraus"])
+    _, source_elements, _ = device_fit.gauge_fixed_elements(source_estimate, target["kraus"])
+    _, truth_elements, _ = device_fit.gauge_fixed_elements(truth, target["kraus"])
+    errors_from_source = replicate_elements - source_elements
+    errors_from_truth = replicate_elements - truth_elements
+    design_label = f"N{num_circuits}_L{L_max}_x2"
+    num_identifiable = json.loads((rehearsal_dir / "points" / f"{design_label}.json").read_text())["num_identifiable"]
+    replicate_kraus = np.asarray(replicate_estimate[0])
+    timing = trajectory_summary(record)
+    trajectory = record["trajectory"]
+    summary = dict(label=label, source=arguments.source, source_dataset=source_summary["dataset"], replicate=arguments.replicate,
+                   sampling_seed=seed, settings=fit_settings, freeze_outer=freeze_outer, N=num_circuits, L_max=L_max, num_shots=num_shots,
+                   # the replicate against its own truth (the source estimate): what the device bootstrap measures
+                   systematic_from_source=systematic_error_summary(replicate_kraus, source_arrays["estimate_kraus"], errors_from_source, target["kraus"]),
+                   # the replicate against the rehearsal truth: for reference only
+                   systematic_from_truth=systematic_error_summary(replicate_kraus, np.asarray(truth[0]), errors_from_truth, target["kraus"]),
+                   fit_seconds=record["fit_seconds"], seconds_before_first_block=timing["seconds_before_first_block"],
+                   seconds_per_outer_iteration=timing["seconds_per_outer_iteration"],
+                   num_outer_iterations=1 + max(entry["outer_iteration"] for entry in trajectory) if trajectory else 0,
+                   convergence_reason=record["convergence_reason"],
+                   stopped_on_tolerance="no convergence" not in record["convergence_reason"].lower(),
+                   initial_deviance=record["initial_deviance"], final_deviance=deviance_estimate, deviance_at_source=deviance_source,
+                   likelihood_ratio_source_minus_estimate=deviance_source - deviance_estimate,
+                   likelihood_ratio_over_n_id=(deviance_source - deviance_estimate) / num_identifiable,
+                   fraction_within_delta_of_source=float(np.mean(np.abs(errors_from_source) <= delta)),
+                   worst_abs_error_from_source=float(np.abs(errors_from_source).max()),
+                   estimate_gauge_fixing_cost=replicate_gauge["cost"], peak_memory_gigabytes=ddd.peak_memory_gigabytes(),
+                   wall_seconds=time.perf_counter() - started)
+    save_record(output, record, extra_arrays=dict(errors_from_source=errors_from_source, errors_from_truth=errors_from_truth,
+                                                  estimate_kraus=replicate_kraus, estimate_povm=np.asarray(replicate_estimate[1]),
+                                                  estimate_state=np.asarray(replicate_estimate[2]), frequencies=np.asarray(frequencies)))
+    output.with_suffix(".json").write_text(json.dumps(summary, indent=1, default=float))
+    print(json.dumps(summary, indent=1, default=float))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -433,11 +522,15 @@ def main():
                      help="diagnostic test 1 (FOUR_QUBIT_DEVICE.md 7.8): fit the truth's exact probabilities; m_run stays in the cost")
     fit.add_argument("--shot-factor", type=int, default=1,
                      help="diagnostic test 2 (FOUR_QUBIT_DEVICE.md 7.8): this many times m_run shots, in sampling and cost")
+    bootstrap = sub.add_parser("bootstrap", help="one bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12)")
+    bootstrap.add_argument("--rehearsal-dir", type=Path, required=True)
+    bootstrap.add_argument("--source", required=True, help="stem of the source fit in <rehearsal>/fits, e.g. d0_T3_fz1")
+    bootstrap.add_argument("--replicate", type=int, required=True, help="replicate index r (sampling seed 5000 + 100 k + r)")
     arguments = parser.parse_args()
     if arguments.mode == "fit" and (arguments.shot_factor < 1 or (arguments.exact and arguments.shot_factor != 1)):
         parser.error("--shot-factor must be a whole number >= 1, and is not combined with --exact (with exact data it "
                      "would only rescale the cost, and with it the stopping rule in nats)")
-    {"probe": mode_probe, "setup": mode_setup, "fit": mode_fit}[arguments.mode](arguments)
+    {"probe": mode_probe, "setup": mode_setup, "fit": mode_fit, "bootstrap": mode_bootstrap}[arguments.mode](arguments)
 
 
 if __name__ == "__main__":

@@ -40,7 +40,7 @@
 \title{\vspace{-6mm}\textbf{Experiment design for four-qubit gate set tomography on IQM Garnet}\\[2pt]
 \large Design protocol, simulated rehearsal, and resource estimates}
 \author{Emiliano Godinez}
-\date{Status of 7 December 2026, before the device run}
+\date{Status of 8 December 2026, before the device run}
 
 \setcounter{tocdepth}{1}
 \begin{document}
@@ -55,8 +55,10 @@ to 40, with 430 shots each} ($9.9\times10^{5}$ shots, about 5 minutes of executi
 Before any data, it predicts a worst-element error of $4.3\times10^{-3}$ (95\,\% half-width) if the device is twice as
 noisy as its calibration, against a target of $10^{-2}$. In four simulated four-qubit experiments, including truths
 outside our model, every element landed within the target and the error distribution matched the prediction to within
-about 15\,\%, on the conservative side. The simulations also exposed a systematic error and an optimizer trap, both now
-understood. Fitting the device data and running the bootstrap take about 1.5 days on our 8-core server.
+about 15\,\%, on the conservative side. The simulations also exposed an optimizer trap, now avoided, and a systematic
+overestimate of the one-qubit incoherent error. Two diagnostic fits show that the latter is a bias of the estimator, not
+of the optimizer; its mechanism is open, and the device analysis corrects it with the bootstrap. Fitting the device data
+and running the bootstrap take about 1.5 days on our 8-core server.
 \end{answer}
 
 \tableofcontents
@@ -83,8 +85,9 @@ understood. Fitting the device data and running the bootstrap take about 1.5 day
   the same safety rules. Gate infidelities need a target of their own.
 \item \textbf{Simulated four-qubit data} (Section~\ref{sec:simulation}): 100\,\% of the elements within $\delta$ in all
   four fits; the prediction holds per gate, also for truths of higher rank than the model. Two findings matter for
-  reporting: the fit overestimates the incoherent error of the one-qubit gates by about 40\,\%, and the split of the
-  state preparation and measurement (SPAM) error between state and measurement is not determined by the data.
+  reporting: the fit overestimates the incoherent error of the one-qubit gates by about 40\,\%, a bias of the estimator
+  that falls as $1/\sqrt m$ and that no design within the budget removes; and the split of the state preparation and
+  measurement (SPAM) error between state and measurement is not determined by the data.
 \item \textbf{Resources} (Section~\ref{sec:resources}): about 5 minutes of execution on the quantum processing unit (QPU);
   2--3\,h per fit and 28--39\,h for a 50-replicate bootstrap on 8 cores.
 \item \textbf{Bootstrap} (Section~\ref{sec:bootstrap}): needed on the first device run, because it is the only check
@@ -457,8 +460,8 @@ shows. Shaded: the range from the median to the worst predicted half-width.}
   $\delta$. The same machinery gives its width, with $\mathbf d_\varphi$ in place of $\mathbf d_f$ in~(\ref{eq:vt}).
   A natural next target is a relative one, for example infidelity per gate to $\pm20\,\%$ at 95\,\%.
 \item \emph{Accuracy per element does not imply unbiased derived numbers.} The rehearsal fits are within $\delta$ for
-  every element, yet they overestimate the incoherent weight of the one-qubit gates by 40\,\%
-  (Section~\ref{sec:simulation}). The error is small per element but has the same sign on every survival element, so it
+  every element, yet they overestimate the incoherent weight of the one-qubit gates by 40\,\% at twice the calibration
+  noise (Section~\ref{sec:simulation}). The error is small per element but has the same sign on every survival element, so it
   adds up in the infidelity.
 \end{enumerate}
 
@@ -470,7 +473,8 @@ shows. Shaded: the range from the median to the worst predicted half-width.}
 \textbf{Short answer.} The design works in simulation: 100\,\% of the elements within $\delta$ in all four fits, and
 errors 0.80--0.84 of the predicted width (median), per gate and overall. Truths of higher rank than the model cost at
 most 7\,\%. Two findings matter for reporting device results: the one-qubit gates come out with 1.4 times the true
-incoherent error, and state preparation and measurement errors cannot be separated, only their combination.
+incoherent error, a bias of the estimator that the bootstrap has to correct; and state preparation and measurement errors
+cannot be separated, only their combination.
 \end{answer}
 
 The truth is the $\times2$ prior with a different noise seed from the design prior. Fits d0 and d1 are two independent
@@ -519,12 +523,53 @@ fits with freeze whose truth has this state.}
 \item \textbf{A systematic error: too much incoherent noise on the one-qubit gates} (Figure~\ref{fig:rehearsal}b). All
   four fits put 1.42--1.48 times the true incoherent weight on the eight one-qubit slots. CZ--CZ is not inflated
   (0.87--1.02). The excess is uniform over the Paulis, like added depolarizing noise, and it is gauge-invariant. Its
-  largest effect on single elements is $5.6\times10^{-3}$, on 804 survival elements, 56\,\% of $\delta$. Our hypothesis
-  is the finite-sample bias of a squared norm: incoherent weight is a sum of squared Kraus norms, so zero-mean noise
-  in the estimate adds to it on average. Two diagnostic fits that would test this are designed but deferred. For the
-  device, the bootstrap measures this bias directly (replicate mean minus estimate) and can correct it.
-  \emph{Consequence:} GST incoherent errors and infidelities of the one-qubit gates from this design may be
-  overestimated by tens of percent. That matters when they are compared with RB.
+  largest effect on single elements is $5.6\times10^{-3}$, on 804 survival elements, 56\,\% of $\delta$. Two
+  diagnostic fits at the same truth and design locate its cause (Table~\ref{tab:diagnostic}):
+  \begin{itemize}
+  \item \emph{It is not the optimizer.} Fitted to the exact outcome probabilities (no sampling noise), the estimate
+    reaches 1.05 times the true weight at the iteration where a fit to sampled data would have stopped, and 1.01 at the
+    cap of 20 iterations. The optimizer accounts for about 11\,\% of the excess.
+  \item \emph{It is a bias of the estimator that falls as $1/\sqrt m$.} With four times the shots the excess drops to
+    $0.56\pm0.05$ of its value, i.e.\ as $m^{-0.42\pm0.07}$. Our first hypothesis, the bias of a squared norm (zero-mean
+    noise in the Kraus operators adds to their squared norms), predicts $1/m$ and is ruled out by 6 standard deviations.
+  \item \emph{Empirically it is about two standard deviations per gate}, with $\sigma$ the LAN width of the gate's
+    three small Choi eigenvalues, at both shot levels (their resolution $\mu/\sigma$ went from about 1.6 to 3.1). A
+    single small rate at its boundary at zero would give 10 to 2000 times less (Appendix~\ref{app:fold}). The mechanism
+    is open. Two-qubit refits at the same resolution show no such excess, so it is not a function of the resolution
+    alone; the larger dimension of four-qubit channels is a candidate.
+  \item \emph{The pre-registered error bars of the one-qubit survival elements do not hold.} The bias shifts these 2040
+    elements by 3.3--3.6 of their widths, so their 95\,\% intervals contain the truth in only 5.5--24\,\% of the
+    fits; all other elements are covered as predicted (about 97\,\%), and every element stays within $\delta$.
+  \item \emph{No design within $10^6$ shots removes it.} Resolving the one-qubit eigenvalues as well as those of
+    CZ--CZ, which shows no excess, would take about 9 times the shots per circuit. At a fixed total, more circuits
+    resolve them better than more shots per circuit; designs beyond 2300 circuits have not been evaluated.
+  \end{itemize}
+  \emph{Consequence:} GST incoherent errors and infidelities of the one-qubit gates from this design are overestimated by
+  about 40\,\% at twice the calibration noise. At the calibration noise itself the bias has not been simulated; an
+  extrapolation of the empirical rule gives about 65\,\%. The device analysis therefore reports these quantities both
+  uncorrected and corrected with the bootstrap bias estimate (Section~\ref{sec:bootstrap}). That matters when they are
+  compared with RB.
+\begin{table}[t]
+\centering\small
+\caption{The two diagnostic fits for the one-qubit bias, against the two reference fits; same truth, design, start and
+stopping rule. Excess: incoherent weight of the estimate minus the truth's, mean over the eight one-qubit gates (truth:
+$4.8\times10^{-3}$). Coverage of the pre-registered $\pm1.96\,\sigvT$ on the 2040 one-qubit survival elements; at four
+times the shots with $\sigvT/2$, a lower bound of the width there. Exact probabilities: at the iteration where a
+sampled fit would have stopped (``matched stop'') / at the cap of 20 iterations.}
+\label{tab:diagnostic}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & d0, d1: sampled, $m = 430$ & exact probabilities & sampled, $m = 1720$\\
+\midrule
+one-qubit incoherent weight / truth & 1.42, 1.42 & 1.05 / 1.01 & 1.23\\
+excess per one-qubit gate ($10^{-3}$) & 2.00, 2.01 & 0.23 / 0.05 & 1.12\\
+coverage, one-qubit survival elements & 23.6\,\%, 5.5\,\% & 100\,\% & 8.9\,\%\\
+outer iterations; fit time (2 cores) & 11, 10; 2.3, 2.1\,h & 20 (cap); 4.4\,h & 15; 3.2\,h\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \item \textbf{State versus measurement error is not determined} (Figure~\ref{fig:rehearsal}c). Without a remedy the
   estimated state came out exactly pure in every fit. This is an optimizer trap: the measurement, fitted first, absorbs
   all of the SPAM error, and the state then collapses and cannot recover. We fixed it by fitting only the gates in the
@@ -607,8 +652,10 @@ replicates as its error bar~\cite[Sec.~6.3.2]{nielsen2021}.
 \paragraph{Why the van Trees width alone is not enough on the device.}
 \begin{itemize}
 \item \emph{Bias.} The van Trees width describes spread, not bias. The simulations show a 40\,\% bias in the one-qubit
-  incoherent weight. The bootstrap measures it as replicate mean minus estimate and allows the standard bias
-  correction~\cite{efron1993}.
+  incoherent weight, and the diagnostic fits show that it belongs to the estimator (Section~\ref{sec:simulation}), so
+  it will also be present on the device. The bootstrap measures it as replicate mean minus estimate and allows the
+  standard bias correction~\cite{efron1993}, $\tilde\theta = 2\hat\theta - \overline{\theta^*}$. This works if the
+  bias at the estimate equals the bias at the truth; a simulation check is prepared (Section~\ref{sec:next}).
 \item \emph{Goodness of fit.} To test the model on the device, the deviance of the data must be compared with a
   reference distribution. The textbook $\chi^2$ reference is miscalibrated in this regime: data simulated from the model
   itself looked like a 13-standard-deviation violation at two qubits. The bootstrap deviances are the reference. At two
@@ -733,10 +780,20 @@ not, whatever the number of shots. Counts in Appendix~\ref{app:counts}.}
 \item \textbf{Bootstrap and analysis} (code not yet written; about 1.5 days on Baldur). Compare against the
   pre-registered prediction: share of errors within $\delta$, $s_f$ against the van Trees and LAN widths, the design
   re-evaluated at the estimate, infidelity and incoherent weight per gate against calibration (SPAM only combined),
-  deviance against bootstrap deviances, also per sequence length, and the bias per element and per gate.
-\item \textbf{Deferred, on demand:} the two diagnostic fits for the one-qubit bias (exact probabilities; four times the
-  shots, simulation only), a fit with a stricter stopping rule (about 14\,h) if separate state and measurement errors
-  are wanted, and a timing of 8 workers of 1 core, which could nearly double bootstrap throughput.
+  deviance against bootstrap deviances, also per sequence length, and the bias per element and per gate. The one-qubit
+  incoherent weights and infidelities are reported uncorrected and bias-corrected.
+\item \textbf{Before the run, optional, simulation only} (on Baldur; prepared, not run):
+  \begin{itemize}
+  \item \emph{does the bootstrap correction remove the one-qubit bias?} Four replicates simulated from the estimates of
+    two rehearsal fits, fitted the same way; the corrected weight should come out at $1.00\pm0.10$ times the truth's.
+    About 3\,h on 8 cores, the layout of the device bootstrap;
+  \item \emph{do more circuits help?} Design evaluations with 3500 and 4600 circuits at the same $10^6$ shots: how
+    well they resolve the one-qubit rates, and at what fit time. About 40\,min, no fits;
+  \item \emph{the bias at the calibration noise}: a fit of a truth at $\times1$, the level the extrapolation of 65\,\%
+    refers to. About 3\,h (code not yet written).
+  \end{itemize}
+\item \textbf{Deferred, on demand:} a fit with a stricter stopping rule (about 14\,h) if separate state and measurement
+  errors are wanted, and a timing of 8 workers of 1 core, which could nearly double bootstrap throughput.
 \end{enumerate}
 
 %=====================================================================================================================
@@ -749,10 +806,12 @@ not, whatever the number of shots. Counts in Appendix~\ref{app:counts}.}
   for derived numbers (infidelity per gate, combined SPAM error) (Section~\ref{sec:delta}).
 \item \textbf{Shots against circuits.} Our rule picks the smallest error. If circuits cost more on the device than
   shots, the rule ``fewest circuits that pass with margin'' would pick $(1750, 40)$ at the same predicted accuracy
-  (within 6\,\%), with a full bootstrap in about 41\,h. Is the $10^6$ total-shot cap firm?
+  (within 6\,\%), with a full bootstrap in about 41\,h. Is the $10^6$ total-shot cap firm? Fewer circuits would,
+  however, resolve the one-qubit rates worse and may increase their bias (Section~\ref{sec:simulation}).
 \item \textbf{Comparing GST with RB.} At one and two qubits GST found 1--3.7 times the calibration's incoherent weight
   and half its SPAM error. The four-qubit simulations show that GST itself overestimates one-qubit incoherent error by
-  about 40\,\% at this budget. Such comparisons need the bootstrap bias estimate next to them.
+  about 40\,\% at this budget and twice the calibration noise, possibly more at the calibration noise itself. Such
+  comparisons need the bootstrap bias estimate next to them.
 \item \textbf{How far to trust the rank-4 model} on four qubits, and whether one of the options of
   Section~\ref{sec:ic} is worth its cost.
 \end{itemize}

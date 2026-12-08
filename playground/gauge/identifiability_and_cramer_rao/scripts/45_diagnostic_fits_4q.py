@@ -48,7 +48,6 @@ import json
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker
 import numpy as np
@@ -146,6 +145,7 @@ def print_table(fits):
 
 
 def main():
+    plt.switch_backend("Agg")            # file output only; importing this module (notebooks) keeps the backend
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--rehearsal-dir", type=Path, default=DEFAULT_REHEARSAL_DIRECTORY)
     arguments = parser.parse_args()

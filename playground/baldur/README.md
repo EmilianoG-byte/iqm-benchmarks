@@ -279,6 +279,57 @@ cd playground/gauge/identifiability_and_cramer_rao/scripts && python 45_diagnost
 It prints the comparison table and writes `figures/4q_diagnostic_fits.png`. **Checkpoint.** Stop there and read it
 together.
 
+## The bootstrap check of the one-qubit bias correction (about 2.5–3.5 h)
+
+Why (FOUR_QUBIT_DEVICE.md 7.12): on the device the bias of the one-qubit incoherent weight will be measured and removed
+with the bootstrap (replicate mean minus estimate). This checks, in simulation, that the bootstrap sees the same bias as
+the one between estimate and truth. Each replicate is simulated from the estimate of a rehearsal fit and fitted exactly
+like it. It needs the source fits `d0_T3_fz1` and `d1_T3_fz1`, which are already on Baldur.
+
+| process | cores | what | output |
+|---|---|---|---|
+| `boot_d0_T3_fz1_r0`, `_r1` | 0–1, 2–3 | replicates 0 and 1 from the estimate of `d0_T3_fz1` | `fits/bootstrap/d0_T3_fz1_r*` |
+| `boot_d1_T3_fz1_r0`, `_r1` | 4–5, 6–7 | replicates 0 and 1 from the estimate of `d1_T3_fz1` | `fits/bootstrap/d1_T3_fz1_r*` |
+
+```bash
+git pull                                                          # script 35 mode bootstrap, launcher step bootcheck
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh bootcheck     # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh bootcheck
+```
+
+All 8 cores, as the device bootstrap will use them (4 workers × 2 cores), so the fit times also tell how much 4 fits at
+once slow each other down. Memory: about 6 GB per fit, 23 GB in total. Time: the source fits took 2.1–2.3 h alone;
+expect up to about 20 % more. Progress: `tail -f playground/gauge/identifiability_and_cramer_rao/logs/boot_d0_T3_fz1_r0.log`.
+Every replicate skips its output if it exists, so the step can be relaunched; more replicates later with
+`BOOTSTRAP_REPLICATES="2 3"`.
+
+Then on the laptop:
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 46_bootstrap_check_4q.py
+```
+
+It prints the gate and element tables and writes `figures/4q_bootstrap_check.png`. **Checkpoint.** Stop there and
+compare with the expectation written in FOUR_QUBIT_DEVICE.md 7.12 before the run.
+
+## Design evaluations with more circuits (proposed, about 40 min per wave; not decided)
+
+Why (FOUR_QUBIT_DEVICE.md 7.13): at the fixed $10^6$ shots, more circuits resolved the one-qubit rates better up to
+N = 2300. Wave 1 tests whether that continues. No fits, only design evaluations (script 34), into the Stage 2 folder.
+
+```bash
+git pull
+DRY_RUN=1 MAX_CORES=8 ROUND2_N="3500 4600" ROUND2_L=40 playground/baldur/stage2_design.sh round2   # 4 evaluations, cores 0-7
+MAX_CORES=8 ROUND2_N="3500 4600" ROUND2_L=40 playground/baldur/stage2_design.sh round2
+```
+
+Wave 2 only if wave 1 shows a gain, after we have read it: `ROUND2_N="4600 6900" ROUND2_L=24`. **Do not run
+`stage2_design.sh select` afterwards**: it would rewrite `selection.json`, the record of decision D2. Each evaluation
+takes 30–45 min and 7 GB on 2 cores. It does not share cores with the bootstrap check, so run one after the other.
+Analysis on the laptop after `fetch.sh`: `python 47_design_rate_resolution_4q.py` (table and
+`figures/4q_design_rate_resolution.png`).
+
 ---
 
 ## Connecting the laptop to Baldur (once)
@@ -320,7 +371,7 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

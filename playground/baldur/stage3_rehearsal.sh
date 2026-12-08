@@ -23,6 +23,11 @@
 #              2  diag_shots_4x   sampled data at 4 x 430 = 1720 shots per circuit     -> fits/d0_T3_m4x_fz1
 #            Test 1 may run to the cap of 20 outer iterations: with exact data the relative stopping rule is stricter.
 #            Analysis on the laptop after fetch.sh: python 45_diagnostic_fits_4q.py
+#   bootcheck  the bootstrap check of the one-qubit bias correction (FOUR_QUBIT_DEVICE.md 7.12): replicates simulated
+#            from the estimates of d0_T3_fz1 and d1_T3_fz1 and fitted like them, 2 per source, 2 cores each
+#            (cores FIRST_CORE..FIRST_CORE+7; the device bootstrap layout of D1)           -> fits/bootstrap/   ~2.5-3.5 h
+#            BOOTSTRAP_SOURCES="..." and BOOTSTRAP_REPLICATES="0 1" choose other sources and replicate indices.
+#            Analysis on the laptop after fetch.sh: python 46_bootstrap_check_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -133,11 +138,24 @@ case "$STEP" in
         launch_on "diag_exact|$c|$((c + 1))|$base --exact" \
                   "diag_shots_4x|$((c + 2))|$((c + 3))|$base --shot-factor 4"
         ;;
+    bootcheck)
+        jobs=()
+        for source in ${BOOTSTRAP_SOURCES:-d0_T3_fz1 d1_T3_fz1}; do
+            for replicate in ${BOOTSTRAP_REPLICATES:-0 1}; do
+                jobs+=("boot_${source}_r${replicate}|python 35_rehearsal_4q.py bootstrap --rehearsal-dir $REHEARSAL_DIR --source $source --replicate $replicate")
+            done
+        done
+        if (( MAX_CORES < 2 * ${#jobs[@]} )); then
+            echo "the bootcheck step needs 2 cores per replicate (${#jobs[@]} replicates); got MAX_CORES=$MAX_CORES" >&2; exit 1
+        fi
+        launch_all "${jobs[@]}"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
+        echo "finished bootstrap replicates:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits/bootstrap" 2>/dev/null | grep json || true
         ;;
     *)
-        sed -n '2,20p' "$0"; exit 1
+        sed -n '2,31p' "$0"; exit 1
         ;;
 esac
