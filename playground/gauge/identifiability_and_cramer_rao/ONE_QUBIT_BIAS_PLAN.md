@@ -95,7 +95,7 @@ Lessons for the recipe (TRANSFERABILITY §4):
    - The empirical rule extrapolates to 65 % (one-qubit weight $2.4\times10^{-3}$ at the ×1 prior, so an excess of about $1.6\times10^{-3}$).
    - At two qubits unresolved rates gave no excess at all (7.13). Neither is a measurement at four qubits.
 3. **The correction R6 is most likely to fail there.** This is the main reason. The bootstrap simulates its replicates from the estimate, not from the truth.
-   - At ×2: truth at $u\approx1.6$, estimate at $u\approx2.2$. Both lie in the range where the bias is a constant number of σ, so the bootstrap should see the same bias. The bootstrap check (step 2) tests this.
+   - At ×2: truth at $u\approx1.6$, estimate at $u\approx2.2$. Both lie in the range where the bias is a constant number of σ, so the bootstrap should see the same bias. The bootstrap check (step 2) tests this. *(Step 2, 2026-12-08: it does not; the bootstrap sees 63 % of the bias even at ×2. Section 8.)*
    - At ×1: truth at $u\approx1.0$, estimate at $u\approx1.7$ [Inferred: 1.65 × 1.04, using the extrapolated bias]. One lies outside the measured range, one inside. If the bias in σ units differs between $u = 1.0$ and 1.7, the bootstrap measures the wrong bias, and the corrected numbers are wrong.
 4. **The element criterion is not at stake at ×1** [Inferred]. If the bias stays about 2σ per gate, it is smaller in absolute terms at ×1: σ is about 0.75 times its ×2 value ($\sigma\approx\mu/u$: half the rate, 1.04 instead of 1.57 widths). The design already predicts smaller element errors at ×1 (worst $3.6\times10^{-3}$ against $4.3\times10^{-3}$).
 
@@ -122,8 +122,8 @@ So "most important" means **most important for the one-qubit incoherent numbers 
 
 | step | what | code | Baldur time | answers |
 |---|---|---|---|---|
-| 1 | design evaluations, wave 1: (3500, 40), (4600, 40) at ×1 and ×2 | ready (`stage2_design.sh round2`, script 47) | about 40 min | does option B exist at all: do more circuits keep raising $u$? |
-| 2 | bootstrap check at ×2: 4 replicates from the d0 and d1 estimates | ready (`stage3_rehearsal.sh bootcheck`, script 46) | about 3 h | does R6 remove the bias where we measured it? Expectation in 7.12 |
+| 1 | design evaluations, wave 1: (3500, 40), (4600, 40) at ×1 and ×2 | done 2026-12-09 (script 47, notebook `design_wave1_4q.ipynb`) | about 36 min | **only a little**: $\bar u$ 1.54 → 1.90 → 2.06 at ×2; option B closed; section 9 and 7.15 |
+| 2 | bootstrap check at ×2: 4 replicates from the d0 and d1 estimates | done 2026-12-08 (script 46, notebook `bootstrap_check_4q.ipynb`) | 2.7–3.0 h | **partial**: 63 % captured; section 8 and 7.14 |
 | ■ | **checkpoint 1:** read 1 and 2 together | | | |
 | 3 | ×1 rehearsal: ×1 truth with seed 42, 2 fits, its widths | to write: a `--truth-scale` option for script 35, a launcher step (about 1 h of work, smoke test on the laptop without a fit) | about 3.5 h (truth 20 min, then fits and widths in parallel) | how large is the bias at the device level? |
 | 4 | bootstrap check at ×1: 4 replicates from the two ×1 fits | ready after step 3 (same mode) | about 3 h | does R6 still work where truth and estimate are on different sides of the measured range? |
@@ -147,3 +147,50 @@ Step 1 comes first. It is the only step whose answer can change how the device d
 - If you prefer to run the device soon: take step 1 now. If it shows no large gain, B is off the table, and the device can run while steps 2–4 proceed.
 
 **Total machine time:** about 10 h on Baldur over 1–2 days, plus about 1 h of coding for step 3.
+
+---
+
+## 8. Status after step 2 (2026-12-08)
+
+Step 2, the bootstrap check at ×2, has run. Step 1 has not. Full results: FOUR_QUBIT_DEVICE.md 7.14 and the notebook [`../bootstrap_check_4q.ipynb`](../bootstrap_check_4q.ipynb).
+
+**What step 2 found.**
+- **R6 as planned under-corrects.** The bootstrap captures 63 % of the one-qubit bias for both sources. The corrected one-qubit mean is 1.16 times the truth, against the target of $1.00\pm0.10$.
+- **Why:** the bias shrinks as the source's incoherent weight grows (slope $s=-0.41\pm0.12$). The bootstrap starts from the inflated estimate, so it sees a smaller bias. It captures the share $1+s$.
+- **Section 5, item 3 was wrong.** "A constant number of σ" holds when the shots change, not when the source changes.
+- **A slope-aware correction, $\hat w-b^*/(1+s)$, brings the one-qubit mean to 0.97** for both sources.
+  - It uses only what the device bootstrap provides: the slope comes from the spread of the eight gates.
+  - It was found post hoc, so it is a candidate, not a validated remedy.
+- **Single gates cannot meet the step-0 target**, a remaining bias below the statistical error, about ±10 % per gate.
+  - Part of the bias is gate-specific (about 19 %), and the bootstrap does not reproduce it.
+  - Even a perfect correction leaves about 16 % statistical error per gate on the device, because dividing by $1+s$ amplifies the noise.
+  - The one-qubit mean can meet the target: −3 % after the slope-aware correction, statistical error about 6 %.
+
+**Where this leaves the options (section 6).**
+- **A (keep the design, correct the bias)** still holds for the one-qubit mean, with the slope-aware correction. Per gate, it becomes A with D: per-gate values come with a stated systematic uncertainty of about 25–30 %.
+- **B (change the design)** is the only option that could improve the per-gate numbers. Step 1 tells whether it exists at all.
+
+**Proposed next steps** (your decision; nothing started):
+1. **Step 1, the design wave** (40 min, no fits), as before. If it shows a large gain in $\bar u$, B could bring the per-gate numbers within reach.
+2. **Steps 3–4 (×1), with the slope-aware correction pre-registered.** At ×1 the correction must extrapolate further below the bootstrap points than here. This is the test it has not had. Code for step 3 still to write (about 1 h).
+3. **Optional: a direct test of the line** (code to write, about 3 h on Baldur). Simulate replicates from the estimate with its one-qubit incoherent weight scaled down to the slope-corrected value, and check that their bias matches. On the device, the same construction would measure the slope from two operating points instead of from the gate-to-gate spread.
+4. **Step-0 target, revised proposal:** the remaining bias of the **one-qubit mean** below its statistical error (about ±6 %). For single gates, a stated systematic uncertainty.
+
+---
+
+## 9. Status after step 1 (2026-12-09)
+
+Step 1, the design evaluations with more circuits, has run. Full results: FOUR_QUBIT_DEVICE.md 7.15 and the notebook [`../design_wave1_4q.ipynb`](../design_wave1_4q.ipynb).
+
+- **More circuits help, with diminishing returns.** At ×2 the mean one-qubit resolution goes from 1.54 to 1.90 and 2.06 at $N$ = 3500 and 4600. That is worth about twice the shots, and the gain is levelling off.
+- **The predicted one-qubit ratio barely moves:** 1.44 → 1.36 → 1.33 at ×2, 1.65 → 1.51 → 1.46 at ×1. A 10 % residual would need about $10^7$ shots even at (4600, 40).
+- **The costs grow:** 1.5–2× the fit time, $B = 50$ beyond 48 h, twice the device jobs, and up to half of the outcomes with an expected count below 5.
+- **Option B is closed. Keep (2300, 40).** The device run is no longer blocked by the design question.
+
+**What remains for the one-qubit incoherent numbers:**
+- the slope-aware bootstrap correction for summed quantities, tested at ×1 (steps 3–4);
+- a stated systematic uncertainty for single gates;
+- a model parametrized by the error generators you need, the one lever not yet tried.
+
+**Added 2026-12-09: a larger budget.** The budget of $10^6$ shots can be raised if that removes the bias. Three fits measure the bias at about $5\times10^6$ and $10^7$ shots, at (2300, 40) and (3500, 40) (FOUR_QUBIT_DEVICE.md 7.16, prepared, not run). By the rule, $10^7$ shots at (3500, 40) give 1.11 at ×2 and 1.16 at ×1. The question the fits answer is whether the bias stays at about $2\sigma$ there, or vanishes once the rates are resolved, as it does for CZ–CZ.
+

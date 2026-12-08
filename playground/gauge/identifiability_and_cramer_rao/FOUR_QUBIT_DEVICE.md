@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md)
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16, prepared, not run)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1198,14 +1198,14 @@ $\sigma$: the vT width of the design prior, the pre-registered prediction. Peak 
 - **7.5's explanation is replaced** by the empirical description above. The report's Section 6, item 3 ("finite-sample bias of a squared norm") needs the same change.
 - **D3 stands; the design is not changed for this.**
 - **R6 is the remedy, and becomes required, not optional.**
-  - **Why the bootstrap should reproduce it** [Inferred, not tested]: the replicates start from the estimate, whose one-qubit eigenvalues sit at $u\approx2.2$, inside the tested range. A bias of a fixed number of σ there would be the same in the replicates.
+  - **Why the bootstrap should reproduce it** [Inferred; refuted in 7.14, it captures 63 %]: the replicates start from the estimate, whose one-qubit eigenvalues sit at $u\approx2.2$, inside the tested range. A bias of a fixed number of σ there would be the same in the replicates.
   - **What to report:** the one-qubit incoherent weights and infidelities both uncorrected and bias-corrected, and the one-qubit survival-entry error bars with the bias stated.
 - **Possible next simulations** (for discussion; each about 2.5 h on 2 Baldur cores):
   1. a bootstrap check of R6: 2–4 replicates from the d0 estimate, comparing replicate mean − estimate with estimate − truth (prepared: 7.12);
   2. a ×1 truth (the device level, $\bar u\approx1.0$; 7.13);
   3. design evaluations beyond N = 2300, which need no fits (proposed: 7.13).
 
-### 7.12 Plan: the bootstrap check of the bias correction (prepared 2026-12-08, not run)
+### 7.12 Plan: the bootstrap check of the bias correction (prepared 2026-12-08; results in 7.14)
 
 **Question.** On the device there is no truth. R6 measures the bias with the parametric bootstrap: bootstrap bias $b^* = \overline{\theta^*} - \hat\theta$ (replicate mean minus estimate), corrected estimate $\tilde\theta = \hat\theta - b^* = 2\hat\theta - \overline{\theta^*}$ [Source: Efron and Tibshirani 1993, Sec. 10.6, as cited in the report]. This works only if the bias at the estimate equals the bias at the truth. The rehearsal has a truth, so it can test this.
 
@@ -1310,6 +1310,134 @@ At the full budget $m = \lfloor 10^6/N\rfloor$, rounded down to a multiple of 10
 - **Read from each evaluation** (script 47): $\bar u$ and the information per circuit; also the worst van Trees and LAN errors, the conditioning, and the rare outcomes, which grow as $m$ falls.
 - **Do not run `select`** afterwards: it would rewrite `selection.json`, the record of D2.
 - **A design change would also need:** a confirming rehearsal fit at the new design (the caveat above), the device cost of 1.5–3 times the jobs, and a re-decision of D1 and D2.
+
+### 7.14 Results of the bootstrap check (2026-12-08)
+
+[Numerical: Baldur, 2026-12-08, `stage3_rehearsal.sh bootcheck`, 4 replicates at once on 2 cores each, data in commit 4911c3c; script 46 and notebook [`../bootstrap_check_4q.ipynb`](../bootstrap_check_4q.ipynb), figures `4q_bootstrap_*`.] The plan and the pre-registered expectation are in 7.12. Script 46 now uses the pre-registered van Trees widths at the design prior, as 7.11 does; before, it used the widths at the rehearsal truth (d1 coverage 6.4 % instead of 5.5 %).
+
+**Answers in brief.**
+1. **Pre-registered verdict: partial.** The plain correction $\tilde w = 2\hat w-\overline{w^*}$ captures 63 % of the one-qubit bias for both sources (bootstrap excess $1.26$ and $1.27\times10^{-3}$, against $2.00$ and $2.01\times10^{-3}$). The corrected one-qubit mean is 1.16 times the truth, against 1.42 uncorrected and the target $1.00\pm0.10$.
+2. **Why: the bias depends on the source.** It shrinks as the source's one-qubit incoherent weight grows. The replicates start from the inflated estimate, so they see less bias.
+3. **A slope-aware correction gives 0.97 on the one-qubit mean** (post hoc, not pre-registered).
+4. **Single one-qubit gates stay uncertain by 25–30 %** with either correction.
+
+![Pre-registered check](figures/4q_bootstrap_check.png)
+
+*Figure 1. (a) Bootstrap excess against actual excess per gate. (b) Incoherent weight over the truth's per gate, before and after the plain correction. (c) Decay-signed errors of the one-qubit survival entries in units of the van Trees width, before and after.*
+
+| | d0 | d1 |
+|---|---|---|
+| share of the one-qubit excess captured | 0.63 | 0.63 |
+| one-qubit ratio: uncorrected → plain | 1.42 → 1.16 | 1.42 → 1.16 |
+| one-qubit ratio, slope-aware: pooled $s$ / own $s$ | 0.98 / 0.94 | 0.97 / 1.04 |
+| coverage of the one-qubit survival entries: uncorrected → plain → slope-aware | 23.6 → 61 → 69 % | 5.5 → 77 → 88 % |
+| coverage of all other elements: uncorrected → plain | 97.5 → 94.1 % | 97.2 → 93.7 % |
+
+![Operating point](figures/4q_bootstrap_operating_point.png)
+
+*Figure 2. (a) Excess incoherent weight per one-qubit gate against the incoherent weight of the data's source: truth → estimate (grey, actual) and estimate → replicates (blue, bootstrap); line fitted to the blue points only. (b) The same in units of the LAN width at the truth, against the source's mean resolution.*
+
+- **The bias is a falling function of the source's weight.**
+  - A line fitted to the 16 bootstrap points alone, with no truth used, has slope $s=-0.41\pm0.12$.
+  - Extended to the truth's mean weight, it predicts $2.08\pm0.26\times10^{-3}$. The actual mean is $2.00\pm0.11\times10^{-3}$.
+  - The scatter about the line, $0.34\times10^{-3}$, is about the replicate noise of a mean of two, $0.41\times10^{-3}$.
+- **The share captured is $1+s$** [Derived here, notebook Section 3]. With $\mathbb E[\hat w\mid w]=w+b(w)$ and $b(w)=a+s\,w$: $b(\hat w)=a+s\,w+s\,b(w)=(1+s)\,b(w)$. Here $1+s=0.59\pm0.12$, and 0.63 was measured.
+- **The 2σ rule of 7.11 does not carry over to another operating point.**
+  - More shots raise $u$ from 1.6 to 3.1 and leave the bias at about 2σ.
+  - A larger source weight raises $u$ from 1.6 to 2.2 and lowers the bias to 1.2σ.
+  - So the assumption behind R6 in 7.11 ("a bias of a fixed number of σ would be the same in the replicates") is refuted.
+- **Slope-aware correction** [Derived here]: $\tilde w_{\rm slope}=\hat w-b^*/(1+s)$, the plain correction divided by $1+s$.
+  - On the device, $s$ comes from the same replicates: the eight one-qubit gates' estimates spread enough to fit it.
+  - The uncertainty of the slope alone gives ±0.09 on the corrected mean ratio here, with $R=2$.
+  - At the element level it overshoots slightly: the mean decay-signed shift is −0.2σ.
+  - Correct only the one-qubit survival entries. The other elements are not biased, and correcting them only adds replicate noise.
+
+![Per gate](figures/4q_bootstrap_per_gate.png)
+
+*Figure 3. (a) Actual excess per one-qubit gate in the two rehearsal datasets. (b) Corrected incoherent weight over the truth's per gate, plain (grey) and slope-aware (blue); shaded: the expected statistical spread of the slope-aware value with $R=2$.*
+
+- **Part of the bias is specific to each gate**, and the bootstrap does not reproduce it.
+  - The actual excess of d0 and d1 correlates at 0.72 over the eight gates: Rx QB4 about $0.9\times10^{-3}$, Ry QB5 about $3.2\times10^{-3}$ in both.
+  - The LAN widths are equal within 7 % across the gates, so they do not explain it.
+  - The bootstrap excess correlates at −0.23 between the sources; it is ordered by the estimate's weight instead.
+- **What it costs per gate.**
+  - The plain correction scatters by 23 % about its mean, against 13 % expected from the noise; about 19 % is gate-specific bias.
+  - The slope-aware correction ranges from −50 % to +40 %.
+  - On the device ($B=50$), the statistical error per gate after the slope-aware correction would be about 16 %: the dataset's own noise, $0.46\times10^{-3}$ per gate, divided by $1+s$. The one-qubit mean is better determined, about 6 % [16 %/$\sqrt8$, gates assumed independent].
+- **Everything else checks out.**
+  - The replicates' deviance (26 571–26 952) and $\Lambda/n_{\rm id}$ (0.48–0.49) match the data's (26 877–27 017, 0.47–0.48).
+  - The unbiased elements stay calibrated in the replicates (median $|z|/0.674$ = 0.93).
+  - The bootstrap sees no CZ–CZ bias ($-0.19$, $+0.14\times10^{-3}$). The CZ–CZ deficit of d1 ($-1.8\times10^{-3}$, about 3 single-fit standard deviations of $0.6\times10^{-3}$) is still open, as in 7.11.
+- **D1 timing.** 2.67–3.00 h per replicate with four at once, 27 % longer per iteration than the sources with the same layout (cause unknown). $B=50$ in 13 rounds takes about 35–39 h plus the device fit, inside the 48 h rule. Peak memory 5.5–5.6 GB per fit.
+
+#### What this changes
+
+- **R6 is revised** (proposal; to be decided at checkpoint 1 of [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md)).
+  - Report the one-qubit mean incoherent weight and infidelity three ways: uncorrected, plain-corrected and slope-corrected.
+  - Report per-gate one-qubit incoherent numbers with a stated systematic uncertainty of about 25–30 %, not as bias-corrected values.
+  - Correct only the one-qubit survival entries at the element level.
+- **The slope-aware correction is a candidate, not validated.** It was found after looking at this data, and at ×1 it must extrapolate further (truth weight $2.4\times10^{-3}$, below every bootstrap point here). Steps 3–4 of the plan (the ×1 rehearsal and its bootstrap) are the test; pre-register it with the device's own slope before running them.
+- **Unchanged:** the per-element δ results, D3, D1, the freeze, and the combined SPAM error.
+
+### 7.15 Results of the design evaluations with more circuits (2026-12-09)
+
+[Numerical: Baldur, 2026-12-08, `stage2_design.sh round2` with `ROUND2_N="3500 4600" ROUND2_L=40`, 34–36 min and 7.1 GB per evaluation; summaries in commit 5c465b4, arrays fetched 2026-12-09; script 47 and notebook [`../design_wave1_4q.ipynb`](../design_wave1_4q.ipynb), figures `4q_design_rate_resolution.png`, `4q_design_wave1_bias.png`.] Fisher predictions only, no fit. Proposed in 7.13; step 1 of [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md).
+
+| design, prior | $m$ | $N L_{\max}$ / chosen | info per circuit | one-qubit $\bar u$ | rule ratio | 1.96 vT worst / median | share $mp<5$ | $B = 50$ |
+|---|---|---|---|---|---|---|---|---|
+| (2300, 40) ×2 | 430 | 1.00 | 0.95 | 1.54 | 1.44 | 4.3 / 2.4 $\times10^{-3}$ | 6 % | 27–39 h |
+| (3500, 40) ×2 | 280 | 1.52 | 1.45 | 1.90 | 1.36 | 4.2 / 2.4 $\times10^{-3}$ | 22 % | 42–59 h |
+| (4600, 40) ×2 | 210 | 2.00 | 1.74 | 2.06 | 1.33 | 4.2 / 2.4 $\times10^{-3}$ | 38 % | 55–78 h |
+| (2300, 40) ×1 | 430 | 1.00 | 1.72 | 1.04 | 1.65* | 3.6 / 1.6 $\times10^{-3}$ | 33 % | |
+| (3500, 40) ×1 | 280 | 1.52 | 2.79 | 1.32 | 1.51* | 3.4 / 1.6 $\times10^{-3}$ | 47 % | |
+| (4600, 40) ×1 | 210 | 2.00 | 3.47 | 1.46 | 1.46* | 3.4 / 1.6 $\times10^{-3}$ | 50 % | |
+
+*Rule ratio: the empirical $1+\sum_kb_k\sigma_k/\sum_k\mu_k$ of 7.11; asterisk: $\bar u$ outside the range where it was measured. $B = 50$: 13 rounds of the measured 2.1–3.0 h scaled with $N L_{\max}$ [Inferred].*
+
+![Rate resolution](figures/4q_design_rate_resolution.png)
+
+![Predicted bias](figures/4q_design_wave1_bias.png)
+
+*(a) The one-qubit ratio the rule predicts for every design, with the measured fits of 7.11 (stars) and the 10 % target. (b) Total shots each design would need for $\bar u = 6.7$, where the rule gives 10 %.*
+
+- **More circuits keep helping, with diminishing returns.** The local exponent of the information per circuit in $N$ falls from about 4 (1400 → 1750) to 0.7 (3500 → 4600) at ×2, and $\bar u\propto N^{a/2}$ [Derived here]. From 3500 to 4600, $\bar u$ rises by only 9 % (×2) and 11 % (×1). (4600, 40) resolves the one-qubit rates like (2300, 40) at 1.8 (×2) to 2.0 (×1) times the shots.
+- **Per unit of fit time, more circuits and longer sequences are about equal:** (3500, 40) gives $\bar u = 1.90$ at 1.52× the fit time, (2300, 64) 1.84 at 1.60×. Shorter sequences lose: (2300, 24) gives 1.18. The second wave of 7.13 ($L_{\max} = 24$) is not proposed [Inferred from this one comparison].
+- **The one-qubit bias would shrink only a little,** if it behaves as it did when the shots changed: 1.44 → 1.36 → 1.33 at ×2, 1.65 → 1.51 → 1.46 at ×1. A 10 % residual needs $\bar u\approx6.7$: about $10^7$ shots (×2) and $2\times10^7$ (×1) even at (4600, 40). If the bias stays at about 2σ, the error bars would still cover only about 48 %. Whether it does at another design is untested (7.13, 7.14).
+- **Nothing else improves.** The element widths that set δ barely change (worst $4.3\to4.2\times10^{-3}$, median $2.4\times10^{-3}$ throughout at ×2). Costs grow: 1.5–2× the fit time, $B = 50$ beyond the 48 h rule, 35 and 46 device jobs instead of 23, and 22–50 % of outcomes with an expected count below 5.
+
+**Decision proposed: keep (2300, 40).** Option B of ONE_QUBIT_BIAS_PLAN.md is closed for the one-qubit bias: the best design buys about twice the shots in resolution, for twice the fit time and device jobs, and still misses the target by an order of magnitude. A confirming fit at (3500, 40) would show whether the bias stays at about 2σ there. That would be useful to know, but it cannot reopen the option, so it does not hold up the device run.
+
+### 7.16 Plan: the one-qubit bias at larger shot budgets (prepared 2026-12-09, not run)
+
+**Question.** The total of $10^6$ shots can be raised if that removes the bias. By how much, and at which design? The Fisher information gives the resolution at any budget exactly (LAN widths scale as $1/\sqrt m$), but the bias has been measured only up to $m = 1720$ at (2300, 40). There it fell as $m^{-0.42\pm0.07}$ and stayed at about $2\sigma$ (7.11).
+
+**Fits** (rehearsal truth ×2 seed 42, dataset 0, freeze 1, T3; launcher `stage3_rehearsal.sh budgetsetup`, `budget`; commands in [`../../baldur/README.md`](../../baldur/README.md)):
+
+| fit | shots per circuit | total | mean one-qubit $u$ at the truth |
+|---|---|---|---|
+| (2300, 40) `d0_T3_m5x_fz1` | 2150 | $4.9\times10^6$ | 3.5 |
+| (2300, 40) `d0_T3_m10x_fz1` | 4300 | $9.9\times10^6$ | 5.0 |
+| (3500, 40) `d0_T3_m10x_fz1` in `rehearsal_4q/2026-12-09_N3500_L40` | 2800 | $9.8\times10^6$ | about 6.0 (design prior) |
+
+- **Code.** `35_rehearsal_4q.py setup --design N L --copy-truth-from <rehearsal>`: a rehearsal at a design other than the selected one, with the truth and $\tau_0$ copied after checking that the settings and the seed agree. Analysis: script 48, figure `4q_budget_bias.png`.
+- **Smoke-tested on the laptop** with the fit replaced by a stub returning the truth: setup, simulation at $N = 3500$, $m = 2800$ (20 s, 1.7 GB), saving, and script 48. Script 48 reproduces the numbers of 7.11 for the existing fits.
+- **Cost.** One run of all four jobs on the 8 cores, about 3.5–6.5 h; about 27 GB [Inferred].
+- **One dataset each suffices for the mean ratio.** Its statistical error is about ±0.01 at these shots [Inferred: the per-gate spread $0.46\times10^{-3}$ at $m = 430$, scaled by the LAN width, over $\sqrt8$].
+
+**Pre-registered expectation** (written before the run).
+
+| fit | rule of 7.11 | measured scaling, $\alpha$ 0.35–0.49 |
+|---|---|---|
+| (2300, 40), $m$ 2150 | 1.19 | 1.19–1.24 |
+| (2300, 40), $m$ 4300 | 1.14 | 1.14–1.19 |
+| (3500, 40), $m$ 2800 | 1.11 (design-prior widths) | — |
+
+- **Bias in units of the LAN width:** about 2 if the rule holds. The fits reach mean $u$ of 3.5–6, where CZ–CZ was never inflated. A value well below 1 would mean the bias does not stay at $2\sigma$ once the rates are resolved.
+- **Reading of the two fits at about $10^7$:**
+  - *shots work:* ratio ≤ 1.10 and excess below 1σ. A ten-fold budget removes the bias, error bars included.
+  - *rule holds:* ratio within 0.03 of the rule and excess about 2σ. The relative bias falls to 11–14 %, but the one-qubit error bars stay off at any budget, so the bootstrap correction stays needed.
+  - *worse:* ratio above the measured-scaling band. A larger budget helps less than predicted.
+- **Limits.** These fits are on the ×2 truth only. At ×1 the rule predicts 1.16 at $10^7$ for (3500, 40), and that needs the truth-scale code of step 3 to test.
 
 ## 8. Checkpoint 3: device
 

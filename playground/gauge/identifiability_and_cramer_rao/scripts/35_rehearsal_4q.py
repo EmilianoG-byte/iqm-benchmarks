@@ -11,6 +11,11 @@ Modes:
                  python 34_device_design_4q.py prior --run-dir <rehearsal> --scale 2
                  python 34_device_design_4q.py point --run-dir <rehearsal> --N <reference N> --L <reference L> --scale 2
                  python 34_device_design_4q.py point --run-dir <rehearsal> --N <N> --L <L> --scale 2
+             --design N L rehearses a design other than the selected one (the budget scan, FOUR_QUBIT_DEVICE.md 7.16):
+             N, L_max and m_run are read from the design run's evaluation <design run>/points/N<N>_L<L>_x2.json.
+             --copy-truth-from <rehearsal> copies the truth (priors/x2.npz, .json) and tau_0 (tau0_x2.json) of another
+             rehearsal folder instead of rebuilding them; it refuses unless the two folders have the same design-run
+             settings and truth seed, the only inputs of both. The point at the new design is still needed.
 3. fit       one dataset (--dataset k, sampling seed 1000 + k) from the truth at the selected design, fitted with the
              device fit; saves the estimate, the trajectory, the deviances at the estimate and at the truth, and the
              errors of all gauge-fixed PTM elements against the truth -> <rehearsal>/fits/d<k>_<settings>.npz and .json.
@@ -49,6 +54,7 @@ Modes:
 Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
     python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir2>
+    python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir3> --design 3500 40 --copy-truth-from <dir2>
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --truth gates_spam
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --exact            (diagnostic test 1)
@@ -295,13 +301,54 @@ def mode_probe(arguments):
     print(json.dumps(summary, indent=1, default=float))
 
 
+# Keys of a rehearsal run.json that do not affect the truth or tau_0 (compared by --copy-truth-from)
+SETTINGS_NOT_AFFECTING_TRUTH = ("selection", "written_at", "design_run_dir")
+TRUTH_FILES = ("priors/x2.npz", "priors/x2.json", "tau0_x2.json")
+
+
+def hand_picked_selection(design_run_dir: Path, num_circuits: int, max_length: int) -> dict:
+    """Selection record for a design given by hand (setup --design): N, L_max and m_run from the design run's evaluation
+    of that design at the x2 prior."""
+    summary_path = design_run_dir / "points" / f"N{num_circuits}_L{max_length}_x2.json"
+    if not summary_path.exists():
+        raise SystemExit(f"{summary_path} not found: evaluate the design first (script 34 point)")
+    summary = json.loads(summary_path.read_text())
+    return dict(written_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"), rule="given by hand (setup --design), not selected",
+                N=num_circuits, L_max=max_length, m_run=summary["num_shots_run"], design_seed=summary["design_seed"],
+                seq_len_list=ptm_design.seq_len_list(max_length))
+
+
+def copy_truth(source_dir: Path, rehearsal_dir: Path, settings: dict) -> None:
+    """Copy the truth and tau_0 of another rehearsal folder after checking that both were built from the same inputs."""
+    source_settings = json.loads((source_dir / "run.json").read_text())
+    differing = sorted(key for key in set(settings) | set(source_settings)
+                       if key not in SETTINGS_NOT_AFFECTING_TRUTH and settings.get(key) != source_settings.get(key))
+    if differing:
+        raise SystemExit(f"--copy-truth-from {source_dir}: settings differ in {differing}; build the truth with script 34 instead")
+    for name in TRUTH_FILES:
+        source, destination = source_dir / name, rehearsal_dir / name
+        if not source.exists():
+            raise SystemExit(f"--copy-truth-from: {source} missing")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(source.read_bytes())
+    print(f"truth and tau_0 copied from {source_dir} ({', '.join(TRUTH_FILES)})")
+
+
 def mode_setup(arguments):
-    """Rehearsal folder: the design run's settings with the truth's noise seed, and the selected design."""
+    """Rehearsal folder: the design run's settings with the truth's noise seed, and the selected design (or the design
+    given with --design). With --copy-truth-from, also the truth and tau_0 of an equivalent rehearsal folder."""
     design_settings = json.loads((arguments.design_run_dir / "run.json").read_text())
-    selection = json.loads((arguments.design_run_dir / "selection.json").read_text())
+    if arguments.design is None:
+        selection = json.loads((arguments.design_run_dir / "selection.json").read_text())
+    else:
+        selection = hand_picked_selection(arguments.design_run_dir, *arguments.design)
+    if (arguments.rehearsal_dir / "run.json").exists():
+        raise SystemExit(f"{arguments.rehearsal_dir / 'run.json'} exists; use a new folder")
     arguments.rehearsal_dir.mkdir(parents=True, exist_ok=True)
     settings = dict(design_settings, noise_seed=arguments.truth_seed, design_run_dir=str(arguments.design_run_dir.resolve()),
                     selection=selection, written_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    if arguments.copy_truth_from is not None:          # before run.json, so that a refused copy leaves no rehearsal behind
+        copy_truth(arguments.copy_truth_from, arguments.rehearsal_dir, settings)
     (arguments.rehearsal_dir / "run.json").write_text(json.dumps(settings, indent=1))
     for name in ("snapshot.json",):
         source = arguments.design_run_dir / name
@@ -310,9 +357,10 @@ def mode_setup(arguments):
     reference = settings["reference"]
     print(f"rehearsal folder written; truth = prior x2 with noise seed {arguments.truth_seed}; selected design N {selection['N']}, "
           f"L_max {selection['L_max']}, m_run {selection['m_run']}. Next:\n"
-          f"  python 34_device_design_4q.py prior --run-dir {arguments.rehearsal_dir} --scale 2\n"
-          f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {reference['N']} --L {reference['L']} --scale 2\n"
-          f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {selection['N']} --L {selection['L_max']} --scale 2\n"
+          + ("" if arguments.copy_truth_from is not None else
+             f"  python 34_device_design_4q.py prior --run-dir {arguments.rehearsal_dir} --scale 2\n"
+             f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {reference['N']} --L {reference['L']} --scale 2\n")
+          + f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {selection['N']} --L {selection['L_max']} --scale 2\n"
           f"  python 35_rehearsal_4q.py fit --rehearsal-dir {arguments.rehearsal_dir} --dataset 0   (and --dataset 1)")
 
 
@@ -510,6 +558,9 @@ def main():
     setup.add_argument("--design-run-dir", type=Path, required=True)
     setup.add_argument("--rehearsal-dir", type=Path, required=True)
     setup.add_argument("--truth-seed", type=int, default=42)
+    setup.add_argument("--design", type=int, nargs=2, metavar=("N", "L"),
+                       help="rehearse this design instead of the selected one (needs its x2 evaluation in the design run)")
+    setup.add_argument("--copy-truth-from", type=Path, help="rehearsal folder with the same settings whose truth and tau_0 to copy")
     fit = sub.add_parser("fit", help="one rehearsal fit")
     fit.add_argument("--rehearsal-dir", type=Path, required=True)
     fit.add_argument("--dataset", type=int, required=True)

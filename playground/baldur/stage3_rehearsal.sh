@@ -28,6 +28,16 @@
 #            (cores FIRST_CORE..FIRST_CORE+7; the device bootstrap layout of D1)           -> fits/bootstrap/   ~2.5-3.5 h
 #            BOOTSTRAP_SOURCES="..." and BOOTSTRAP_REPLICATES="0 1" choose other sources and replicate indices.
 #            Analysis on the laptop after fetch.sh: python 46_bootstrap_check_4q.py
+#   budgetsetup  the rehearsal folder of the budget scan (FOUR_QUBIT_DEVICE.md 7.16) at the design BUDGET_N, BUDGET_L
+#            (default 3500, 40; it must have an x2 evaluation in the design run), truth and tau_0 copied from
+#            REHEARSAL_DIR (same settings and seed, checked)                  -> BUDGET_DIR                     seconds
+#   budget   the one-qubit bias at larger shot budgets, dataset 0, freeze 1, 2 cores each (cores FIRST_CORE..+7):
+#              budget_N2300_m10x   (2300, 40) at 10 x 430 = 4300 shots per circuit (9.9e6 in all) -> REHEARSAL_DIR/fits/d0_T3_m10x_fz1
+#              budget_N2300_m5x    (2300, 40) at  5 x 430 = 2150 (4.9e6 in all)                   -> REHEARSAL_DIR/fits/d0_T3_m5x_fz1
+#              budget_N3500_m10x   (3500, 40) at 10 x 280 = 2800 (9.8e6 in all)                   -> BUDGET_DIR/fits/d0_T3_m10x_fz1
+#              budget_truth_point  widths at the truth for (3500, 40) (34 point, ~35 min)          -> BUDGET_DIR/points
+#            Fits 3-6.5 h (more iterations than at m_run are possible). Analysis on the laptop after fetch.sh (not
+#            --light): python 48_budget_bias_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -37,6 +47,9 @@ HERE="$REPO/playground/baldur"
 SCRIPTS="$REPO/playground/gauge/identifiability_and_cramer_rao/scripts"
 DESIGN_RUN_DIR="${DESIGN_RUN_DIR:-../data/design_4q/2026-12-03_provisional}"     # relative to the scripts folder
 REHEARSAL_DIR="${REHEARSAL_DIR:-../data/rehearsal_4q/2026-12-03_provisional}"
+BUDGET_N="${BUDGET_N:-3500}"
+BUDGET_L="${BUDGET_L:-40}"
+BUDGET_DIR="${BUDGET_DIR:-../data/rehearsal_4q/2026-12-09_N${BUDGET_N}_L${BUDGET_L}}"
 TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
@@ -150,12 +163,27 @@ case "$STEP" in
         fi
         launch_all "${jobs[@]}"
         ;;
+    budgetsetup)
+        (cd "$SCRIPTS" && "$PYTHON" 35_rehearsal_4q.py setup --design-run-dir "$DESIGN_RUN_DIR" --rehearsal-dir "$BUDGET_DIR" \
+            --design "$BUDGET_N" "$BUDGET_L" --copy-truth-from "$REHEARSAL_DIR")
+        ;;
+    budget)
+        if (( MAX_CORES < 8 )); then echo "the budget step needs 8 cores (2 per job); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        if ! (cd "$SCRIPTS" && test -f "$BUDGET_DIR/run.json"); then echo "no $BUDGET_DIR/run.json: run the budgetsetup step first" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --dataset 0 --freeze-outer 1"
+        launch_on "budget_N2300_m10x|$c|$((c + 1))|$base --rehearsal-dir $REHEARSAL_DIR --shot-factor 10" \
+                  "budget_N2300_m5x|$((c + 2))|$((c + 3))|$base --rehearsal-dir $REHEARSAL_DIR --shot-factor 5" \
+                  "budget_N${BUDGET_N}_m10x|$((c + 4))|$((c + 5))|$base --rehearsal-dir $BUDGET_DIR --shot-factor 10" \
+                  "budget_truth_point_N${BUDGET_N}|$((c + 6))|$((c + 7))|python 34_device_design_4q.py point --run-dir $BUDGET_DIR --N $BUDGET_N --L $BUDGET_L --scale 2"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
         echo "finished bootstrap replicates:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits/bootstrap" 2>/dev/null | grep json || true
+        echo "budget scan at N $BUDGET_N:"; (cd "$SCRIPTS" && ls "$BUDGET_DIR/fits" "$BUDGET_DIR/points" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,31p' "$0"; exit 1
+        sed -n '2,41p' "$0"; exit 1
         ;;
 esac

@@ -313,7 +313,7 @@ cd playground/gauge/identifiability_and_cramer_rao/scripts && python 46_bootstra
 It prints the gate and element tables and writes `figures/4q_bootstrap_check.png`. **Checkpoint.** Stop there and
 compare with the expectation written in FOUR_QUBIT_DEVICE.md 7.12 before the run.
 
-## Design evaluations with more circuits (proposed, about 40 min per wave; not decided)
+## Design evaluations with more circuits (about 40 min per wave) — wave 1 done 2026-12-08, wave 2 not proposed (FOUR_QUBIT_DEVICE.md 7.15)
 
 Why (FOUR_QUBIT_DEVICE.md 7.13): at the fixed $10^6$ shots, more circuits resolved the one-qubit rates better up to
 N = 2300. Wave 1 tests whether that continues. No fits, only design evaluations (script 34), into the Stage 2 folder.
@@ -331,6 +331,45 @@ Analysis on the laptop after `fetch.sh`: `python 47_design_rate_resolution_4q.py
 `figures/4q_design_rate_resolution.png`).
 
 ---
+
+## The one-qubit bias at larger shot budgets (about 3.5–6.5 h)
+
+Why (FOUR_QUBIT_DEVICE.md 7.16): no design within $10^6$ shots removes the one-qubit bias (7.15). Would a budget of
+up to $10^7$ do it, and at which design? Three fits on the rehearsal truth, dataset 0, freeze 1, like the diagnostic fit
+at 4× the shots, plus the widths at the truth for the new design (needed by the analysis):
+
+| process | cores | what | output |
+|---|---|---|---|
+| `budget_N2300_m10x` | 0–1 | (2300, 40) at 4300 shots per circuit, 9.9 × 10⁶ in all | `rehearsal_4q/2026-12-03_provisional/fits/d0_T3_m10x_fz1` |
+| `budget_N2300_m5x` | 2–3 | (2300, 40) at 2150 shots per circuit, 4.9 × 10⁶ in all | `rehearsal_4q/2026-12-03_provisional/fits/d0_T3_m5x_fz1` |
+| `budget_N3500_m10x` | 4–5 | (3500, 40) at 2800 shots per circuit, 9.8 × 10⁶ in all | `rehearsal_4q/2026-12-09_N3500_L40/fits/d0_T3_m10x_fz1` |
+| `budget_truth_point_N3500` | 6–7 | design evaluation of (3500, 40) at the truth (script 34 point) | `rehearsal_4q/2026-12-09_N3500_L40/points/` |
+
+```bash
+git pull                                                          # script 35 setup --design / --copy-truth-from, launcher steps budget*
+playground/baldur/stage3_rehearsal.sh budgetsetup                 # seconds: new rehearsal folder for (3500, 40), truth copied
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget        # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget
+```
+
+- `budgetsetup` copies the truth and $\tau_0$ from the (2300, 40) rehearsal instead of rebuilding them; it refuses if
+  the settings or the truth seed differ, and if the new folder already has a `run.json`.
+- Time: the point takes about 35 min; the fits about 3–4.5 h at (2300, 40) and 3.5–6.5 h at (3500, 40). Fits with more
+  shots may need more outer iterations (the fit at 4× took 15 instead of 10–11) [Inferred].
+- Memory: about 6 GB per fit at (2300, 40), probably about 8 GB at (3500, 40), 7 GB for the point: about 27 GB [Inferred].
+- Progress: `tail -f playground/gauge/identifiability_and_cramer_rao/logs/budget_N3500_m10x.log`. Every job skips its
+  output if it exists, so the step can be relaunched.
+- Another design: `BUDGET_N=4600 BUDGET_L=40` for both steps (it needs its ×2 evaluation in the design run).
+
+Then on the laptop, **without** `--light` (the analysis needs the arrays):
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 48_budget_bias_4q.py
+```
+
+It prints the table with the reading of each fit and writes `figures/4q_budget_bias.png`. **Checkpoint.** Compare
+with the expectation written in its docstring and in FOUR_QUBIT_DEVICE.md 7.16 before the run.
 
 ## Connecting the laptop to Baldur (once)
 
@@ -371,7 +410,7 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

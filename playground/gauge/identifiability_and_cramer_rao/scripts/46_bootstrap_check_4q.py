@@ -34,10 +34,12 @@ Outputs: a table on stdout and figures/4q_bootstrap_check.png:
 
 Terms. Survival entries: PTM (Pauli transfer matrix) entries where the target maps a Pauli to +- a Pauli; decay-signed
 error: -s_i e_i with s_i = +-1 the target entry (positive: the estimate decays more than the truth). Van Trees width:
-the pre-registered width of every element at the truth (`element_van_trees_at_run` of the rehearsal's design point).
+the pre-registered width of every element (`element_van_trees_at_run` of the selected design's point in the design run,
+at the x2 design prior), as in 7.11 and the notebook diagnostic_fits_4q.
 
 Usage:
-    python 46_bootstrap_check_4q.py [--rehearsal-dir ../data/rehearsal_4q/2026-12-03_provisional] [--sources d0_T3_fz1 d1_T3_fz1]
+    python 46_bootstrap_check_4q.py [--rehearsal-dir ../data/rehearsal_4q/2026-12-03_provisional]
+                                    [--design-run-dir ../data/design_4q/2026-12-03_provisional] [--sources d0_T3_fz1 d1_T3_fz1]
 """
 import argparse
 import importlib
@@ -53,6 +55,7 @@ rehearsal = importlib.import_module("35_rehearsal_4q")
 
 STUDY_DIRECTORY = Path(__file__).resolve().parent.parent
 DEFAULT_REHEARSAL_DIRECTORY = STUDY_DIRECTORY / "data" / "rehearsal_4q" / "2026-12-03_provisional"
+DEFAULT_DESIGN_RUN_DIRECTORY = STUDY_DIRECTORY / "data" / "design_4q" / "2026-12-03_provisional"
 FIGURE_PATH = STUDY_DIRECTORY / "figures" / "4q_bootstrap_check.png"
 DEFAULT_SOURCES = ("d0_T3_fz1", "d1_T3_fz1")
 NUM_ONE_QUBIT_GATES = 8
@@ -243,13 +246,15 @@ def main():
     plt.switch_backend("Agg")
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--rehearsal-dir", type=Path, default=DEFAULT_REHEARSAL_DIRECTORY)
+    parser.add_argument("--design-run-dir", type=Path, default=DEFAULT_DESIGN_RUN_DIRECTORY,
+                        help="design run holding the pre-registered van Trees widths of the selected design")
     parser.add_argument("--sources", nargs="+", default=list(DEFAULT_SOURCES))
     arguments = parser.parse_args()
     settings = json.loads((arguments.rehearsal_dir / "run.json").read_text())
     target_kraus = device_prior.target_gate_set(settings["gate_set"])["kraus"]
     truth_kraus = np.load(arguments.rehearsal_dir / "priors" / "x2.npz")["kraus"]
     selection = settings["selection"]
-    van_trees_width = np.load(arguments.rehearsal_dir / "points" / f"N{selection['N']}_L{selection['L_max']}_x2.npz")["element_van_trees_at_run"][0]
+    van_trees_width = np.load(arguments.design_run_dir / "points" / f"N{selection['N']}_L{selection['L_max']}_x2.npz")["element_van_trees_at_run"][0]
     signs, classes = element_classes(target_kraus)
 
     checks = {}
