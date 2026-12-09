@@ -109,7 +109,7 @@ So "most important" means **most important for the one-qubit incoherent numbers 
 |---|---|---|---|
 | **A. Keep the design, correct the bias** | device run at (2300, 40); report one-qubit incoherent weights and infidelities uncorrected and bootstrap-corrected | none extra on the device; the bootstrap was planned anyway | **recommended**, if the correction is validated at ×2 and ×1 (steps 2–4) |
 | B. Change the design to resolve the rates better within 10⁶ shots | more circuits or longer sequences (7.13) | evaluations 40 min; then a confirming rehearsal fit; fit and bootstrap 1.2–2 times longer; 1.5–3 times the device jobs; re-decide D1, D2 | fallback; gain unknown, because the bias is not set by $u$ alone (7.13) |
-| C. More shots | about 9 times the shots per circuit for the one-qubit rates to be as resolved as CZ–CZ | $8.7\times10^6$ (×2) to $1.9\times10^7$ (×1) shots, against the cap of $10^6$ | ruled out |
+| C. More shots | about 9 times the shots per circuit for the one-qubit rates to be as resolved as CZ–CZ | $8.7\times10^6$ (×2) to $1.9\times10^7$ (×1) shots, against the cap of $10^6$ | ruled out; re-tested 2026-12-09 with a larger budget (section 10): the ratio falls, the error bars do not recover |
 | D. Accept and state the bias | report one-qubit incoherent numbers with the simulated bias as a caveat, or as upper bounds | none | last resort, if A fails and B does not help |
 
 ## 7. The plan
@@ -192,5 +192,26 @@ Step 1, the design evaluations with more circuits, has run. Full results: FOUR_Q
 - a stated systematic uncertainty for single gates;
 - a model parametrized by the error generators you need, the one lever not yet tried.
 
-**Added 2026-12-09: a larger budget.** The budget of $10^6$ shots can be raised if that removes the bias. Three fits measure the bias at about $5\times10^6$ and $10^7$ shots, at (2300, 40) and (3500, 40) (FOUR_QUBIT_DEVICE.md 7.16, prepared, not run). By the rule, $10^7$ shots at (3500, 40) give 1.11 at ×2 and 1.16 at ×1. The question the fits answer is whether the bias stays at about $2\sigma$ there, or vanishes once the rates are resolved, as it does for CZ–CZ.
+**Added 2026-12-09: a larger budget.** The budget of $10^6$ shots can be raised if that removes the bias. Three fits measure the bias at about $5\times10^6$ and $10^7$ shots, at (2300, 40) and (3500, 40) (FOUR_QUBIT_DEVICE.md 7.16; part 1 in 7.17 and section 10). By the rule, $10^7$ shots at (3500, 40) give 1.11 at ×2 and 1.16 at ×1. The question the fits answer is whether the bias stays at about $2\sigma$ there, or vanishes once the rates are resolved. (The premise that resolved rates are unbiased, as CZ–CZ seemed to show, did not hold: section 10.)
+
+---
+
+## 10. Status after the budget scan, part 1 (2026-12-09)
+
+One of the three budget fits has run: (2300, 40) at 5 × 430 = 2150 shots per circuit, $4.9\times10^6$ in total. The two fits at about $10^7$ were killed by a reboot of Baldur and have to be relaunched (`stage3_rehearsal.sh budget10x`, about 7.5 h for both). Full results: FOUR_QUBIT_DEVICE.md 7.17 and the notebook [`../budget_bias_4q.ipynb`](../budget_bias_4q.ipynb).
+
+- **The one-qubit ratio is as predicted: $1.222\pm0.015$** (rule 1.193, measured-scaling band 1.19–1.24).
+- **In units of σ the bias does not shrink:** $2.32\pm0.16\,\sigma$ per gate at $\bar u = 3.5$, after 1.95 and 2.18 at the lower shot levels. It is gauge-invariant, and it is not the optimizer's stop.
+- **CZ–CZ, resolved at $u\approx10$, is $3\sigma$ below its truth** in both fits with more shots. So "resolve the rates well enough" is no design criterion for honest error bars on incoherent rates at four qubits. This answers the question of section 3 negatively for any budget, not only for $10^6$.
+- **Projection to $10^7$** [Inferred]: about 1.16 at (2300, 40) and 1.13 at (3500, 40). A 10 % residual needs about $1.6\times10^7$ shots at (3500, 40). The error bars would still be off by about 2σ.
+
+**Where this leaves the options (section 6).**
+- **C (more shots)** buys a smaller *relative* bias, about 13–16 % at $10^7$ instead of 42 % at $10^6$. It does not buy honest error bars. It is worth it only if a bias of that size, stated, is acceptable for the error-generator use.
+- **A (correct the bias)** remains needed at any budget. The slope-aware correction (section 8) has to cover CZ–CZ's negative shift too, which section 8 did not examine.
+- **A model parametrized by the error generators** stays the one lever not yet tried.
+
+**Proposed next steps** (your decision; nothing started):
+1. **Relaunch the two 10× fits** (`budget10x`), if the exact number at $10^7$ matters for the budget decision. Otherwise the 5× point is enough to say that shots alone do not fix the error bars.
+2. **Bootstrap on CZ–CZ: checked, undecided.** The replicates of 7.14 show no CZ–CZ shift ($-0.03\pm0.45\,\sigma$). The sources' shift at $m = 430$ is itself only $-1.1\pm0.6\,\sigma$, so this does not show that the bootstrap misses it (7.17). A real test needs replicates at 4–5× the shots; not proposed.
+3. **Steps 3–4 (×1)**, as before.
 
