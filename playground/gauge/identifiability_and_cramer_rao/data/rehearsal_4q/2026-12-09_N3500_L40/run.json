@@ -1,0 +1,69 @@
+{
+ "written_at": "2026-12-09T01:51:41+0200",
+ "gate_set": "4QXYCZ",
+ "qubits": [
+  "QB1",
+  "QB2",
+  "QB4",
+  "QB5"
+ ],
+ "pairs": [
+  "QB1-QB2",
+  "QB4-QB5"
+ ],
+ "kraus_rank": 4,
+ "state_rank": 4,
+ "povm_rank": 4,
+ "noise_seed": 42,
+ "design_seed": 0,
+ "delta": 0.01,
+ "margin": 1.5,
+ "max_total_shots": 1000000.0,
+ "max_shots_per_circuit": 10000.0,
+ "reference": {
+  "N": 2300,
+  "L": 24
+ },
+ "grid": {
+  "N_list": [
+   1750,
+   2300,
+   3500
+  ],
+  "L_list": [
+   24,
+   40,
+   64
+  ]
+ },
+ "calibration_source": "../data/device/2026-11-30_garnet_QB1_QB2/calibration_raw.json",
+ "target_infidelities": {
+  "gates": [
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.008956569276122022
+  ],
+  "state": 0.018137120107779903,
+  "povm": 0.07542047171394994
+ },
+ "design_run_dir": "/home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/design_4q/2026-12-03_provisional",
+ "selection": {
+  "written_at": "2026-12-09T01:51:41+0200",
+  "rule": "given by hand (setup --design), not selected",
+  "N": 3500,
+  "L_max": 40,
+  "m_run": 280,
+  "design_seed": 0,
+  "seq_len_list": [
+   1,
+   21,
+   40
+  ]
+ }
+}
