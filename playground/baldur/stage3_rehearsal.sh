@@ -38,6 +38,10 @@
 #              budget_truth_point  widths at the truth for (3500, 40) (34 point, ~35 min)          -> BUDGET_DIR/points
 #            Fits 3-6.5 h (more iterations than at m_run are possible). Analysis on the laptop after fetch.sh (not
 #            --light): python 48_budget_bias_4q.py
+#   budget10x  only the two fits at 10 x the shots of the budget step (budget_N2300_m10x, budget_N3500_m10x), 2 cores
+#            each (cores FIRST_CORE..+3); they were killed by Baldur's reboot of 2026-12-09 06:14 (7.17). The m5x fit
+#            took 17 outer iterations of ~860 s: expect ~4.3-4.8 h at (2300, 40) and ~6-7.5 h at (3500, 40)
+#            (time per iteration about proportional to N), cap 20 iterations
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -177,6 +181,14 @@ case "$STEP" in
                   "budget_N${BUDGET_N}_m10x|$((c + 4))|$((c + 5))|$base --rehearsal-dir $BUDGET_DIR --shot-factor 10" \
                   "budget_truth_point_N${BUDGET_N}|$((c + 6))|$((c + 7))|python 34_device_design_4q.py point --run-dir $BUDGET_DIR --N $BUDGET_N --L $BUDGET_L --scale 2"
         ;;
+    budget10x)
+        if (( MAX_CORES < 4 )); then echo "the budget10x step needs 4 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        if ! (cd "$SCRIPTS" && test -f "$BUDGET_DIR/run.json"); then echo "no $BUDGET_DIR/run.json: run the budgetsetup step first" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --dataset 0 --freeze-outer 1"
+        launch_on "budget_N2300_m10x|$c|$((c + 1))|$base --rehearsal-dir $REHEARSAL_DIR --shot-factor 10" \
+                  "budget_N${BUDGET_N}_m10x|$((c + 2))|$((c + 3))|$base --rehearsal-dir $BUDGET_DIR --shot-factor 10"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
@@ -184,6 +196,6 @@ case "$STEP" in
         echo "budget scan at N $BUDGET_N:"; (cd "$SCRIPTS" && ls "$BUDGET_DIR/fits" "$BUDGET_DIR/points" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,41p' "$0"; exit 1
+        sed -n '2,45p' "$0"; exit 1
         ;;
 esac

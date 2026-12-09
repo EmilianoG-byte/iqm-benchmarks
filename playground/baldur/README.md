@@ -332,7 +332,21 @@ Analysis on the laptop after `fetch.sh`: `python 47_design_rate_resolution_4q.py
 
 ---
 
-## The one-qubit bias at larger shot budgets (about 3.5–6.5 h)
+## The one-qubit bias at larger shot budgets (part 1 done; the two 10× fits to relaunch, about 7.5 h)
+
+**Status 2026-12-09** (FOUR_QUBIT_DEVICE.md 7.17): the point and the 5× fit finished. A reboot of Baldur at 06:14 (kernel
+update) killed the two 10× fits after 4.3 h, without output. Relaunch only those two:
+
+```bash
+git pull
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget10x     # budget_N2300_m10x on 0-1, budget_N3500_m10x on 2-3
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget10x
+```
+
+They take about 4.3–4.8 h at (2300, 40) and 6–7.5 h at (3500, 40). The 5× fit took 17 outer iterations of about 860 s;
+the time per iteration grows about with $N$, and the cap is 20 iterations [Inferred]. Cores 4–7 stay free.
+
+The original step, as run:
 
 Why (FOUR_QUBIT_DEVICE.md 7.16): no design within $10^6$ shots removes the one-qubit bias (7.15). Would a budget of
 up to $10^7$ do it, and at which design? Three fits on the rehearsal truth, dataset 0, freeze 1, like the diagnostic fit
@@ -354,9 +368,9 @@ MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget
 
 - `budgetsetup` copies the truth and $\tau_0$ from the (2300, 40) rehearsal instead of rebuilding them; it refuses if
   the settings or the truth seed differ, and if the new folder already has a `run.json`.
-- Time: the point takes about 35 min; the fits about 3–4.5 h at (2300, 40) and 3.5–6.5 h at (3500, 40). Fits with more
-  shots may need more outer iterations (the fit at 4× took 15 instead of 10–11) [Inferred].
-- Memory: about 6 GB per fit at (2300, 40), probably about 8 GB at (3500, 40), 7 GB for the point: about 27 GB [Inferred].
+- Time: the point took 31 min; the 5× fit 3.77 h (17 iterations). The estimate of 3.5–6.5 h at (3500, 40) was too low;
+  see the status above.
+- Memory: measured 5.7 GB for the 5× fit and 7.1 GB for the point; probably about 8 GB for the fit at (3500, 40) [Inferred].
 - Progress: `tail -f playground/gauge/identifiability_and_cramer_rao/logs/budget_N3500_m10x.log`. Every job skips its
   output if it exists, so the step can be relaunched.
 - Another design: `BUDGET_N=4600 BUDGET_L=40` for both steps (it needs its ×2 evaluation in the design run).
@@ -410,7 +424,7 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |
