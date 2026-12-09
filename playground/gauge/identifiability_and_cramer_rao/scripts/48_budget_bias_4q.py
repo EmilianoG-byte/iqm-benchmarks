@@ -36,10 +36,15 @@ at the truth and the fit's m (the stored one-shot width over sqrt(m), exact for 
 Coverage: share of the one-qubit survival entries (PTM entries where the target maps a Pauli to +- a Pauli) within
 +-1.96 van Trees widths at the design prior, divided by sqrt(m / m_run), as in 7.11 (a lower bound on the width).
 
+Statistical errors (added 2026-12-09, after the m5x fit) [Inferred]: from the two datasets at m = 430, the spread of
+one dataset per gate is sqrt(mean over gates of (e_d0 - e_d1)^2 / 2) for the one-qubit gates and |e_d0 - e_d1| / sqrt(2)
+for CZ-CZ (one pair only). In units of sigma it is taken as independent of m and N; for the ratio it is scaled with the
+mean one-shot LAN width of the gate and 1/sqrt(m). One-qubit means divide by sqrt(8) (gates assumed independent).
+
 Outputs: a table on stdout and figures/4q_budget_bias.png:
 (a) one-qubit ratio against the total number of shots, with the rule and the measured-scaling band;
-(b) excess in units of the LAN width against the mean resolution, one-qubit gates and CZ-CZ;
-(c) coverage of the one-qubit survival entries against the total number of shots.
+(b) excess in units of the LAN width against the mean resolution, one-qubit gates and CZ-CZ, one standard error;
+(c) coverage of the one-qubit and of the CZ-CZ survival entries against the total number of shots.
 
 Usage:
     python 48_budget_bias_4q.py [--rehearsal-dir ../data/rehearsal_4q/2026-12-03_provisional]
@@ -71,6 +76,8 @@ RULE_RANGE = (1.5, 3.2)                                     # mean one-qubit u w
 REFERENCE_RATIO, REFERENCE_SHOTS = 1.42, 430                # 7.11: the two fits at (2300, 40), m_run
 SCALING_EXPONENTS = (0.35, 0.42, 0.49)                      # 7.11: excess proportional to m^-alpha, alpha 0.42 +- 0.07
 TARGET_RATIO = 1.10
+REFERENCE_PAIR = ("d0_T3_fz1", "d1_T3_fz1")                 # the two datasets at m = 430 that set the statistical errors
+SHOT_RANGE = (5e5, 3e7)
 
 # (folder key, fit stem, number of circuits N, shots per circuit m); folders: "rehearsal" (2300, 40), "budget" (3500, 40)
 FITS = [("rehearsal", "d0_T3_fz1", 2300, 430), ("rehearsal", "d1_T3_fz1", 2300, 430), ("rehearsal", "d0_T3_m4x_fz1", 2300, 1720),
@@ -119,15 +126,18 @@ def budget_predictions(directories):
 
 
 def survival_masks(target_kraus):
-    """Survival signs s_i and the masks of the one-qubit survival entries and of all other entries."""
+    """Survival signs s_i and the masks of the one-qubit survival entries, of the CZ-CZ survival entries and of all
+    other entries."""
     signs = rehearsal.survival_signs(target_kraus)
     gate_of_element = np.repeat(np.arange(target_kraus.shape[0]), signs.size // target_kraus.shape[0])
     one_qubit_survival = (signs != 0) & (gate_of_element < NUM_ONE_QUBIT_GATES)
-    return signs, one_qubit_survival, signs == 0
+    cz_survival = (signs != 0) & (gate_of_element == CZ_GATE)
+    return signs, one_qubit_survival, cz_survival, signs == 0
 
 
-def analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, signs, one_qubit_survival, other):
-    """Ratio, excess in sigma units, resolution and coverage of one fit; None if the fit is not there."""
+def analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, signs, one_qubit_survival, cz_survival, other):
+    """Ratio, excess in sigma units, resolution and coverage of one fit; None if the fit is not there. The per-gate
+    arrays (ratio, summed excess, mean one-shot width) feed `add_statistical_errors`."""
     fit_path = directories[folder] / "fits" / f"{stem}.npz"
     if not fit_path.exists():
         return None
@@ -146,10 +156,31 @@ def analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus,
                 one_qubit_excess_sigma=float(excess_in_sigma[:NUM_ONE_QUBIT_GATES].mean()), cz_excess_sigma=float(excess_in_sigma[CZ_GATE]),
                 one_qubit_mean_u=float((eigenvalues / width)[:NUM_ONE_QUBIT_GATES].mean()), cz_mean_u=float((eigenvalues / width)[CZ_GATE].mean()),
                 coverage_one_qubit_survival=float(np.mean(np.abs(z[one_qubit_survival]) <= NORMAL_95)),
+                coverage_cz_survival=float(np.mean(np.abs(z[cz_survival]) <= NORMAL_95)),
                 coverage_other=float(np.mean(np.abs(z[other]) <= NORMAL_95)),
+                per_gate_ratio=ratio, per_gate_excess_sigma=excess_in_sigma, per_gate_one_shot_width=one_shot_width.mean(axis=1),
                 mean_decay_z=float(np.mean(-signs[one_qubit_survival] * z[one_qubit_survival])),
                 fit_hours=summary["fit_seconds"] / 3600, outer_iterations=summary["num_outer_iterations"],
                 stopped_on_tolerance=summary["stopped_on_tolerance"])
+
+
+def add_statistical_errors(results):
+    """One standard error of the one-qubit mean ratio, of the one-qubit mean summed excess and of the CZ-CZ summed
+    excess for every fit, from the spread of the two datasets at m = 430 (module docstring). NaN without the pair."""
+    pair = {result["stem"]: result for result in results if result["design"] == 2300 and result["stem"] in REFERENCE_PAIR}
+    if len(pair) < 2:
+        for result in results:
+            result.update(one_qubit_ratio_error=np.nan, one_qubit_excess_error=np.nan, cz_excess_error=np.nan)
+        return
+    first, second = (pair[stem] for stem in REFERENCE_PAIR)
+    one_qubit = slice(0, NUM_ONE_QUBIT_GATES)
+    excess_spread = np.sqrt(np.mean((first["per_gate_excess_sigma"] - second["per_gate_excess_sigma"])[one_qubit] ** 2) / 2)
+    cz_spread = abs(first["per_gate_excess_sigma"][CZ_GATE] - second["per_gate_excess_sigma"][CZ_GATE]) / np.sqrt(2)
+    ratio_spread_per_gate = np.abs(first["per_gate_ratio"] - second["per_gate_ratio"])[one_qubit] / np.sqrt(2)
+    for result in results:
+        scale = result["per_gate_one_shot_width"][one_qubit] / first["per_gate_one_shot_width"][one_qubit] * np.sqrt(first["m"] / result["m"])
+        result.update(one_qubit_ratio_error=float(np.sqrt(np.mean((ratio_spread_per_gate * scale) ** 2)) / np.sqrt(NUM_ONE_QUBIT_GATES)),
+                      one_qubit_excess_error=float(excess_spread / np.sqrt(NUM_ONE_QUBIT_GATES)), cz_excess_error=float(cz_spread))
 
 
 def reading(result, prediction):
@@ -169,18 +200,19 @@ def print_tables(results, predictions):
     for prediction in predictions:
         print(f"  ({prediction['N']}, 40) m {prediction['m']:5d}: rule {prediction['rule']:.3f} ({prediction['widths']}); "
               f"measured scaling {prediction['scaling_low']:.3f}-{prediction['scaling_high']:.3f}")
-    print(f"\n{'fit':26s} {'M':>8s} {'1Q ratio':>8s} {'1Q exc/σ':>8s} {'1Q u':>5s} {'CZ ratio':>8s} {'CZ exc/σ':>8s} {'CZ u':>5s} "
-          f"{'cov 1Q surv':>11s} {'cov other':>9s} {'z decay':>7s} {'fit':>12s}  reading")
+    print(f"\n{'fit':26s} {'M':>8s} {'1Q ratio':>13s} {'1Q exc/σ':>11s} {'1Q u':>5s} {'CZ ratio':>8s} {'CZ exc/σ':>11s} {'CZ u':>5s} "
+          f"{'cov 1Q surv':>11s} {'cov CZ surv':>11s} {'cov other':>9s} {'z decay':>7s} {'fit':>12s}  reading")
     for result in results:
         prediction = next(row for row in predictions if (row["N"], row["m"]) == (result["design"], result["m"]))
         label = reading(result, prediction) if result["total_shots"] > 5e6 else ""
-        print(f"({result['design']}, 40) {result['stem']:15s} {result['total_shots']:8.1e} {result['one_qubit_ratio']:8.3f} "
-              f"{result['one_qubit_excess_sigma']:8.2f} {result['one_qubit_mean_u']:5.2f} {result['cz_ratio']:8.3f} {result['cz_excess_sigma']:8.2f} "
-              f"{result['cz_mean_u']:5.2f} {100 * result['coverage_one_qubit_survival']:10.1f}% {100 * result['coverage_other']:8.1f}% "
+        print(f"({result['design']}, 40) {result['stem']:15s} {result['total_shots']:8.1e} {result['one_qubit_ratio']:6.3f}±{result['one_qubit_ratio_error']:.3f} "
+              f"{result['one_qubit_excess_sigma']:5.2f}±{result['one_qubit_excess_error']:.2f} {result['one_qubit_mean_u']:5.2f} {result['cz_ratio']:8.3f} "
+              f"{result['cz_excess_sigma']:5.2f}±{result['cz_excess_error']:.2f} {result['cz_mean_u']:5.2f} {100 * result['coverage_one_qubit_survival']:10.1f}% "
+              f"{100 * result['coverage_cz_survival']:10.1f}% {100 * result['coverage_other']:8.1f}% "
               f"{result['mean_decay_z']:7.2f} {result['fit_hours']:5.2f} h/{result['outer_iterations']:2d}{'' if result['stopped_on_tolerance'] else '*'}  {label}")
-    print("exc/σ: excess summed over mu_2..mu_4 in units of the LAN width at the fit's m; cov: within +-1.96 sigma_vT "
-          "(design prior, scaled to m); z decay: mean decay-signed error of the one-qubit survival entries in vT units; "
-          "*: stopped at the iteration cap")
+    print("exc/σ: excess summed over mu_2..mu_4 in units of the LAN width at the fit's m; ±: one standard error from the "
+          "d0/d1 spread at m = 430; cov: within +-1.96 sigma_vT (design prior, scaled to m); z decay: mean decay-signed "
+          "error of the one-qubit survival entries in vT units; *: stopped at the iteration cap")
 
 
 def plot(results, directories):
@@ -189,7 +221,7 @@ def plot(results, directories):
                          "grid.color": GRID, "grid.linewidth": 0.6, "xtick.color": SECONDARY_INK, "ytick.color": SECONDARY_INK,
                          "legend.frameon": False, "legend.fontsize": 6.5, "lines.linewidth": 1.4})
     figure, (ratio_axis, sigma_axis, coverage_axis) = plt.subplots(1, 3, figsize=(12.5, 3.6), gridspec_kw=dict(wspace=0.38))
-    total_shots = np.geomspace(5e5, 3e7, 100)
+    total_shots = np.geomspace(*SHOT_RANGE, 100)
     for num_circuits, folder in [(2300, "rehearsal"), (3500, "budget")]:
         eigenvalues, one_shot_width, source = eigenvalue_widths(directories[folder], directories["design"], num_circuits)
         style = DESIGN_STYLE[num_circuits]
@@ -199,11 +231,15 @@ def plot(results, directories):
     ratio_axis.fill_between(total_shots, band[0], band[1], color=GRID, lw=0, label="measured scaling, (2300, 40), α 0.35–0.49")
     for result in results:
         style = DESIGN_STYLE[result["design"]]
-        ratio_axis.plot(result["total_shots"], result["one_qubit_ratio"], linestyle="none", markersize=7, markeredgecolor="white", **style)
+        ratio_axis.errorbar(result["total_shots"], result["one_qubit_ratio"], yerr=result["one_qubit_ratio_error"], linestyle="none",
+                            markersize=7, markeredgecolor="white", elinewidth=1.0, capsize=2.5, **style)
         coverage_axis.plot(result["total_shots"], 100 * result["coverage_one_qubit_survival"], linestyle="none", markersize=7, markeredgecolor="white", **style)
-        sigma_axis.plot(result["one_qubit_mean_u"], result["one_qubit_excess_sigma"], linestyle="none", markersize=7, markeredgecolor="white", **style)
-        sigma_axis.plot(result["cz_mean_u"], result["cz_excess_sigma"], linestyle="none", marker=style["marker"], color=CZ_COLOR, markersize=6,
-                        markeredgecolor="white", alpha=0.8)
+        coverage_axis.plot(result["total_shots"], 100 * result["coverage_cz_survival"], linestyle="none", marker=style["marker"], color=CZ_COLOR,
+                           markersize=6, markeredgecolor="white")
+        sigma_axis.errorbar(result["one_qubit_mean_u"], result["one_qubit_excess_sigma"], yerr=result["one_qubit_excess_error"], linestyle="none",
+                            markersize=7, markeredgecolor="white", elinewidth=1.0, capsize=2.5, **style)
+        sigma_axis.errorbar(result["cz_mean_u"], result["cz_excess_sigma"], yerr=result["cz_excess_error"], linestyle="none", marker=style["marker"],
+                            color=CZ_COLOR, markersize=6, markeredgecolor="white", elinewidth=1.0, capsize=2.5)
     for num_circuits, style in DESIGN_STYLE.items():
         ratio_axis.plot([], [], linestyle="none", markersize=7, label=f"fits at ({num_circuits}, 40)", **style)
     ratio_axis.axhline(TARGET_RATIO, color=SECONDARY_INK, lw=0.8, linestyle=":", label="target 1.10")
@@ -226,11 +262,15 @@ def plot(results, directories):
 
     coverage_axis.axhline(95, color=SECONDARY_INK, lw=0.8, linestyle="--", label="nominal 95 %")
     coverage_axis.axvline(1e6, color=INK, lw=0.8)
+    coverage_axis.plot([], [], linestyle="none", marker="o", color=DESIGN_STYLE[2300]["color"], label="one-qubit survival entries (2040)")
+    coverage_axis.plot([], [], linestyle="none", marker="o", color=CZ_COLOR, label="CZ–CZ survival entries (255)")
     coverage_axis.set_xscale("log")
+    coverage_axis.set_xlim(*SHOT_RANGE)
+    ratio_axis.set_xlim(*SHOT_RANGE)
     coverage_axis.set_ylim(0, 100)
     coverage_axis.set_xlabel("total shots")
-    coverage_axis.set_ylabel("one-qubit survival entries within ±1.96σ (%)")
-    coverage_axis.set_title("(c) Error bars of the one-qubit entries")
+    coverage_axis.set_ylabel("survival entries within ±1.96σ_vT (%)")
+    coverage_axis.set_title("(c) Error bars of the survival entries")
     coverage_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17))
     FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(FIGURE_PATH, dpi=200, bbox_inches="tight")
@@ -248,10 +288,11 @@ def main():
     settings = json.loads((arguments.rehearsal_dir / "run.json").read_text())
     target_kraus = device_prior.target_gate_set(settings["gate_set"])["kraus"]
     truth_kraus = np.load(arguments.rehearsal_dir / "priors" / "x2.npz")["kraus"]
-    signs, one_qubit_survival, other = survival_masks(target_kraus)
+    signs, one_qubit_survival, cz_survival, other = survival_masks(target_kraus)
     predictions = budget_predictions(directories)
     results = [result for folder, stem, num_circuits, num_shots in FITS
-               if (result := analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, signs, one_qubit_survival, other))]
+               if (result := analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, signs, one_qubit_survival, cz_survival, other))]
+    add_statistical_errors(results)
     missing = [f"{folder}/{stem}" for folder, stem, _, _ in FITS if not (directories[folder] / "fits" / f"{stem}.npz").exists()]
     if missing:
         print(f"not fetched yet: {', '.join(missing)}\n")
