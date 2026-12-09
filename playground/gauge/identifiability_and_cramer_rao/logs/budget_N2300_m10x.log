@@ -1,6 +1,189 @@
-INFO:2026-12-09 01:53:32,160:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
-2026-12-09 01:53:32,160 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
-INFO:2026-12-09 01:53:32,161:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
-2026-12-09 01:53:32,161 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:2026-12-09 12:25:26,166:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-09 12:25:26,166 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-09 12:25:26,173:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-09 12:25:26,173 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
 [fit d0_T3_m10x_fz1] truth ranks (Kraus, state, POVM) = (4, 4, 4); Choi weight beyond rank 4: max 0.00e+00; state beyond rank 4: -7.98e-18; effects beyond rank 4: max 1.91e-16
 [fit d0_T3_m10x_fz1] 2300 circuits, L_max 40, m 4300; data sampled; settings T3
+{
+ "label": "d0_T3_m10x_fz1",
+ "dataset": 0,
+ "settings": "T3",
+ "freeze_outer": 1,
+ "N": 2300,
+ "L_max": 40,
+ "num_shots": 4300,
+ "exact_probabilities": false,
+ "shot_factor": 10,
+ "systematic": {
+  "incoherent_weight_estimate": [
+   0.005363543417023053,
+   0.005747660287309775,
+   0.005025772706756859,
+   0.0053447163857966995,
+   0.00609062805105165,
+   0.005649686793704922,
+   0.00578547062850665,
+   0.005671407838435116,
+   0.012839325977655025
+  ],
+  "incoherent_weight_truth": [
+   0.004836682947393145,
+   0.004614309995060961,
+   0.004723910251680508,
+   0.004747398145416359,
+   0.004674310543167803,
+   0.005125305421394777,
+   0.00494200600847805,
+   0.004765773948140817,
+   0.014215833843922887
+  ],
+  "incoherent_weight_ratio": [
+   1.1089301232601723,
+   1.2456164179393934,
+   1.063900971651391,
+   1.1258201275907425,
+   1.3030003023556072,
+   1.1023122193111066,
+   1.1706725201429602,
+   1.190028713100754,
+   0.9031707966355906
+  ],
+  "extra_survival_decay": [
+   0.0005456120197839861,
+   0.001127641589149401,
+   0.00032311157273885233,
+   0.0005675909705760474,
+   0.0014390075568161639,
+   0.0005435289599997779,
+   0.000882361945366775,
+   0.0009351816476151172,
+   -0.001376456580099371
+  ],
+  "one_qubit_mean_incoherent_weight_ratio": 1.163785174419016,
+  "one_qubit_mean_extra_survival_decay": 0.0007955045327557651,
+  "two_qubit_incoherent_weight_ratio": [
+   0.9031707966355906
+  ],
+  "two_qubit_extra_survival_decay": [
+   -0.001376456580099371
+  ]
+ },
+ "truth": "model",
+ "truth_gate_rank": 4,
+ "truth_rank_report": {
+  "kraus_rank": 4,
+  "state_rank": 4,
+  "povm_rank": 4,
+  "incoherent_weight_per_gate": [
+   0.004836682947393145,
+   0.004614309995060961,
+   0.004723910251680508,
+   0.004747398145416359,
+   0.004674310543167803,
+   0.005125305421394777,
+   0.00494200600847805,
+   0.004765773948140817,
+   0.014215833843922887
+  ],
+  "choi_weight_beyond_model_rank_per_gate": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "average_gate_infidelity_per_gate": [
+   0.006013319440641579,
+   0.006013319440639594,
+   0.006013319442474466,
+   0.006013319440639803,
+   0.006013319440639803,
+   0.006013319440639803,
+   0.006013319440642101,
+   0.006013319440640325,
+   0.017913138552224612
+  ],
+  "state_eigenvalues_largest_8": [
+   0.9735879277452125,
+   0.013071742254197187,
+   0.00871778230347904,
+   0.0046225476971113524,
+   2.325571059573112e-18,
+   1.5066841008714236e-18,
+   6.204869150930361e-19,
+   4.1862229489792e-19
+  ],
+  "state_weight_beyond_model_rank": -7.98317004880961e-18,
+  "state_infidelity": 0.03627424021553394,
+  "effect_weight_beyond_model_rank_mean": 1.4779709758436868e-17,
+  "effect_weight_beyond_model_rank_max": 1.9110630396524744e-16,
+  "effect_0_eigenvalues_largest_6": [
+   0.8936039003905061,
+   0.05750847118049685,
+   0.03109856492650785,
+   0.020126757518215105,
+   6.8971853787764395e-18,
+   5.895219464974834e-18
+  ],
+  "povm_infidelity": 0.15084094343006682
+ },
+ "deviance_at_truncated_truth": 34925.048665725815,
+ "truncation_deviance_excess": 0.0,
+ "fit_seconds": 16391.626769713002,
+ "seconds_before_first_block": 21.216801725997357,
+ "seconds_per_outer_iteration": [
+  211.50137910300327,
+  518.0899030490036,
+  692.1645800799997,
+  794.7294586499993,
+  838.5020400950016,
+  860.7234889670035,
+  883.3383199350028,
+  858.7825516150006,
+  875.2204969890008,
+  1018.6744781199995,
+  853.7019034359982,
+  851.6445249980025,
+  1016.2338999349995,
+  947.393726231996,
+  890.5298449749971,
+  857.0168326990097,
+  865.8123840859989,
+  845.306037883005,
+  843.8980885290002,
+  846.9158454490025
+ ],
+ "num_outer_iterations": 20,
+ "convergence_reason": "No convergence criteria met yet \u23f3.",
+ "stopped_on_tolerance": false,
+ "initial_deviance": 3621693.2785383016,
+ "final_deviance": 22100.487292552072,
+ "deviance_at_truth": 34925.048665725815,
+ "likelihood_ratio_truth_minus_estimate": 12824.561373173743,
+ "likelihood_ratio_over_n_id": 0.73806177331801,
+ "fraction_within_delta": 1.0,
+ "worst_abs_error": 0.0036955515440628573,
+ "median_abs_error": 0.00032326175983093096,
+ "predictions": {
+  "design prior": {
+   "predicted_within_delta": 1.0,
+   "median_abs_error_over_sigma": 0.9283665075498055,
+   "ratio_to_gaussian_median": 1.376377327723952,
+   "root_mean_square_error_over_sigma": 1.45991012579993
+  },
+  "truth": {
+   "predicted_within_delta": 1.0,
+   "median_abs_error_over_sigma": 0.931678079622417,
+   "ratio_to_gaussian_median": 1.3812869972163335,
+   "root_mean_square_error_over_sigma": 1.4617169715348322
+  }
+ },
+ "estimate_gauge_fixing_cost": 7.9904642610435985,
+ "truth_gauge_fixing_cost": 7.931892749824328,
+ "peak_memory_gigabytes": 5.698956,
+ "wall_seconds": 16415.309749565004
+}
