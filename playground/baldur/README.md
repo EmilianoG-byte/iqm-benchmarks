@@ -388,6 +388,9 @@ with the expectation written in its docstring and in FOUR_QUBIT_DEVICE.md 7.16 b
 
 ## The truth-start test: do the fits reach the maximum of the likelihood? (about 4.5 h)
 
+**Status: run 2026-12-10 13:04–16:31 (commit c240961).** 1.56 h and 1.57 h (7 iterations each) at $m = 430$, 3.45 h
+(15) at 10×, 5.7 GB each; all stopped on the tolerance. Reading: "estimator" (FOUR_QUBIT_DEVICE.md 7.20).
+
 Why (FOUR_QUBIT_DEVICE.md 7.19): every biased rehearsal fit started from the perturbed target and ended on a plateau.
 The same fits, on the same data, started from the truth tell whether that plateau is the likelihood's maximum (the
 bias is the estimator's) or a point short of it (the bias is the optimizer's). Three fits, 2 cores each:

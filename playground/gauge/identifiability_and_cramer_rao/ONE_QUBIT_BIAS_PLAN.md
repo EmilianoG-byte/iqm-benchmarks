@@ -233,9 +233,9 @@ Both fits at about $10^7$ shots have run. Full results: FOUR_QUBIT_DEVICE.md 7.1
 
 **Proposed next step** (your decision; nothing started): **a fit started from the truth on the same data,** d0 at $m = 430$ and at 10×, together on 4 cores of Baldur, about 4.5 h, plus about 30 min of code. It decides between the two explanations, and it should come before steps 3–4 (×1). If the explanation is the optimizer, steps 3–4 would measure the wrong thing.
 
-**Added 2026-12-10:** the truth-start test is prepared (FOUR_QUBIT_DEVICE.md 7.19; launcher step `truthstart`, three fits, at most about 4.7 h on 6 cores of Baldur; analysis script 49 with a pre-registered reading). Not run.
+**Added 2026-12-10:** the truth-start test is prepared (FOUR_QUBIT_DEVICE.md 7.19; launcher step `truthstart`, three fits, at most about 4.7 h on 6 cores of Baldur; analysis script 49 with a pre-registered reading). Run 2026-12-10: section 12.
 
-**Pinned 2026-12-10, to decide after the truth-start results** (nothing prepared):
+**Pinned 2026-12-10, to decide after the truth-start results** (nothing prepared; the result is "estimator", so both are now open for decision, section 12):
 - **Depth test.** Cold-start fits at (2300, 24) and (2300, 64) at $10^6$ shots, against the existing (2300, 40) fits at 1.42.
   - If only the total shots set the bias (7.18), all three give about 1.42.
   - Depth is the one design axis not yet tested for the bias. The longest sequences at L = 40 still keep about 73 % of their signal at ×2, and each gate appears only about 4.4 times in a length-40 sequence [Inferred].
@@ -246,3 +246,29 @@ Both fits at about $10^7$ shots have run. Full results: FOUR_QUBIT_DEVICE.md 7.1
   - So the pair tests directly the slope that the slope-aware correction relies on.
 - Both are worth running only if the truth start reads "estimator". If it reads "optimizer", they would measure the optimizer.
 
+
+---
+
+## 12. Status after the truth-start test (2026-12-10)
+
+The three truth-start fits have run. Full results: FOUR_QUBIT_DEVICE.md 7.20 and the notebook [`../budget_bias_4q.ipynb`](../budget_bias_4q.ipynb), part 3.
+
+- **The pre-registered reading is "estimator" in all three pairs.** Started at the truth, on the same data, each fit walks away from the truth to the cold start's end point.
+  - The deviance differences are 0, +14 and −111 units, against a threshold of ±348.
+  - The one-qubit ratios agree to 0.016 (m 430) and 0.003 (m 4300).
+  - CZ–CZ, the SPAM error, $\Lambda/n_{\rm id}$ and the per-gate pattern agree too.
+- **So the bias numbers of sections 8–11 are statistics, not optimizer artefacts.** The bootstrap of section 8 calibrates the right thing. No optimizer remedy exists.
+- **The one-qubit excess appears with the state and measurement held at the truth.** In the first outer iteration only the gates move, and that one block already takes 72–84 % of the final excess. The CZ–CZ deficit appears only once the state and POVM (positive operator-valued measure) move.
+
+**The pinned tests are now worth deciding** (they were conditional on this reading). Nothing is prepared.
+
+| test | what it decides | cost on Baldur | code |
+|---|---|---|---|
+| **depth**: (2300, 24) and (2300, 64) at $10^6$ shots | whether the one design axis not yet tested changes the bias; the only one of the two that can change how the device data are taken | about 1.3 h and 3.5 h (cap 6.7 h), 2 cores each | none: `--design 2300 24\|64 --copy-truth-from`, then fits as for (3500, 40) |
+| **truth scale ×4 and ×1** at (2300, 40), $10^6$ shots | whether the bias falls with the truth's weight as the bootstrap slope says (ratio about 1.0 at ×4, 2.2 at ×1) or as the 7.11 rule says (1.33, 1.65): the assumption of the slope-aware correction, and the ×1 case of section 5 | about 2–2.5 h each (the cold starts at $m$ 430 took 2.1–2.3 h) [Inferred], 2 cores each, plus a new truth and its data | step 3: a truth-scale option for script 35, about 1 h with a smoke test [Inferred] |
+
+- The two tests fit on Baldur's 8 cores at once (four fits on 2 cores each, about 24 GB) [Inferred].
+- **My recommendation:** run both together.
+  - The depth test is the only open item that can still change the device run.
+  - The truth-scale test is the cheapest check of the correction the device analysis will rely on.
+- A different estimator (for example a lower Kraus rank for the one-qubit gates) is the other branch that 7.20 opens. Not proposed before these two tests.

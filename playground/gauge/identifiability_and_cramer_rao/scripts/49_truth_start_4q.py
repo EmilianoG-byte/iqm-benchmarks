@@ -45,7 +45,8 @@ a Pauli to +- a Pauli. vT: van Trees width at the design prior, scaled to the fi
 Outputs: a table on stdout and figures/4q_truth_start.png:
 (a) D - D(truth) at the end of every block against its outer iteration, cold start (dashed) and truth start (solid);
 (b) one-qubit mean ratio after every outer iteration (truth starts; the cold starts' end values as markers);
-(c) the same for CZ-CZ.
+(c) the same for CZ-CZ. Shaded in (b) and (c): outer iteration 0, in which only the gates move (freeze 1), so a truth
+start's first point shows the gates' own move with the state and POVM still at the truth.
 
 Usage:
     python 49_truth_start_4q.py [--rehearsal-dir ../data/rehearsal_4q/2026-12-03_provisional]
@@ -170,12 +171,14 @@ def plot(rows, directories, truth_kraus, num_identifiable):
     deviance_axis.set_title("(a) Deviance relative to the truth")
     deviance_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2)
     for axis, title in ((one_qubit_axis, "(b) One-qubit gates, mean ratio"), (cz_axis, "(c) CZ–CZ ratio")):
+        axis.axvspan(-0.4, 0.4, color=GRID, alpha=0.7, lw=0, zorder=0)
         axis.axhline(1.0, color=INK, lw=0.8)
         axis.set_xlabel("outer iteration"); axis.set_ylabel("incoherent weight / truth")
         axis.set_title(title)
     one_qubit_axis.plot([], [], linestyle="none", marker="D", color=SECONDARY_INK, label="cold start, end (no trajectory stored)")
     one_qubit_axis.plot([], [], color=SECONDARY_INK, linestyle="--", label="cold start, trajectory")
     one_qubit_axis.plot([], [], color=SECONDARY_INK, linestyle="-", label="truth start")
+    one_qubit_axis.fill_between([], [], color=GRID, alpha=0.7, lw=0, label="outer iteration 0: gates only (freeze 1; truth start: state, POVM at the truth)")
     one_qubit_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17))
     FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(FIGURE_PATH, dpi=200, bbox_inches="tight")
