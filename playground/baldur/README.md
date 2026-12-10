@@ -332,7 +332,7 @@ Analysis on the laptop after `fetch.sh`: `python 47_design_rate_resolution_4q.py
 
 ---
 
-## The one-qubit bias at larger shot budgets (part 1 done; the two 10× fits to relaunch, about 7.5 h)
+## The one-qubit bias at larger shot budgets (done 2026-12-09; results in FOUR_QUBIT_DEVICE.md 7.17–7.18)
 
 **Status 2026-12-09** (FOUR_QUBIT_DEVICE.md 7.17): the point and the 5× fit finished. A reboot of Baldur at 06:14 (kernel
 update) killed the two 10× fits after 4.3 h, without output. Relaunch only those two:
@@ -343,7 +343,8 @@ DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget10x     # budg
 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh budget10x
 ```
 
-They take about 4.3–4.8 h at (2300, 40) and 6–7.5 h at (3500, 40). The 5× fit took 17 outer iterations of about 860 s;
+Measured: 4.55 h at (2300, 40) (cap of 20 iterations, 5.7 GB) and 5.16 h at (3500, 40) (16 iterations, 8.0 GB).
+Predicted beforehand: about 4.3–4.8 h and 6–7.5 h. The 5× fit took 17 outer iterations of about 860 s;
 the time per iteration grows about with $N$, and the cap is 20 iterations [Inferred]. Cores 4–7 stay free.
 
 The original step, as run:

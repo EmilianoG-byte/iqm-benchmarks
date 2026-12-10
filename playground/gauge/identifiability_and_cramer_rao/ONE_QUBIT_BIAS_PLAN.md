@@ -109,7 +109,7 @@ So "most important" means **most important for the one-qubit incoherent numbers 
 |---|---|---|---|
 | **A. Keep the design, correct the bias** | device run at (2300, 40); report one-qubit incoherent weights and infidelities uncorrected and bootstrap-corrected | none extra on the device; the bootstrap was planned anyway | **recommended**, if the correction is validated at ×2 and ×1 (steps 2–4) |
 | B. Change the design to resolve the rates better within 10⁶ shots | more circuits or longer sequences (7.13) | evaluations 40 min; then a confirming rehearsal fit; fit and bootstrap 1.2–2 times longer; 1.5–3 times the device jobs; re-decide D1, D2 | fallback; gain unknown, because the bias is not set by $u$ alone (7.13) |
-| C. More shots | about 9 times the shots per circuit for the one-qubit rates to be as resolved as CZ–CZ | $8.7\times10^6$ (×2) to $1.9\times10^7$ (×1) shots, against the cap of $10^6$ | ruled out; re-tested 2026-12-09 with a larger budget (section 10): the ratio falls, the error bars do not recover |
+| C. More shots | about 9 times the shots per circuit for the one-qubit rates to be as resolved as CZ–CZ | $8.7\times10^6$ (×2) to $1.9\times10^7$ (×1) shots, against the cap of $10^6$ | ruled out; re-tested 2026-12-09/10 with a larger budget (sections 10–11): $10^7$ gives 1.16–1.17 at either design, 1.10 needs $3.5\times10^7$, the error bars do not recover |
 | D. Accept and state the bias | report one-qubit incoherent numbers with the simulated bias as a caveat, or as upper bounds | none | last resort, if A fails and B does not help |
 
 ## 7. The plan
@@ -214,4 +214,22 @@ One of the three budget fits has run: (2300, 40) at 5 × 430 = 2150 shots per ci
 1. **Relaunch the two 10× fits** (`budget10x`), if the exact number at $10^7$ matters for the budget decision. Otherwise the 5× point is enough to say that shots alone do not fix the error bars.
 2. **Bootstrap on CZ–CZ: checked, undecided.** The replicates of 7.14 show no CZ–CZ shift ($-0.03\pm0.45\,\sigma$). The sources' shift at $m = 430$ is itself only $-1.1\pm0.6\,\sigma$, so this does not show that the bootstrap misses it (7.17). A real test needs replicates at 4–5× the shots; not proposed.
 3. **Steps 3–4 (×1)**, as before.
+
+---
+
+## 11. Status after the budget scan, part 2 (2026-12-10)
+
+Both fits at about $10^7$ shots have run. Full results: FOUR_QUBIT_DEVICE.md 7.18 and the notebook [`../budget_bias_4q.ipynb`](../budget_bias_4q.ipynb).
+
+- **$10^7$ shots give a one-qubit ratio of 1.16–1.17 at both designs.** (3500, 40) is no better than (2300, 40), although it resolves the rates better. Its pre-registered reading is "worse".
+- **The bias is a function of the total shots alone:** ratio $-\,1\approx0.42\,(M/10^6)^{-0.40}$ across both designs. A 10 % residual needs about $3.5\times10^7$ shots.
+- **CZ–CZ stays about 10 % low at every budget from $4\times10^6$ on;** the SPAM error is about 3 % low. Coverage of the other entries falls to 84 %.
+- **Section 10's reading holds and gets stronger:** shots shrink the relative bias, slowly, and never give honest error bars on the incoherent rates.
+
+**New open question, before any remedy:** do the fits reach the maximum of the likelihood?
+- All the biases studied since 7.11 could be the optimizer's: sampled fits ending on a plateau that is not the maximum. $\Lambda/n_{\rm id}$ stays at 0.74–0.77 instead of about 1.
+- They could equally be the estimator's.
+- If they are the optimizer's, the remedy is the optimizer, not a correction or a budget. The bootstrap of section 8 would then be calibrating an optimizer artefact.
+
+**Proposed next step** (your decision; nothing started): **a fit started from the truth on the same data,** d0 at $m = 430$ and at 10×, together on 4 cores of Baldur, about 4.5 h, plus about 30 min of code. It decides between the two explanations, and it should come before steps 3–4 (×1). If the explanation is the optimizer, steps 3–4 would measure the wrong thing.
 

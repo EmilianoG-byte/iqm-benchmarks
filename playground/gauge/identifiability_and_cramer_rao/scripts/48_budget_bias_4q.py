@@ -45,6 +45,7 @@ Outputs: a table on stdout and figures/4q_budget_bias.png:
 (a) one-qubit ratio against the total number of shots, with the rule and the measured-scaling band;
 (b) excess in units of the LAN width against the mean resolution, one-qubit gates and CZ-CZ, one standard error;
 (c) coverage of the one-qubit and of the CZ-CZ survival entries against the total number of shots.
+In (a) and (c) the (3500, 40) points are drawn 15 % to the right of their total, which is within 1 % of (2300, 40)'s.
 
 Usage:
     python 48_budget_bias_4q.py [--rehearsal-dir ../data/rehearsal_4q/2026-12-03_provisional]
@@ -87,6 +88,7 @@ FITS = [("rehearsal", "d0_T3_fz1", 2300, 430), ("rehearsal", "d1_T3_fz1", 2300, 
 INK, SECONDARY_INK, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 DESIGN_STYLE = {2300: dict(color="#257de0", marker="o"), 3500: dict(color="#00b894", marker="s")}
 CZ_COLOR = "#f47230"
+DISPLAY_SHIFT = {2300: 1.0, 3500: 1.15}      # (3500, 40) drawn 15 % to the right in (a) and (c): its total is within 1 % of (2300, 40)'s
 
 
 def small_eigenvalues(kraus):
@@ -231,10 +233,11 @@ def plot(results, directories):
     ratio_axis.fill_between(total_shots, band[0], band[1], color=GRID, lw=0, label="measured scaling, (2300, 40), α 0.35–0.49")
     for result in results:
         style = DESIGN_STYLE[result["design"]]
-        ratio_axis.errorbar(result["total_shots"], result["one_qubit_ratio"], yerr=result["one_qubit_ratio_error"], linestyle="none",
+        shown_shots = result["total_shots"] * DISPLAY_SHIFT[result["design"]]
+        ratio_axis.errorbar(shown_shots, result["one_qubit_ratio"], yerr=result["one_qubit_ratio_error"], linestyle="none",
                             markersize=7, markeredgecolor="white", elinewidth=1.0, capsize=2.5, **style)
-        coverage_axis.plot(result["total_shots"], 100 * result["coverage_one_qubit_survival"], linestyle="none", markersize=7, markeredgecolor="white", **style)
-        coverage_axis.plot(result["total_shots"], 100 * result["coverage_cz_survival"], linestyle="none", marker=style["marker"], color=CZ_COLOR,
+        coverage_axis.plot(shown_shots, 100 * result["coverage_one_qubit_survival"], linestyle="none", markersize=7, markeredgecolor="white", zorder=4, **style)
+        coverage_axis.plot(shown_shots, 100 * result["coverage_cz_survival"], linestyle="none", marker=style["marker"], color=CZ_COLOR,
                            markersize=6, markeredgecolor="white")
         sigma_axis.errorbar(result["one_qubit_mean_u"], result["one_qubit_excess_sigma"], yerr=result["one_qubit_excess_error"], linestyle="none",
                             markersize=7, markeredgecolor="white", elinewidth=1.0, capsize=2.5, **style)

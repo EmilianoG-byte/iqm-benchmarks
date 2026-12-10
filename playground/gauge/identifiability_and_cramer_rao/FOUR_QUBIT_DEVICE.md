@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; the two 10× fits were killed by a reboot of Baldur, relaunch pending
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; whether the fits reach the likelihood's maximum is untested (truth-start test proposed)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1439,7 +1439,7 @@ At the full budget $m = \lfloor 10^6/N\rfloor$, rounded down to a multiple of 10
   - *worse:* ratio above the measured-scaling band. A larger budget helps less than predicted.
 - **Limits.** These fits are on the ×2 truth only. At ×1 the rule predicts 1.16 at $10^7$ for (3500, 40), and that needs the truth-scale code of step 3 to test.
 
-### 7.17 Results of the budget scan, part 1: the fit at 5× the shots (2026-12-09)
+### 7.17 Results of the budget scan, part 1: the fit at 5× the shots (2026-12-09; corrected by 7.18)
 
 [Numerical: Baldur, 2026-12-09, commit 04bf87e, `stage3_rehearsal.sh budget`, 2 cores per job; notebook [`../budget_bias_4q.ipynb`](../budget_bias_4q.ipynb), script 48, figures `4q_budget_bias.png` and `4q_budget_trajectory.png`.] The plan and the pre-registered reading are in 7.16.
 
@@ -1457,7 +1457,7 @@ The two fits that decide the reading of 7.16 still have to run: `stage3_rehearsa
 1. **The ratio is as predicted: $1.222\pm0.015$** against the rule's 1.193 and the measured-scaling band 1.19–1.24. It lies inside the band, 1.9 standard errors above the rule.
 2. **The bias does not shrink in units of σ.** The excess per one-qubit gate, summed over $\mu_2..\mu_4$, is $2.32\pm0.16\,\sigma$ at $\bar u = 3.5$, beyond the range of 7.11. Over the shot levels it went 1.95 → 2.18 → 2.32. The rise from $m = 430$, $0.36\pm0.19\,\sigma$, is 1.9 standard errors: suggestive, not established.
 3. **CZ–CZ, resolved at $u\approx10$, is $3.0\pm0.9\,\sigma$ below the truth** (ratio 0.90), as at 4×. Its survival entries are covered 12.5–20 % of the time. So a large $u$ does not mean an unbiased rate at four qubits.
-4. **Both shifts are real:** they are gauge-invariant (Pauli transfer matrix eigenvalues) and are plateaus of the sampled likelihood, not an early stop.
+4. **Both shifts are real:** they are gauge-invariant (Pauli transfer matrix eigenvalues) and are plateaus of the sampled likelihood, not an early stop. *(7.18: whether the plateau is the likelihood's maximum is untested.)*
 5. **Consequence:** more shots shrink the one-qubit bias relative to the weight, about as $1/\sqrt m$, but not relative to the error bar. With the excess held at 2.3σ, $10^7$ shots give 1.16 at (2300, 40) and 1.13 at (3500, 40) [Inferred].
 
 ![Budget scan](figures/4q_budget_bias.png)
@@ -1482,7 +1482,7 @@ The two fits that decide the reading of 7.16 still have to run: `stage3_rehearsa
 - **All three small eigenvalues of a one-qubit gate move up together,** split about like the rule's $1.05 : 0.67 : 0.30$.
   - Seven of the eight gates are above $1.5\sigma$; the lowest is $1.0\sigma$.
   - A lone rate at its boundary would give less than $0.001\sigma$ at $u = 3.5$ (7.11).
-- **The gate-to-gate pattern of 7.14 does not repeat.** The per-gate excess of the 4× and 5× fits correlates at $-0.2$ over the 8 gates, against $+0.7$ between d0 and d1 at $m = 430$.
+- **The gate-to-gate pattern of 7.14 does not repeat.** *(Withdrawn in 7.18: over all fits the median correlation is 0.46; the 4×/5× pair is the outlier.)* The per-gate excess of the 4× and 5× fits correlates at $-0.2$ over the 8 gates, against $+0.7$ between d0 and d1 at $m = 430$.
   - Eight gates give a standard error of about 0.35, so this is a weak indication.
   - If it holds, the per-gate pattern at $m = 430$ is partly noise and only the mean is systematic [Inferred].
 - **Gauge-invariant.** The decay $1-\overline{|\lambda|}$ from the eigenvalues $\lambda$ of each gate's Pauli transfer matrix gives the same ratios as the Choi weight to 0.002: 1.223 (one-qubit) and 0.903 (CZ–CZ) at 5×.
@@ -1521,7 +1521,94 @@ The two fits that decide the reading of 7.16 still have to run: `stage3_rehearsa
   - A larger budget brings the one-qubit stochastic totals to within about 13–16 % at $10^7$.
   - Their error bars stay off by about 2σ, and the CZ–CZ stochastic rates are biased low by a similar number of σ.
   - The budget alone cannot guarantee honest error bars; the correction (R6, slope-aware) or a model change is still needed.
-- **Decision pending:** relaunch the two 10× fits (`budget10x`, about 7.5 h for both), or stop the budget scan here. The 5× point already says that more shots do not fix the error bars.
+- **Decision pending:** relaunch the two 10× fits (`budget10x`, about 7.5 h for both), or stop the budget scan here. The 5× point already says that more shots do not fix the error bars. *(Relaunched and done: 7.18. The projection to (3500, 40), 1.126, was wrong: 1.167.)*
+
+### 7.18 Results of the budget scan, part 2: about $10^7$ shots (2026-12-10)
+
+[Numerical: Baldur, 2026-12-09 12:25–17:36, commit 054192c, `stage3_rehearsal.sh budget10x`, 2 cores each; notebook [`../budget_bias_4q.ipynb`](../budget_bias_4q.ipynb) (parts 1 and 2), script 48, figures `4q_budget_bias.png`, `4q_budget_scaling.png`, `4q_budget_trajectory.png`.]
+
+| fit | shots | time, iterations, memory |
+|---|---|---|
+| (2300, 40) `d0_T3_m10x_fz1` | $m$ 4300, $9.9\times10^6$ | 4.55 h, **cap of 20** (on a plateau, Fig. 3), 5.7 GB |
+| (3500, 40) `d0_T3_m10x_fz1` | $m$ 2800, $9.8\times10^6$ | 5.16 h, 16 (tolerance), 8.0 GB |
+
+**Answers in brief.**
+1. **At $10^7$ shots the one-qubit ratio is 1.16–1.17 at both designs:** $1.164\pm0.010$ at (2300, 40), $1.167\pm0.008$ at (3500, 40).
+   - The pre-registered readings of 7.16: "rule holds" at (2300, 40), only just (0.028 above the rule's 1.136, band ±0.03).
+   - **"worse" at (3500, 40):** 7 standard errors above the rule's 1.110.
+2. **The total number of shots sets the bias, not the design or the resolution.** All six sampled fits follow ratio $-\,1 = (0.42\pm0.02)\,(M/10^6)^{-0.40\pm0.03}$, with $\chi^2 = 0.28$ for 4 degrees of freedom.
+   - The (2300, 40) fits alone predict 1.165 at the (3500, 40) total, and the measurement is 1.167.
+   - So the empirical rule of 7.11, a fixed number of σ, is refuted across designs. More circuits shrink σ but not the bias, and the excess in σ grows: 2.40 at $\bar u = 5.0$, 3.06 at $\bar u = 6.1$.
+   - Slope $-1/2$ is 3.3 standard errors away: the bias shrinks more slowly than the statistical error.
+3. **A ratio of 1.10 needs about $3.5\times10^7$ shots at any design.** That is $m\approx15\,000$ at (2300, 40), over the cap of $10^4$, and $m\approx9900$ at (3500, 40).
+4. **CZ–CZ is $0.902\pm0.011$ at every fit from $m = 1720$ on, at both designs.** That is $-4.2\sigma$ and $-5.1\sigma$ at $10^7$.
+   - The fitted exponent of its deficit is $-0.10\pm0.19$; a deficit shrinking as $1/\sqrt M$ is 2.1 standard errors away.
+   - With exact data it is 0.999.
+5. **The other entries lose their error bars too.**
+   - Their errors shrink as $m^{-0.39}$ (one-qubit) and $m^{-0.27}$ (CZ–CZ) instead of $m^{-1/2}$.
+   - Coverage within ±1.96 van Trees widths falls from 97 % to 84 %. That figure is a lower bound, because the width is scaled as $1/\sqrt m$.
+6. **The SPAM error** (gauge-invariant: the empty circuit's error probability $1-\mathrm{tr}(E_{0000}\rho)$, truth 0.172) **is 2.5–3.3 % low at $10^7$,** and 3.5–6.4 % low at $10^6$. It is 0.995 with exact data.
+
+![Budget scan](figures/4q_budget_bias.png)
+
+*Figure 1 (script 48). (a) Mean one-qubit ratio against the total shots: the pre-registered rule per design (dashed), the measured-scaling band of 7.11 (grey), the fits with one standard error; (3500, 40) drawn 15 % to the right. (b) Excess per gate in units of σ against the mean resolution: one-qubit mean and CZ–CZ (orange). (c) Coverage of the one-qubit and CZ–CZ survival entries.*
+
+![Scaling](figures/4q_budget_scaling.png)
+
+*Figure 2. (a) One-qubit ratio − 1 against the total shots, log–log: the weighted power law through all six sampled fits (black) and slope −1/2 from the same start (grey dashed). (b) CZ–CZ ratio: flat at 0.90 from $m = 1720$ on. (c) Root mean square of error / LAN width at $m$ for the entries other than the survival entries, constant for pure sampling noise. The LAN element widths are about 2.5 times the van Trees widths, so only the trend counts.*
+
+| | $m$ 430 (d0, d1) | 1720 | 2150 | 4300 | (3500, 40) $m$ 2800 |
+|---|---|---|---|---|---|
+| one-qubit ratio | 1.419, 1.420 | 1.232 | 1.222 | **1.164** | **1.167** |
+| one-qubit excess (σ), mean $\bar u$ | 1.94, 1.96; 1.57 | 2.18; 3.14 | 2.32; 3.51 | 2.40; 4.96 | **3.06**; 6.13 |
+| CZ–CZ ratio; excess (σ) | 0.966, 0.873; −0.47, −1.75 | 0.886; −3.13 | 0.903; −3.00 | 0.903; −4.21 | 0.905; −5.06 |
+| coverage: one-qubit survival; CZ–CZ survival; other | 23.6, 5.5; 96.9, 60.0; 97.5, 97.2 % | 8.9; 12.5; 91.9 % | 11.0; 20.0; 89.9 % | 19.2; 6.3; 83.7 % | 8.3; 7.8; 83.7 % |
+| SPAM error ratio | 0.949, 0.936 | 0.965 | 0.967 | 0.975 | 0.967 |
+| $\Lambda/n_{\rm id}$ | 0.48, 0.47 | 0.62 | 0.64 | 0.74 | 0.77 |
+
+- **Gauge-invariant.** The decay from the eigenvalues of each gate's Pauli transfer matrix repeats the Choi ratios to 0.005 (1.164 and 1.168; CZ–CZ 0.903 and 0.905).
+- **There is a gate-specific part after all.** Over all 15 pairs of sampled fits, the per-gate excess correlates at a median of 0.46 (standard error about 0.35 per pair). Only the 5× fit is an outlier. 7.17 read "no pattern" from the 4×/5× pair alone, the least representative one.
+
+![Trajectory](figures/4q_budget_trajectory.png)
+
+*Figure 3. Incoherent weight over the truth's after every outer iteration: (a) one-qubit mean, (b) CZ–CZ. Exact data (grey dashed); (2300, 40) at 4×, 5×, 10× (blue, light to dark); (3500, 40) at 10× (green).*
+
+- **Every sampled fit ends on a plateau.**
+  - The capped (2300, 40) fit wanders between 1.158 and 1.164 over its last five iterations, without a trend.
+  - The (3500, 40) fit stopped on the tolerance.
+  - CZ–CZ is still drifting slightly down at (3500, 40), away from the truth.
+
+#### Is it the optimizer after all?
+
+7.11 concluded "not the optimizer" from the exact-data fit, which reaches the truth. That excludes an early *stop*. It does not exclude that sampled fits end at a stationary point that is not the maximum of the likelihood: without noise, the truth is the maximum and the landscape is different.
+
+Four observations fit that explanation [Inferred, not tested]:
+- the one-qubit excess and the errors of the other entries shrink as about $M^{-0.4}$;
+- CZ–CZ and the SPAM error sit at a nearly constant fraction below the truth;
+- $\Lambda/n_{\rm id}$ stays at 0.74–0.77. That is 4000–4500 deviance units short of the LAN expectation of about 1 (2Q, truth inside the model: 0.97, TRANSFERABILITY 3.4).
+- 7.3 left this open at $m = 430$; at 2Q, cold starts ended 7–160 nats below the best maximum (OPTIMIZATION 7).
+
+They fit a genuine finite-sample property of the rank-4 completely positive estimator equally well.
+
+**The test that separates them: a fit started from the truth, on the same data.** Never run at four qubits (VALIDITY 8.2).
+- If it ends at a lower deviance than the cold-start estimate, with ratios near 1, the bias is an optimizer artefact and the remedy is in the optimizer.
+- If it returns to about 1.16 and 0.90 at the same deviance, it is the estimator.
+- Cost:
+  - code: a start option for script 35's fit mode, about 30 min, smoke-tested without a fit;
+  - runs: the d0 data at $m = 430$ (about 2.5 h) and at 10× (about 4.5 h), together on 4 cores of Baldur.
+
+#### What this changes
+
+- **The budget is not the remedy for the one-qubit incoherent numbers.**
+  - $10^7$ shots, at either design, give 16–17 % too much weight, with coverage of 8–19 %.
+  - 1.10 needs about $3.5\times10^7$.
+  - For the error generators (7.14): the one-qubit stochastic totals stay about 16 % high and the CZ–CZ ones about 10 % low. Neither is covered by its error bars, and the Hamiltonian rates were unbiased at $m = 430$.
+- **The design does not matter for the bias at a fixed total; only $M$ does.** This confirms option B's closure (7.15) on stronger grounds.
+- **7.17 needs two corrections:**
+  - its projection for (3500, 40), 1.126, was wrong (1.167 measured);
+  - its "no gate pattern" reading is withdrawn.
+- **The empirical rule of 7.11 is replaced by the power law in $M$,** within one design and across the two tested. Its form at ×1 is untested.
+- **Open:** whether the shifts are the optimizer's (the truth-start test) or the estimator's. If they are the optimizer's, every bias study so far (7.11–7.18) and the bootstrap correction of 7.14 describe the optimizer, not the statistics.
 
 ## 8. Checkpoint 3: device
 
