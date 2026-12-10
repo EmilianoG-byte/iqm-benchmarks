@@ -49,6 +49,17 @@
 #              ts_d0_m10x    dataset 0, m 4300 (10 x 430)           -> REHEARSAL_DIR/fits/d0_T3_m10x_ts_fz1  ~3-4.8 h
 #            The upper times are the cap of 20 outer iterations. Analysis on the laptop after fetch.sh (not --light):
 #            python 49_truth_start_4q.py
+#   depth    the depth test (FOUR_QUBIT_DEVICE.md 7.21): cold-start fits at (2300, 24) and (2300, 64), 430 shots per
+#            circuit (1e6 shots), dataset 0, freeze 1, T3, trajectory kept, 2 cores each (cores FIRST_CORE..+3). Sets up each folder
+#            DEPTH_DIR_<L> (35 setup --design 2300 <L> --copy-truth-from REHEARSAL_DIR) unless its run.json exists:
+#              depth_L24    -> ../data/rehearsal_4q/2026-12-10_N2300_L24/fits/d0_T3_fz1    ~1.5-2.5 h (cap), 3.8 GB
+#              depth_L64    -> ../data/rehearsal_4q/2026-12-10_N2300_L64/fits/d0_T3_fz1    ~3.5-6.3 h (cap), 8.7 GB
+#   strict   the stopping-rule check (FOUR_QUBIT_DEVICE.md 7.21): dataset 0 at (2300, 40), m 430, settings strict
+#            (relative rule 1e-4, cap 40), freeze 1, 2 cores each (cores FIRST_CORE..+3); with FIRST_CORE=4 it runs
+#            beside the depth step:
+#              strict_d0_cold   perturbed-target start  -> REHEARSAL_DIR/fits/d0_strict_fz1      ~3-5 h, up to ~8.5 h
+#              strict_d0_ts     truth start             -> REHEARSAL_DIR/fits/d0_strict_ts_fz1   ~2.5-4 h, up to ~8.5 h
+#            Analysis of both steps on the laptop after fetch.sh (not --light): python 50_depth_and_stopping_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -61,6 +72,8 @@ REHEARSAL_DIR="${REHEARSAL_DIR:-../data/rehearsal_4q/2026-12-03_provisional}"
 BUDGET_N="${BUDGET_N:-3500}"
 BUDGET_L="${BUDGET_L:-40}"
 BUDGET_DIR="${BUDGET_DIR:-../data/rehearsal_4q/2026-12-09_N${BUDGET_N}_L${BUDGET_L}}"
+DEPTH_DIR_24="${DEPTH_DIR_24:-../data/rehearsal_4q/2026-12-10_N2300_L24}"
+DEPTH_DIR_64="${DEPTH_DIR_64:-../data/rehearsal_4q/2026-12-10_N2300_L64}"
 TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
@@ -204,13 +217,39 @@ case "$STEP" in
                   "ts_d1_m430|$((c + 2))|$((c + 3))|$base --dataset 1" \
                   "ts_d0_m10x|$((c + 4))|$((c + 5))|$base --dataset 0 --shot-factor 10"
         ;;
+    depth)
+        if (( MAX_CORES < 4 )); then echo "the depth step needs 4 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        for length in 24 64; do
+            directory_variable="DEPTH_DIR_$length"; directory="${!directory_variable}"
+            if (cd "$SCRIPTS" && test -f "$directory/run.json"); then
+                echo "$directory/run.json exists; setup skipped"
+            elif [[ "${DRY_RUN:-0}" == "1" ]]; then
+                echo "would set up $directory: 35_rehearsal_4q.py setup --design 2300 $length --copy-truth-from $REHEARSAL_DIR"
+            else
+                (cd "$SCRIPTS" && "$PYTHON" 35_rehearsal_4q.py setup --design-run-dir "$DESIGN_RUN_DIR" --rehearsal-dir "$directory" \
+                    --design 2300 "$length" --copy-truth-from "$REHEARSAL_DIR")
+            fi
+        done
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --dataset 0 --freeze-outer 1 --keep-trajectory"
+        launch_on "depth_L24|$c|$((c + 1))|$base --rehearsal-dir $DEPTH_DIR_24" \
+                  "depth_L64|$((c + 2))|$((c + 3))|$base --rehearsal-dir $DEPTH_DIR_64"
+        ;;
+    strict)
+        if (( MAX_CORES < 4 )); then echo "the strict step needs 4 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --dataset 0 --freeze-outer 1 --settings strict --rehearsal-dir $REHEARSAL_DIR"
+        launch_on "strict_d0_cold|$c|$((c + 1))|$base" \
+                  "strict_d0_ts|$((c + 2))|$((c + 3))|$base --start truth"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
         echo "finished bootstrap replicates:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits/bootstrap" 2>/dev/null | grep json || true
         echo "budget scan at N $BUDGET_N:"; (cd "$SCRIPTS" && ls "$BUDGET_DIR/fits" "$BUDGET_DIR/points" 2>/dev/null | grep json) || true
+        echo "depth test:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_24/fits" "$DEPTH_DIR_64/fits" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,52p' "$0"; exit 1
+        sed -n '2,64p' "$0"; exit 1
         ;;
 esac

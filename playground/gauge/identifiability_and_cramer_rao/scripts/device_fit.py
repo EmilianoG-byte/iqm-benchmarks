@@ -58,7 +58,10 @@ FREEZE_OUTER_ITERATIONS = 1             # STATE_COLLAPSE 6.5: one gate-only oute
 STOPPING_RULES = ("convergence_criteria_from_relative_precision", "convergence_criteria_from_absolute_tolerance")
 OPERATOR_ARGUMENT = {"kraus": "kraus_tensor", "povm": "povm_psd", "state": "state_psd"}
 OPTIMIZER_SETTINGS = {"T3": dict(num_outer=20, absolute_tolerance=1.0, relative_precision=1e-3),       # script 17 default
-                      "tight": dict(num_outer=60, absolute_tolerance=0.02, relative_precision=1e-6)}  # only after a checkpoint decision
+                      "tight": dict(num_outer=60, absolute_tolerance=0.02, relative_precision=1e-6),  # only after a checkpoint decision
+                      # stopping-rule check (FOUR_QUBIT_DEVICE.md 7.21): T3 with a 10x stricter relative rule and twice the
+                      # cap; at 4Q it stops below about 1.35 nats = 2.7 deviance units per outer iteration instead of ~13.5
+                      "strict": dict(num_outer=40, absolute_tolerance=1.0, relative_precision=1e-4)}
 
 
 def optimizer_options(settings="T3", num_outer=None):

@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10, not run)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1679,13 +1679,21 @@ Script 49's checks pass: each pair was fitted to identical frequencies, and each
 1. **The pre-registered reading is "estimator" for all three pairs.** The cold-start fits reach the maximum of the likelihood; the biases of 7.11–7.18 are the estimator's, not the optimizer's.
    - $\Delta D = D(\text{truth start}) - D(\text{cold})$ = 0, +14 and −111, against the threshold of ±348.
    - The one-qubit ratios agree to 0.016, 0.016 and 0.003, against the allowed quarter of the cold excess (0.10, 0.10, 0.04).
+   - **Caveat (added after review, 2026-12-10): the ΔD criterion cannot see the bias.**
+     - Under LAN the whole shift of the small Choi eigenvalues is worth only 14–15 deviance units at $m = 430$ and 27–28 at $m = 4300$ (the sum of $(\text{excess}/\sigma)^2$ over the one-qubit and CZ–CZ eigenvalues, treated as independent) [Inferred: LAN].
+     - That is far below the threshold of 348, and about one outer iteration of the T3 stopping rule's resolution: it stops when an iteration gains less than $10^{-3}$ of the reducible cost, here 22–27 deviance units.
+     - So the reading rests on the ratios and on the direction of the drift at the stop (item 3), not on ΔD.
 2. **Started at the truth, the fit leaves it and walks to the cold start's end point.**
    - The deviance falls by 8320, 8166 and 12 936 units.
    - The two end points of a pair are 0.23, 0.22 and 0.75 van Trees widths apart (root mean square over all elements of the Pauli transfer matrices, PTMs). Each is 0.88, 0.88 and 1.45 widths from the truth.
    - The per-gate one-qubit ratios of the two starts correlate at 0.997, 0.988 and 0.956. The gate-specific pattern of 7.18 belongs to the data, not to the start.
-3. **The two starts bracket the maximum.** The cold start comes down from above and the truth start climbs from below (Fig. 1b).
-   - The one-qubit ratio at the maximum is 1.403–1.420 at $m = 430$ and 1.161–1.164 at $m = 4300$.
-   - The stopping rule leaves at most 0.016, half the standard error of ±0.033 at $m = 430$ (script 48), and 0.003 at $m = 4300$ (±0.010).
+3. **The two starts end close together, but they do not bracket the maximum** (corrected after review, 2026-12-10).
+   - The cold start comes down from above and the truth start climbs from below (Fig. 1b). They end 0.016 apart at $m = 430$, half the standard error of ±0.033 (script 48), and 0.003 apart at $m = 4300$ (±0.010).
+   - At $m = 4300$, where both trajectories are stored, both still drift the same way at the stop, away from the truth. Over their last six iterations:
+     - the one-qubit ratio rises by 0.0012 (cold) and 0.0016 (truth start) per iteration;
+     - CZ–CZ falls by 0.0006 and 0.0010 per iteration.
+   - At $m = 430$ the truth start still rises by 0.013 per iteration at the stop; the cold starts stored no trajectory.
+   - So the maximum lies a little further from the truth than both end points [Inferred from the drift]: a longer run would most likely raise the one-qubit bias and deepen the CZ–CZ deficit slightly, not remove them.
    - CZ–CZ (0.956 against 0.966, 0.862 against 0.873, 0.903 against 0.903) and the SPAM error ratio (0.954 against 0.949, 0.947 against 0.936, 0.974 against 0.975) agree as closely.
 4. **The one-qubit excess comes from the gates alone.** With freeze 1, outer iteration 0 moves only the gates, and the truth start's state and POVM (positive operator-valued measure) stay exactly at the truth.
    - After that one block the one-qubit ratio is already 1.34, 1.30 and 1.12: 84, 74 and 72 % of the final excess (Fig. 1b, shaded).
@@ -1710,11 +1718,78 @@ Script 49's checks pass: each pair was fitted to identical frequencies, and each
   - A better optimizer, start or setting cannot remove the bias. Only a statistical correction, a different estimator or more data can.
 - **The optimizer is sound at four qubits for these fits.** The cold start finds the same maximum as a start at the truth, from the other side; it needs 1.3–1.6 times the iterations of the truth start.
   - This extends 7.11's "not the optimizer" from the early stop to the end point.
+  - The T3 stopping rule cannot resolve the bias by the deviance (item 1). The drift at the stop points away from the truth, but only a fit with a stricter rule shows where it ends. Prepared, with the depth test: 7.21.
   - It holds for this truth and these settings (T3, freeze 1), not in general.
 - **Mechanism, narrowed** [Inferred, not tested]. The one-qubit excess appears with SPAM held at the truth, so it is a property of the gate model given the data. That fits the candidate of 7.11: the small Kraus operators turn towards directions outside the truth's support, and positivity keeps only the part that adds weight.
   - The CZ–CZ deficit and the low SPAM error appear only once SPAM is free.
   - Neither is tested.
 - **The plan continues on the estimator branch of 7.19:** the slope-aware correction and the ×1 steps (ONE_QUBIT_BIAS_PLAN 8–12). The depth test and the ×4/×1 truth-scale test, pinned for this result, are now worth deciding (ONE_QUBIT_BIAS_PLAN 12).
+
+### 7.21 Plan: the depth test and the stopping-rule check (prepared 2026-12-10, not run)
+
+Two questions remain before the one-qubit bias is treated as the estimator's at this budget (7.20):
+1. **Depth.** Does the maximum sequence length change the bias at a fixed budget? Depth is the one design axis not yet tested, and the only open item that could still change how the device data are taken.
+2. **Stopping rule.** At four qubits T3 stops when an outer iteration gains less than about 27 deviance units, while under LAN the whole bias is worth only 14–28 (7.20). Does a 10× stricter rule move the end points?
+
+**Fits** (launcher steps `depth` and `strict`; analysis script 50, figure `4q_depth_stopping.png`). All use dataset 0, 430 shots per circuit ($10^6$ shots), freeze 1, and store the Kraus operators after every Kraus block.
+
+| step | fit | design, rule, start | output | expected time [Inferred], memory |
+|---|---|---|---|---|
+| `depth` | `depth_L24` | (2300, 24), T3, cold | `rehearsal_4q/2026-12-10_N2300_L24/fits/d0_T3_fz1` | 1.5–2.5 h (cap), 3.8 GB (probe) |
+| `depth` | `depth_L64` | (2300, 64), T3, cold | `rehearsal_4q/2026-12-10_N2300_L64/fits/d0_T3_fz1` | 3.5–6.3 h (cap), 8.7 GB (probe) |
+| `strict` | `strict_d0_cold` | (2300, 40), strict, cold | `.../2026-12-03_provisional/fits/d0_strict_fz1` | 3–5 h, up to 8.5 h (cap 40), 6 GB |
+| `strict` | `strict_d0_ts` | (2300, 40), strict, truth start | `.../fits/d0_strict_ts_fz1` | 2.5–4 h, up to 8.5 h, 6 GB |
+
+- The `depth` step first sets up each folder: `35 setup --design 2300 24|64 --copy-truth-from` the rehearsal folder. It uses the same truth and the design run's sequences for that depth.
+- The settings `strict` (`device_fit.OPTIMIZER_SETTINGS`) are T3 with relative precision $10^{-4}$ instead of $10^{-3}$ and a cap of 40 instead of 20. The absolute rule stays at 1 nat of estimated remaining decrease. At four qubits that is about 2.7 deviance units per iteration instead of 27. It is not the `tight` rule.
+- The strict fits use the same data as `d0_T3_fz1` and `d0_T3_ts_fz1` (script 50 checks this).
+- The two steps fit on Baldur's 8 cores together (about 25 GB of the 70 GB available). `depth` goes first; `strict` can start beside it with `FIRST_CORE=4`.
+
+**Pre-registered predictions and readings** (script 50 docstring).
+
+*Depth.* Predictions at $m = 430$, from the widths at the design prior:
+
+| $L_{\max}$ | 24 | 40 | 64 |
+|---|---|---|---|
+| 7.11 rule (bias ∝ 1/u) | 1.572 | 1.436 | 1.365 |
+| total shots alone (7.18) | 1.42 | 1.42 | 1.42 |
+| one-qubit mean resolution $\bar u$ | 1.18 | 1.55 | 1.85 |
+| one standard error of one fit's ratio [Inferred: d0/d1 spread at $L_{\max} = 40$ scaled with the widths] | 0.044 | 0.033 | 0.028 |
+
+- **Per fit**, compared with the mean of d0 and d1 at $L_{\max} = 40$ (1.4195): "same" within 2 standard errors of the difference, about ±0.10 at 24 and ±0.07 at 64; otherwise "higher" or "lower".
+- **Overall reading:**
+
+| reading | condition | meaning |
+|---|---|---|
+| depth does not matter | both "same" | the total shots set the bias along depth too |
+| deeper helps | $L_{\max} = 64$ "lower" | a deeper design reduces the bias; weigh it against its cost (1.6× fit time, longer circuits) |
+| deeper hurts | $L_{\max} = 64$ "higher" | |
+| resolution sets it | $L_{\max} = 24$ "higher", 64 "same" | the shallow design is worse, as the 7.11 rule says |
+| mixed | anything else | |
+
+- At $L_{\max} = 24$ the two predictions are about 3 standard errors apart. At $L_{\max} = 64$ they are only about 1.5 apart, so that fit tests "deeper helps" against "no effect", not the rule.
+
+*Stopping rule.* With T3 the two starts end at 1.419 (cold) and 1.403 (truth start), both still drifting up.
+
+| reading | condition | meaning |
+|---|---|---|
+| not the stopping rule | both strict end points ≥ 1.38 and within 0.03 of each other | a stricter rule does not reduce the bias (it may raise it slightly) |
+| the stopping rule | both strict end points < 1.30 | the T3 end points were short of the maximum in the weight direction; 7.11–7.20 must be revisited |
+| mixed | anything else | |
+
+This refines the condition first written in ONE_QUBIT_BIAS_PLAN 12 ("within ±0.03 of 1.41"): a strict end point above 1.44 now also counts as "not the stopping rule", because the T3 drift points upward.
+
+**Code and checks.**
+- `device_fit.OPTIMIZER_SETTINGS["strict"]`.
+- `35_rehearsal_4q.py fit --keep-trajectory`. Any setting other than T3 also stores the trajectory.
+- `48_budget_bias_4q.py`: `eigenvalue_widths` and `analyse_fit` take the maximum length (default 40, output unchanged).
+- Script 50.
+- Launcher steps `depth` and `strict`.
+- Smoke-tested on the laptop, with no optimization run:
+  - both setups in a scratch folder;
+  - the four fits with the optimizer replaced by a stub that checks the start (perturbed target or truth) and records the settings, freeze and trajectory flag. Labels, settings, trajectory storage, and identical data with `d0_T3_fz1` were all as intended.
+  - script 50 on fabricated fits for three cases, which returned "depth does not matter" with "not the stopping rule", "deeper helps" with "the stopping rule", and "mixed" with "mixed".
+- Launcher dry runs checked, including the refusal with too few cores.
 
 ## 8. Checkpoint 3: device
 

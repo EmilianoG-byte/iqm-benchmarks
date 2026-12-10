@@ -424,6 +424,42 @@ cd playground/gauge/identifiability_and_cramer_rao/scripts && python 49_truth_st
 Script 49 prints the deviances of both starts, $\Lambda/n_{\rm id}$, the ratios, and the pre-registered reading per
 pair. It writes `figures/4q_truth_start.png`. **Checkpoint:** fetch, analyse, and decide before any other run.
 
+## The depth test and the stopping-rule check (depth first; about 6.5 h, up to 8.5 h)
+
+Why (FOUR_QUBIT_DEVICE.md 7.21): the truth start showed that the cold-start fits reach the same biased point as a
+start at the truth (7.20). Two questions remain: does the maximum sequence length change the one-qubit bias at
+$10^6$ shots, and does a 10× stricter stopping rule move the end points? Four fits, 2 cores each:
+
+| process | cores | fit | output |
+|---|---|---|---|
+| `depth_L24` | 0–1 | (2300, 24), dataset 0, m 430, T3 | `rehearsal_4q/2026-12-10_N2300_L24/fits/d0_T3_fz1` |
+| `depth_L64` | 2–3 | (2300, 64), dataset 0, m 430, T3 | `rehearsal_4q/2026-12-10_N2300_L64/fits/d0_T3_fz1` |
+| `strict_d0_cold` | 4–5 | (2300, 40), dataset 0, m 430, strict, cold start | `rehearsal_4q/2026-12-03_provisional/fits/d0_strict_fz1` |
+| `strict_d0_ts` | 6–7 | as above, truth start | `.../fits/d0_strict_ts_fz1` |
+
+```bash
+git pull                                                          # settings strict, --keep-trajectory, steps depth and strict
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh depth                 # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh depth                           # sets up both folders, then the two fits
+DRY_RUN=1 FIRST_CORE=4 MAX_CORES=4 playground/baldur/stage3_rehearsal.sh strict
+FIRST_CORE=4 MAX_CORES=4 playground/baldur/stage3_rehearsal.sh strict             # beside depth, or later on cores 0-3
+```
+
+- **Time** [Inferred: probes and the earlier fits]:
+  - `depth_L24` 1.5–2.5 h and `depth_L64` 3.5–6.3 h (cap of 20);
+  - the strict fits about 3–5 h, up to 8.5 h at their cap of 40.
+- **Memory:** 3.8 and 8.7 GB for the depth fits (probes), about 6 GB per strict fit, about 25 GB in all.
+- **Progress:** `tail -f playground/gauge/identifiability_and_cramer_rao/logs/depth_L64.log`.
+- Every job skips its output if it exists. The `depth` step skips the setup of a folder whose `run.json` exists.
+
+Then on the laptop, **without** `--light` (script 50 reads whatever has arrived, so the depth fits can be analysed
+before the strict ones finish):
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 50_depth_and_stopping_4q.py
+```
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not
@@ -463,7 +499,7 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `depth`, `strict`, `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

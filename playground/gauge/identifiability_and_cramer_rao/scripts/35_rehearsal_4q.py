@@ -51,6 +51,10 @@ Modes:
                               biased point, and at which deviance? Only with --truth model and sampled data (from the
                               truth with exact data it would start at the optimum). Label suffix _ts (before _fz<k>);
                               stores the Kraus operators after every Kraus block, like the diagnostic fits.
+             --settings strict  the stopping-rule check (FOUR_QUBIT_DEVICE.md 7.21): relative rule 1e-4 instead of 1e-3,
+                              cap of 40 outer iterations (`device_fit.OPTIMIZER_SETTINGS`); label d<k>_strict...; every
+                              setting other than T3 stores the Kraus operators after every Kraus block.
+             --keep-trajectory  store the Kraus operators after every Kraus block in any fit (the depth test, 7.21).
 4. bootstrap one parametric bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12): data simulated from the
              estimate of --source (a fit in <rehearsal>/fits, e.g. d0_T3_fz1) with sampling seed 5000 + 100 k + r
              (k: the source's dataset, r: --replicate), fitted exactly as the source fit (same start, settings and
@@ -394,7 +398,8 @@ def mode_fit(arguments):
     started = time.perf_counter()
     num_circuits, L_max, delta = selection["N"], selection["L_max"], settings["delta"]
     num_shots = selection["m_run"] * arguments.shot_factor
-    is_diagnostic = arguments.exact or arguments.shot_factor != 1 or arguments.start == "truth"
+    is_diagnostic = (arguments.exact or arguments.shot_factor != 1 or arguments.start == "truth" or arguments.settings != "T3"
+                     or arguments.keep_trajectory)
     design_label = f"N{num_circuits}_L{L_max}_x2"
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
@@ -592,6 +597,8 @@ def main():
                      help="diagnostic test 1 (FOUR_QUBIT_DEVICE.md 7.8): fit the truth's exact probabilities; m_run stays in the cost")
     fit.add_argument("--start", default="target", choices=("target", "truth"),
                      help="initial point: the perturbed target (default, every fit so far) or the rank-4 truth (truth-start test)")
+    fit.add_argument("--keep-trajectory", action="store_true",
+                     help="store the Kraus operators after every Kraus block (as the diagnostic fits do), e.g. for the depth test")
     fit.add_argument("--shot-factor", type=int, default=1,
                      help="diagnostic test 2 (FOUR_QUBIT_DEVICE.md 7.8): this many times m_run shots, in sampling and cost")
     bootstrap = sub.add_parser("bootstrap", help="one bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12)")

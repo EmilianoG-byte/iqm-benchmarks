@@ -272,3 +272,19 @@ The three truth-start fits have run. Full results: FOUR_QUBIT_DEVICE.md 7.20 and
   - The depth test is the only open item that can still change the device run.
   - The truth-scale test is the cheapest check of the correction the device analysis will rely on.
 - A different estimator (for example a lower Kraus rank for the one-qubit gates) is the other branch that 7.20 opens. Not proposed before these two tests.
+
+**Added after review (2026-12-10): is the T3 stopping rule loose enough to matter at four qubits?** Partly yes (7.20, items 1 and 3).
+- It stops when an outer iteration gains less than $10^{-3}$ of the reducible cost. That cost grows with the number of free outcome frequencies (15 per circuit here), so at four qubits the rule stops below 22–27 deviance units per iteration.
+- Under LAN the whole incoherent shift is worth only 14–28 deviance units. The rule, and the ΔD threshold of 7.19, therefore cannot resolve it by the deviance.
+- In the Kraus block, 5 trust-region iterations with at most 10 conjugate-gradient steps each work on 18 432 real parameters. Truncated conjugate gradients resolve high-curvature directions first, and the poorly resolved incoherent directions have low curvature, so they would converge last [Inferred, not tested].
+- **The evidence against an early stop causing the bias** [Inferred from the trajectories]:
+  - the truth start begins with zero bias and builds it up while the deviance falls;
+  - at the stop both starts still drift away from the truth (one-qubit up, CZ–CZ down).
+- **Proposed check, for decision** (no automatic escalation; not the tight rule):
+  - d0 at $m = 430$, cold start and truth start, with a stricter relative rule $10^{-4}$ (about 2.7 deviance units per iteration, 5× below the bias's LAN value) and a cap of 40, both trajectories stored;
+  - about 3–5 h on 4 cores of Baldur, up to 8.5 h at the cap [Inferred, from the decrement factors 0.55–0.87];
+  - code: one settings entry in `device_fit.OPTIMIZER_SETTINGS`, and the trajectory stored for any setting other than T3.
+  - **Pre-registered reading:** both end points within ±0.03 of 1.41 → the stopping rule is not the cause; both fall below 1.30 → it is, and 7.11–7.20 must be revisited; anything else → mixed.
+  - It can run alongside the depth test (4 + 4 cores).
+
+**Prepared 2026-12-10 (your decision: both, depth first):** the depth test and the stopping-rule check, FOUR_QUBIT_DEVICE.md 7.21. Launcher steps `depth`, then `strict` (it can start beside `depth` on cores 4–7); analysis script 50. The stopping-rule reading was refined before the run: "not the stopping rule" if both strict end points are at 1.38 or above and within 0.03 of each other (an end point above 1.44 counts too, since the T3 drift points upward). Not run.

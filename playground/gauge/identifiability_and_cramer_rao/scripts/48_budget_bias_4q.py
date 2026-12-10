@@ -96,10 +96,10 @@ def small_eigenvalues(kraus):
     return np.asarray(ptm_design.choi_eigenvalues(jnp.asarray(kraus)))[:, 1:4]
 
 
-def eigenvalue_widths(rehearsal_directory: Path, design_run_directory: Path, num_circuits: int):
-    """Small Choi eigenvalues and their one-shot LAN widths at the truth for (num_circuits, 40), (9, 3) each, and the
-    source: the rehearsal folder's point at the truth if present, else the design run's point at the design prior."""
-    label = f"N{num_circuits}_L{MAX_LENGTH}_x2.npz"
+def eigenvalue_widths(rehearsal_directory: Path, design_run_directory: Path, num_circuits: int, max_length: int = MAX_LENGTH):
+    """Small Choi eigenvalues and their one-shot LAN widths at the truth for (num_circuits, max_length), (9, 3) each, and
+    the source: the rehearsal folder's point at the truth if present, else the design run's point at the design prior."""
+    label = f"N{num_circuits}_L{max_length}_x2.npz"
     for path, source in [(rehearsal_directory / "points" / label, "truth"), (design_run_directory / "points" / label, "design prior")]:
         if path.exists():
             point = np.load(path)
@@ -137,20 +137,21 @@ def survival_masks(target_kraus):
     return signs, one_qubit_survival, cz_survival, signs == 0
 
 
-def analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, signs, one_qubit_survival, cz_survival, other):
-    """Ratio, excess in sigma units, resolution and coverage of one fit; None if the fit is not there. The per-gate
-    arrays (ratio, summed excess, mean one-shot width) feed `add_statistical_errors`."""
+def analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, signs, one_qubit_survival, cz_survival, other,
+                max_length=MAX_LENGTH):
+    """Ratio, excess in sigma units, resolution and coverage of one fit at the design (num_circuits, max_length); None if
+    the fit is not there. The per-gate arrays (ratio, summed excess, mean one-shot width) feed `add_statistical_errors`."""
     fit_path = directories[folder] / "fits" / f"{stem}.npz"
     if not fit_path.exists():
         return None
     arrays, summary = np.load(fit_path), json.loads(fit_path.with_suffix(".json").read_text())
-    _, one_shot_width, width_source = eigenvalue_widths(directories[folder], directories["design"], num_circuits)
+    _, one_shot_width, width_source = eigenvalue_widths(directories[folder], directories["design"], num_circuits, max_length)
     eigenvalues = small_eigenvalues(truth_kraus)             # always the truth's own; the point may be the design prior's
     width = one_shot_width / np.sqrt(num_shots)
     excess_in_sigma = ((small_eigenvalues(arrays["estimate_kraus"]) - eigenvalues) / width).sum(axis=1)
     ratio = rehearsal.incoherent_weight_per_gate(arrays["estimate_kraus"]) / rehearsal.incoherent_weight_per_gate(truth_kraus)
-    design_point = np.load(directories["design"] / "points" / f"N{num_circuits}_L{MAX_LENGTH}_x2.npz")
-    run_shots = json.loads((directories["design"] / "points" / f"N{num_circuits}_L{MAX_LENGTH}_x2.json").read_text())["num_shots_run"]
+    design_point = np.load(directories["design"] / "points" / f"N{num_circuits}_L{max_length}_x2.npz")
+    run_shots = json.loads((directories["design"] / "points" / f"N{num_circuits}_L{max_length}_x2.json").read_text())["num_shots_run"]
     van_trees_width = design_point["element_van_trees_at_run"][0] / np.sqrt(num_shots / run_shots)
     z = arrays["errors"] / van_trees_width
     return dict(design=num_circuits, stem=stem, m=num_shots, total_shots=num_circuits * num_shots, widths=width_source,
