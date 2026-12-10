@@ -234,3 +234,15 @@ Both fits at about $10^7$ shots have run. Full results: FOUR_QUBIT_DEVICE.md 7.1
 **Proposed next step** (your decision; nothing started): **a fit started from the truth on the same data,** d0 at $m = 430$ and at 10×, together on 4 cores of Baldur, about 4.5 h, plus about 30 min of code. It decides between the two explanations, and it should come before steps 3–4 (×1). If the explanation is the optimizer, steps 3–4 would measure the wrong thing.
 
 **Added 2026-12-10:** the truth-start test is prepared (FOUR_QUBIT_DEVICE.md 7.19; launcher step `truthstart`, three fits, at most about 4.7 h on 6 cores of Baldur; analysis script 49 with a pre-registered reading). Not run.
+
+**Pinned 2026-12-10, to decide after the truth-start results** (nothing prepared):
+- **Depth test.** Cold-start fits at (2300, 24) and (2300, 64) at $10^6$ shots, against the existing (2300, 40) fits at 1.42.
+  - If only the total shots set the bias (7.18), all three give about 1.42.
+  - Depth is the one design axis not yet tested for the bias. The longest sequences at L = 40 still keep about 73 % of their signal at ×2, and each gate appears only about 4.4 times in a length-40 sequence [Inferred].
+  - Design evaluations exist for both depths (one-qubit mean resolution 1.18 and 1.84 at ×2). Setup: `--design 2300 24|64 --copy-truth-from`.
+  - About 1.3 h and 3.5 h, up to 6.7 h at the cap.
+- **Truth-scale test, ×4 and ×1** (step 3 code: a truth-scale option for script 35).
+  - The predictions at (2300, 40), $10^6$ shots, are far apart [Inferred]: the bootstrap's weight slope (7.14) gives ratio about 1.0 at ×4 and 2.2 at ×1; the 7.11 rule gives 1.33 and 1.65.
+  - So the pair tests directly the slope that the slope-aware correction relies on.
+- Both are worth running only if the truth start reads "estimator". If it reads "optimizer", they would measure the optimizer.
+
