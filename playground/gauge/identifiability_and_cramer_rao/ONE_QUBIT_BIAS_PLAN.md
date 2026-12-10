@@ -233,3 +233,4 @@ Both fits at about $10^7$ shots have run. Full results: FOUR_QUBIT_DEVICE.md 7.1
 
 **Proposed next step** (your decision; nothing started): **a fit started from the truth on the same data,** d0 at $m = 430$ and at 10×, together on 4 cores of Baldur, about 4.5 h, plus about 30 min of code. It decides between the two explanations, and it should come before steps 3–4 (×1). If the explanation is the optimizer, steps 3–4 would measure the wrong thing.
 
+**Added 2026-12-10:** the truth-start test is prepared (FOUR_QUBIT_DEVICE.md 7.19; launcher step `truthstart`, three fits, at most about 4.7 h on 6 cores of Baldur; analysis script 49 with a pre-registered reading). Not run.

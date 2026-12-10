@@ -386,6 +386,41 @@ cd playground/gauge/identifiability_and_cramer_rao/scripts && python 48_budget_b
 It prints the table with the reading of each fit and writes `figures/4q_budget_bias.png`. **Checkpoint.** Compare
 with the expectation written in its docstring and in FOUR_QUBIT_DEVICE.md 7.16 before the run.
 
+## The truth-start test: do the fits reach the maximum of the likelihood? (about 4.5 h)
+
+Why (FOUR_QUBIT_DEVICE.md 7.19): every biased rehearsal fit started from the perturbed target and ended on a plateau.
+The same fits, on the same data, started from the truth tell whether that plateau is the likelihood's maximum (the
+bias is the estimator's) or a point short of it (the bias is the optimizer's). Three fits, 2 cores each:
+
+| process | cores | data (same as the cold-start fit) | output |
+|---|---|---|---|
+| `ts_d0_m430` | 0–1 | dataset 0, $m$ = 430 (as `d0_T3_fz1`) | `rehearsal_4q/2026-12-03_provisional/fits/d0_T3_ts_fz1` |
+| `ts_d1_m430` | 2–3 | dataset 1, $m$ = 430 (as `d1_T3_fz1`) | `.../fits/d1_T3_ts_fz1` |
+| `ts_d0_m10x` | 4–5 | dataset 0, $m$ = 4300 (as `d0_T3_m10x_fz1`) | `.../fits/d0_T3_m10x_ts_fz1` |
+
+```bash
+git pull                                                          # script 35 fit --start truth, launcher step truthstart
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh truthstart    # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh truthstart
+```
+
+- **Time:** the cold starts took 2.1–2.3 h at $m = 430$ and 4.55 h at 10× (the cap). A start at the truth may need
+  fewer or more iterations. At the cap of 20 the fits take about 4.2 h ($m = 430$) and 4.7 h (10×) [Inferred: about 760
+  and 845 s per iteration]. So the whole step takes at most about 4.7 h.
+- **Memory:** about 6 GB per fit, about 18 GB in all. Cores 6–7 stay free.
+- **Progress:** `tail -f playground/gauge/identifiability_and_cramer_rao/logs/ts_d0_m10x.log`. Every job skips its
+  output if it exists.
+
+Then on the laptop, **without** `--light`:
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 49_truth_start_4q.py
+```
+
+Script 49 prints the deviances of both starts, $\Lambda/n_{\rm id}$, the ratios, and the pre-registered reading per
+pair. It writes `figures/4q_truth_start.png`. **Checkpoint:** fetch, analyse, and decide before any other run.
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not
@@ -425,7 +460,7 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

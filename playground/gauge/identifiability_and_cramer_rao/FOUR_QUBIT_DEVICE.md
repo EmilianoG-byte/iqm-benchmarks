@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; whether the fits reach the likelihood's maximum is untested (truth-start test proposed)
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; whether the fits reach the likelihood's maximum is untested; the truth-start test (7.19, prepared 2026-12-10, not run)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1590,7 +1590,7 @@ Four observations fit that explanation [Inferred, not tested]:
 
 They fit a genuine finite-sample property of the rank-4 completely positive estimator equally well.
 
-**The test that separates them: a fit started from the truth, on the same data.** Never run at four qubits (VALIDITY 8.2).
+**The test that separates them: a fit started from the truth, on the same data.** Never run at four qubits (VALIDITY 8.2). *Prepared: 7.19.*
 - If it ends at a lower deviance than the cold-start estimate, with ratios near 1, the bias is an optimizer artefact and the remedy is in the optimizer.
 - If it returns to about 1.16 and 0.90 at the same deviance, it is the estimator.
 - Cost:
@@ -1609,6 +1609,59 @@ They fit a genuine finite-sample property of the rank-4 completely positive esti
   - its "no gate pattern" reading is withdrawn.
 - **The empirical rule of 7.11 is replaced by the power law in $M$,** within one design and across the two tested. Its form at ×1 is untested.
 - **Open:** whether the shifts are the optimizer's (the truth-start test) or the estimator's. If they are the optimizer's, every bias study so far (7.11–7.18) and the bootstrap correction of 7.14 describe the optimizer, not the statistics.
+
+### 7.19 Plan: the truth-start test (prepared 2026-12-10, not run)
+
+**Question** (7.18): do the cold-start fits reach the maximum of the likelihood? Every sampled fit so far ends on a plateau with:
+- the one-qubit incoherent weight high;
+- CZ–CZ about 10 % low;
+- the SPAM error a few percent low;
+- $\Lambda/n_{\rm id}$ = 0.47–0.77 instead of about 1.
+
+Either the plateau is short of the maximum (the optimizer's bias), or the maximum is biased (the estimator's). 7.11's exact-data fit cannot tell, because without noise the truth is the maximum.
+
+**Test.** Each of three cold-start fits is repeated on the same data with the same settings (T3, freeze 1, the same stopping rule), started from the rank-4 truth instead of the perturbed target:
+
+| cold start | truth start | data |
+|---|---|---|
+| `d0_T3_fz1` | `d0_T3_ts_fz1` | (2300, 40), $m$ 430, dataset 0 |
+| `d1_T3_fz1` | `d1_T3_ts_fz1` | (2300, 40), $m$ 430, dataset 1 |
+| `d0_T3_m10x_fz1` | `d0_T3_m10x_ts_fz1` | (2300, 40), $m$ 4300, dataset 0 |
+
+- Dataset 1 replicates the $m = 430$ case on cores that would otherwise stay free.
+- Script 49 checks that each pair was fitted to identical frequencies, and that the truth start's initial deviance equals the truth's.
+- With freeze 1, the first outer iteration holds the state and POVM at the truth's while the gates move.
+
+**Pre-registered reading per pair** (script 49 docstring). $\Delta D = D(\text{truth start}) - D(\text{cold start})$ at the two end points; threshold $0.02\,n_{\rm id}\approx350$ deviance units.
+
+| reading | condition | meaning |
+|---|---|---|
+| optimizer | $\Delta D < -350$, and the truth start keeps less than half of the cold start's one-qubit excess | the cold starts stop short of the maximum; most of the bias is the optimizer's |
+| estimator | $\lvert\Delta D\rvert\le350$, and the one-qubit ratios agree within a quarter of the cold excess | both starts end at the same biased point, the maximum |
+| cold start better | $\Delta D > +350$ | the biased point is the likelier one; the truth start stays near the truth (estimator's bias, and the optimizer does not leave the truth's neighbourhood) |
+| mixed | anything else | |
+
+- **Why 0.02 $n_{\rm id}$** [Inferred]:
+  - It is small against the cold starts' shortfall of 0.23–0.53 $n_{\rm id}$ from the LAN expectation.
+  - It is well above the stopping rule's resolution, about 26 deviance units per outer iteration (7.8).
+- **What follows.**
+  - *optimizer*: the biases of 7.11–7.18, and the bootstrap correction of 7.14, describe the optimizer. The next step is the optimizer (start, settings), not a statistical correction or a larger budget.
+  - *estimator*: the biases are statistical. The plan continues with the slope-aware correction and the ×1 steps (ONE_QUBIT_BIAS_PLAN 8–11).
+
+**Code and checks.**
+- `35_rehearsal_4q.py fit --start truth`:
+  - refused with `--exact` or a truth outside the model;
+  - checks that the truth has the start's shapes;
+  - stores the Kraus trajectory;
+  - writes `start` to the JSON.
+- Launcher step `stage3_rehearsal.sh truthstart`. Analysis: script 49, figure `4q_truth_start.png`.
+- Smoke-tested on the laptop, with no optimization run:
+  - the fit, with the optimizer replaced by a stub that asserts its initial point equals the truth (21 s at (3500, 40));
+  - both refusals;
+  - script 49 on three fake truth-start fits built to give each of the readings optimizer, estimator and cold start better, which it returned.
+- Launcher dry run checked.
+
+**Cost.** One run of the three fits on 6 cores of Baldur, at most about 4.7 h (the cap of 20 iterations); about 18 GB [Inferred]. Commands in [`../../baldur/README.md`](../../baldur/README.md).
 
 ## 8. Checkpoint 3: device
 

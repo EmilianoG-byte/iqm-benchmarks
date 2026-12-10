@@ -42,6 +42,13 @@
 #            each (cores FIRST_CORE..+3); they were killed by Baldur's reboot of 2026-12-09 06:14 (7.17). The m5x fit
 #            took 17 outer iterations of ~860 s: expect ~4.3-4.8 h at (2300, 40) and ~6-7.5 h at (3500, 40)
 #            (time per iteration about proportional to N), cap 20 iterations
+#   truthstart  the truth-start test (FOUR_QUBIT_DEVICE.md 7.19): the cold-start fits repeated on the same data, started
+#            from the rank-4 truth (35 fit --start truth, label suffix _ts), freeze 1, 2 cores each (cores FIRST_CORE..+5):
+#              ts_d0_m430    dataset 0, m 430                       -> REHEARSAL_DIR/fits/d0_T3_ts_fz1       ~2-4.5 h
+#              ts_d1_m430    dataset 1, m 430                       -> REHEARSAL_DIR/fits/d1_T3_ts_fz1       ~2-4.5 h
+#              ts_d0_m10x    dataset 0, m 4300 (10 x 430)           -> REHEARSAL_DIR/fits/d0_T3_m10x_ts_fz1  ~3-4.8 h
+#            The upper times are the cap of 20 outer iterations. Analysis on the laptop after fetch.sh (not --light):
+#            python 49_truth_start_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -189,6 +196,14 @@ case "$STEP" in
         launch_on "budget_N2300_m10x|$c|$((c + 1))|$base --rehearsal-dir $REHEARSAL_DIR --shot-factor 10" \
                   "budget_N${BUDGET_N}_m10x|$((c + 2))|$((c + 3))|$base --rehearsal-dir $BUDGET_DIR --shot-factor 10"
         ;;
+    truthstart)
+        if (( MAX_CORES < 6 )); then echo "the truthstart step needs 6 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --freeze-outer 1 --start truth --rehearsal-dir $REHEARSAL_DIR"
+        launch_on "ts_d0_m430|$c|$((c + 1))|$base --dataset 0" \
+                  "ts_d1_m430|$((c + 2))|$((c + 3))|$base --dataset 1" \
+                  "ts_d0_m10x|$((c + 4))|$((c + 5))|$base --dataset 0 --shot-factor 10"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
@@ -196,6 +211,6 @@ case "$STEP" in
         echo "budget scan at N $BUDGET_N:"; (cd "$SCRIPTS" && ls "$BUDGET_DIR/fits" "$BUDGET_DIR/points" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,45p' "$0"; exit 1
+        sed -n '2,52p' "$0"; exit 1
         ;;
 esac

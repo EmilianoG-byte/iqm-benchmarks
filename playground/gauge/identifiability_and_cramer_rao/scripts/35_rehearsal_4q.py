@@ -44,6 +44,13 @@ Modes:
              reducible cost goes to 0 (see `matched_stopping_iteration` in script 45).
              Every fit JSON holds "systematic": incoherent weight per gate (estimate, truth, ratio) and the extra decay
              of the survival entries per gate (`systematic_error_summary`).
+             --start truth    the truth-start test (FOUR_QUBIT_DEVICE.md 7.19): the fit starts from the rank-4 truth
+                              instead of the perturbed target (`device_fit.perturbed_target`); data, settings, freeze and
+                              stopping rule unchanged, so its deviance compares directly with the cold-start fit of the
+                              same label without _ts. Does the fit stay at the truth, or move to the cold-start fit's
+                              biased point, and at which deviance? Only with --truth model and sampled data (from the
+                              truth with exact data it would start at the optimum). Label suffix _ts (before _fz<k>);
+                              stores the Kraus operators after every Kraus block, like the diagnostic fits.
 4. bootstrap one parametric bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12): data simulated from the
              estimate of --source (a fit in <rehearsal>/fits, e.g. d0_T3_fz1) with sampling seed 5000 + 100 k + r
              (k: the source's dataset, r: --replicate), fitted exactly as the source fit (same start, settings and
@@ -59,6 +66,7 @@ Usage:
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --truth gates_spam
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --exact            (diagnostic test 1)
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --shot-factor 4    (diagnostic test 2)
+    python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --start truth      (truth-start test)
     python 35_rehearsal_4q.py bootstrap --rehearsal-dir <dir2> --source d0_T3_fz1 --replicate 0
 """
 import argparse
@@ -374,6 +382,8 @@ def mode_fit(arguments):
         label += f"_{arguments.truth}_k{arguments.truth_gate_rank}"
     if arguments.shot_factor != 1:
         label += f"_m{arguments.shot_factor}x"
+    if arguments.start == "truth":
+        label += "_ts"
     if arguments.freeze_outer > 0:
         label += f"_fz{arguments.freeze_outer}"
     output = rehearsal_dir / "fits" / f"{label}.npz"
@@ -384,7 +394,7 @@ def mode_fit(arguments):
     started = time.perf_counter()
     num_circuits, L_max, delta = selection["N"], selection["L_max"], settings["delta"]
     num_shots = selection["m_run"] * arguments.shot_factor
-    is_diagnostic = arguments.exact or arguments.shot_factor != 1
+    is_diagnostic = arguments.exact or arguments.shot_factor != 1 or arguments.start == "truth"
     design_label = f"N{num_circuits}_L{L_max}_x2"
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
@@ -401,9 +411,18 @@ def mode_fit(arguments):
     frequencies, probabilities = device_fit.simulate_frequencies(truth, sequences["gate_indices"], num_shots, DATASET_SEED_OFFSET + arguments.dataset)
     if arguments.exact:
         frequencies = probabilities                  # test 1: no sampling noise; the deviance of the truth is 0
-    initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
+    if arguments.start == "truth":
+        # the rank-4 truth has the model's ranks and the compressed format of the perturbed target (both are (kraus,
+        # povm, state) tensors of the same shapes); checked here so that a mismatch fails before the fit
+        cold_start = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
+        initial_point = {key: jnp.asarray(operator) for key, operator in zip(("kraus", "povm", "state"), rank4_truth)}
+        for key in initial_point:
+            if initial_point[key].shape != cold_start[key].shape:
+                raise SystemExit(f"truth start: {key} has shape {initial_point[key].shape}, the model's start {cold_start[key].shape}")
+    else:
+        initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
     print(f"[fit {label}] {num_circuits} circuits, L_max {L_max}, m {num_shots}; "
-          f"data {'exact probabilities' if arguments.exact else 'sampled'}; settings {arguments.settings}", flush=True)
+          f"data {'exact probabilities' if arguments.exact else 'sampled'}; settings {arguments.settings}; start {arguments.start}", flush=True)
     # the placeholder must have the model's shapes; the rank-4 truth is not used by the optimizer when data are given
     estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, rank4_truth, settings=arguments.settings,
                                       freeze_outer=arguments.freeze_outer, keep_operators=is_diagnostic)
@@ -440,7 +459,7 @@ def mode_fit(arguments):
     num_outer_done = 1 + max(entry["outer_iteration"] for entry in trajectory) if trajectory else 0
     summary = dict(label=label, dataset=None if arguments.exact else arguments.dataset, settings=arguments.settings, freeze_outer=arguments.freeze_outer,
                    N=num_circuits, L_max=L_max, num_shots=num_shots, exact_probabilities=arguments.exact, shot_factor=arguments.shot_factor,
-                   systematic=systematic, truth=arguments.truth, truth_gate_rank=arguments.truth_gate_rank if arguments.truth != "model" else settings["kraus_rank"],
+                   start=arguments.start, systematic=systematic, truth=arguments.truth, truth_gate_rank=arguments.truth_gate_rank if arguments.truth != "model" else settings["kraus_rank"],
                    truth_rank_report=rank_report, deviance_at_truncated_truth=deviance_truncated_truth,
                    truncation_deviance_excess=deviance_truncated_truth - deviance_truth,
                    fit_seconds=record["fit_seconds"], seconds_before_first_block=timing["seconds_before_first_block"],
@@ -571,6 +590,8 @@ def main():
                      help="outer iterations with state and POVM held fixed (STATE_COLLAPSE 6.5); 0: the checkpoint-2 fits")
     fit.add_argument("--exact", action="store_true",
                      help="diagnostic test 1 (FOUR_QUBIT_DEVICE.md 7.8): fit the truth's exact probabilities; m_run stays in the cost")
+    fit.add_argument("--start", default="target", choices=("target", "truth"),
+                     help="initial point: the perturbed target (default, every fit so far) or the rank-4 truth (truth-start test)")
     fit.add_argument("--shot-factor", type=int, default=1,
                      help="diagnostic test 2 (FOUR_QUBIT_DEVICE.md 7.8): this many times m_run shots, in sampling and cost")
     bootstrap = sub.add_parser("bootstrap", help="one bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12)")
@@ -581,6 +602,9 @@ def main():
     if arguments.mode == "fit" and (arguments.shot_factor < 1 or (arguments.exact and arguments.shot_factor != 1)):
         parser.error("--shot-factor must be a whole number >= 1, and is not combined with --exact (with exact data it "
                      "would only rescale the cost, and with it the stopping rule in nats)")
+    if arguments.mode == "fit" and arguments.start == "truth" and (arguments.exact or arguments.truth != "model"):
+        parser.error("--start truth needs sampled data from the rank-4 truth (--truth model, no --exact): with exact data "
+                     "the truth is the optimum, and a truth outside the model is not a point of the model")
     {"probe": mode_probe, "setup": mode_setup, "fit": mode_fit, "bootstrap": mode_bootstrap}[arguments.mode](arguments)
 
 
