@@ -426,6 +426,9 @@ pair. It writes `figures/4q_truth_start.png`. **Checkpoint:** fetch, analyse, an
 
 ## The depth test and the stopping-rule check (depth first; about 6.5 h, up to 8.5 h)
 
+*Ran 2026-12-10/11 (data in commit 3a888a8): depth fits 1.6 h and 3.3 h, strict fits 3.9 h and 3.3 h, all stopped on
+tolerance. Results in FOUR_QUBIT_DEVICE.md 7.22.*
+
 Why (FOUR_QUBIT_DEVICE.md 7.21): the truth start showed that the cold-start fits reach the same biased point as a
 start at the truth (7.20). Two questions remain: does the maximum sequence length change the one-qubit bias at
 $10^6$ shots, and does a 10× stricter stopping rule move the end points? Four fits, 2 cores each:

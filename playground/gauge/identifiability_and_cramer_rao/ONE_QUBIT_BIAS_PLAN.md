@@ -287,4 +287,28 @@ The three truth-start fits have run. Full results: FOUR_QUBIT_DEVICE.md 7.20 and
   - **Pre-registered reading:** both end points within ±0.03 of 1.41 → the stopping rule is not the cause; both fall below 1.30 → it is, and 7.11–7.20 must be revisited; anything else → mixed.
   - It can run alongside the depth test (4 + 4 cores).
 
-**Prepared 2026-12-10 (your decision: both, depth first):** the depth test and the stopping-rule check, FOUR_QUBIT_DEVICE.md 7.21. Launcher steps `depth`, then `strict` (it can start beside `depth` on cores 4–7); analysis script 50. The stopping-rule reading was refined before the run: "not the stopping rule" if both strict end points are at 1.38 or above and within 0.03 of each other (an end point above 1.44 counts too, since the T3 drift points upward). Not run.
+**Prepared 2026-12-10 (your decision: both, depth first):** the depth test and the stopping-rule check, FOUR_QUBIT_DEVICE.md 7.21. Launcher steps `depth`, then `strict` (it can start beside `depth` on cores 4–7); analysis script 50. The stopping-rule reading was refined before the run: "not the stopping rule" if both strict end points are at 1.38 or above and within 0.03 of each other (an end point above 1.44 counts too, since the T3 drift points upward). Run 2026-12-10/11; results in section 13.
+
+## 13. Status after the depth test and the stopping-rule check (2026-12-11)
+
+Both ran. Full results: FOUR_QUBIT_DEVICE.md 7.22, figure `4q_depth_stopping.png` (script 50).
+
+- **Depth: "deeper helps", by far more than predicted.** At $10^6$ shots and 2300 circuits the one-qubit ratio is 1.815, 1.42 and 1.241 at $L_{\max}$ = 24, 40 and 64 (one standard error 0.044, 0.033, 0.028).
+  - The excess falls as $L_{\max}^{-1.27}$, against $M^{-0.40}$ in the total shots (section 11). So depth 64 at $10^6$ shots matches depth 40 at $4\times10^6$ (the existing fit there: 1.232).
+  - Both pre-registered predictions fail: "total shots alone" by 8 and 5 standard errors, the 7.11 rule by 5.5 and 4.4.
+  - All eight one-qubit gates move the same way.
+  - CZ–CZ is not helped (1.15, 0.97/0.87, 0.86). The one-qubit coverage reaches only 57 % at depth 64, so a bias correction is still needed.
+- **Stopping rule: not the cause.** A 10× stricter rule ends at 1.421 (cold) and 1.418 (truth start). It gains 42–45 deviance units and moves the T3 end points by +0.002 and +0.016. T3 stays the rule for the device fits and the bootstrap; every number of sections 8–12 stands.
+
+**What is open now** (decision together; nothing prepared):
+
+| option | what it decides | cost [Inferred where marked] | code |
+|---|---|---|---|
+| **A. A second dataset at (2300, 64)** (d1) | whether the depth-64 value holds on another dataset; a direct error estimate at depth 64 (the current one is scaled from depth 40, whose circuits differ) | 3.3 h, 2 cores, 8.7 GB | small: the launcher step `depth` fixes dataset 0; a dataset variable for it |
+| **B. Fisher design evaluations at depth 96 and 128** (2300 circuits) | whether depth keeps paying beyond 64 before any fit there; the widths, rate resolution and conditioning, as in Stage 2 | 4 evaluations (×1, ×2 at each depth), about 1 h each [Inferred: 34–36 min and 7.1 GB at (3500, 40); the cost grows with depth, not measured above 64] | none: `stage2_design.sh round2` once per depth, `ROUND2_N=2300 ROUND2_L=96`, then 128 |
+| **C. Reopen D2: (2300, 64) for the device** | half the one-qubit excess at the same shots and circuits | fit 3.3 h instead of 2.1–2.3 h; bootstrap $B = 50$ in about 43–56 h on 4 workers [Inferred]; longer circuits; leakage risk at depth not tested (tests A and B of 7.9 ran at depth 40) | design pin and run files only |
+| **D. The truth-scale test ×4 / ×1** (still pinned from section 12) | the assumption of the slope-aware correction | about 2–2.5 h per fit at depth 40, 3.3 h at 64 [Inferred] | step 3 of section 12 |
+
+- **My recommendation:** A and B together (A on 2 cores, B beside it), then decide C with the hardware side: circuit duration and leakage at depth 64 are device questions this simulation cannot answer. D should then run at the depth chosen for the device.
+- A second fit at depth 24 is not needed: its difference from depth 40 is 8 standard errors, and it is not a candidate design.
+
