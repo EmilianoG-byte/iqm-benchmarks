@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12, not run): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1864,6 +1864,94 @@ Checks: the depth folders hold the rehearsal truth exactly (state, measurement a
 - **Deeper still is untested.** The power law would give 1.14 at depth 96 and 1.10 at 128 [Inferred: extrapolated, and the depth rule of 3.4 puts the most informative depth at about 68 for the ×2 prior]. Fisher widths at those depths have not been computed.
 - **The stopping rule stays T3** for the device fits and the bootstrap. The strict rule costs 1.7–2.1 times the fit time for +0.002 at the cold start. Every T3 cold-start number of 7.11–7.20 stands.
 - **Mechanism** [Inferred, not tested]: depth shrinks the bias faster than it shrinks the LAN widths. So the bias is not set by the LAN widths of the small eigenvalues, as 7.18 already found across designs. Longer sequences may constrain each gate's total incoherent weight more directly than its individual Kraus directions.
+
+### 7.23 Plan: depth and shots together, and whether CZ–CZ gets worse with depth (prepared 2026-12-12, not run)
+
+**New constraint (2026-12-12).** The user and their coauthor raised the device budget from $10^6$ to slightly above $10^7$ shots. At 2300 circuits that is about 4300–4350 shots per circuit, within the limit of $10^4$.
+
+**Questions.**
+1. **Does the depth gain of 7.22 survive at about $10^7$ shots?** At depth 40, $10^7$ shots give 1.164 (7.18); depth 64 gave 1.241 at $10^6$. If the two laws multiply, depth 64 at $10^7$ gives 1.096 [Inferred: the product form is untested].
+2. **Does CZ–CZ get worse with depth, because it is the noisiest gate?** The hypothesis is the user's: the deep circuits that carry information on CZ–CZ might decay too far.
+3. **Does a second dataset at depth 64 confirm the depth effect** (option A of ONE_QUBIT_BIAS_PLAN 13)?
+
+**Background: CZ–CZ across all fits so far** [Numerical: scratch analysis on the fits of 7.10–7.22, script 48's `analyse_fit`]. Ratio $w(\text{estimate})/w(\text{truth})$, truth $w = 14.2\times10^{-3}$; excess in LAN widths σ; coverage of its survival elements within ±1.96 van Trees widths (target 95 %).
+
+| fit | total shots $M$ | CZ–CZ ratio | CZ–CZ excess in σ | CZ–CZ resolution $\bar u$ | CZ–CZ coverage |
+|---|---|---|---|---|---|
+| (2300, 40) d0, d1 | $1.0\times10^6$ | 0.966, 0.873 | −0.5, −1.8 | 4.6 | 97 %, 60 % |
+| (2300, 40) 4×, 5× | $4.0, 4.9\times10^6$ | 0.886, 0.903 | −3.1, −3.0 | 9.2, 10.3 | 13 %, 20 % |
+| (2300, 40) 10× | $9.9\times10^6$ | 0.903 | −4.2 | 14.5 | 6 % |
+| (3500, 40) 10× | $9.8\times10^6$ | 0.905 | −5.1 | 17.6 | 8 % |
+| (2300, 24) | $1.0\times10^6$ | 1.149 | +1.5 | 3.4 | 50 % |
+| (2300, 64) | $1.0\times10^6$ | 0.861 | −2.2 | 5.3 | 47 % |
+| (2300, 40), exact probabilities | — | 0.999 | | | |
+
+- **In ratio, CZ–CZ does not get worse with shots.** It stays about 10 % low from $10^6$ to $10^7$, an absolute deficit of $1.4$–$1.6\times10^{-3}$ at every shot level from 4× up.
+- **Relative to its error bar it does get worse.** The error bar shrinks as $M^{-1/2}$, the deficit does not. So the excess grows from about −1 σ to −4 and −5 σ, and the coverage falls from 60–97 % to 6–8 %. More shots make the CZ–CZ estimate more precise, but not more honest.
+- **With depth, the ratio falls from 1.15 (depth 24) to 0.92 (40, mean of d0 and d1) and 0.86 (64).** The step 24 → 40 is about 2.4 standard errors. The step 40 → 64 is within one standard error: the scatter of one fit at $10^6$ is about 0.066 (d0 against d1 at depth 40).
+- **It is not an identifiability or information problem.**
+  - With exact probabilities the fit recovers CZ–CZ (0.999).
+  - CZ–CZ is the best-resolved gate. Its small eigenvalues are about three times the one-qubit gates', so $\bar u$ = 4.6 against 1.6 at $10^6$.
+  - Its resolution still rises with depth at the same pace as the one-qubit gates': at the ×2 prior, 3.29 → 4.39 → 5.17 against 1.18 → 1.54 → 1.84 for depth 24 → 40 → 64. This is the design point's own prior, so it differs slightly from the truth-based 3.37/4.58/5.30 of 7.22.
+  - So up to depth 64 there is no sign that the deep circuits starve CZ–CZ of information. The heuristic of 3.4 gives $L^*\approx28$ for CZ–CZ alone, but that applies to sequences of CZ–CZ only. A random sequence of length $L$ holds about $L/9$ CZ–CZ layers, so its decay is set by the average rate, $L^*\approx68$ at ×2 [Inferred].
+- **A competing explanation** (7.20, item 5): the deficit appears only once the state and POVM (positive operator-valued measure) move, and the SPAM (state preparation and measurement) error also ends 2–13 % low in every sampled fit (0.873–0.975 of the truth's). That fits a trade of noise between CZ–CZ and SPAM [Inferred, not tested].
+  - Depth could act through this trade as well. A design spreads its 2300 circuits evenly over lengths 0 to $L_{\max}$, about 36 per length at depth 64 and 18 at 128. So deeper designs have fewer of the short circuits that pin down SPAM [Inferred].
+
+**Runs** (launcher steps `depth64` of `stage3_rehearsal.sh` on cores 0–3 and `deep` of `stage2_design.sh` on cores 4–7; analysis script 51, figure `4q_depth_and_shots.png`):
+
+| step | job | what | output | time, memory [Inferred] |
+|---|---|---|---|---|
+| `depth64` | `depth64_d1` | (2300, 64), dataset 1, 430 per circuit ($10^6$), T3, cold, freeze 1, trajectory | `2026-12-10_N2300_L64/fits/d1_T3_fz1` | 3.3 h, 8.7 GB (as d0) |
+| `depth64` | `depth64_m10x` | (2300, 64), dataset 0, 4300 per circuit ($9.9\times10^6$), same settings | `.../fits/d0_T3_m10x_fz1` | 5.5–7 h (cap 20 at about 1270 s per iteration: depth 64 at 1184 s, plus the 7 % that 10× added at depth 40), 8.7 GB |
+| `deep` | 4 points | Fisher design evaluations (2300, 96) and (2300, 128), priors ×1 and ×2, 1 core each | `design_4q/2026-12-03_provisional/points/N2300_L{96,128}_x{1,2}` | 30–60 min, about 7 GB each (24–64: 28–32 min and 7.1 GB on 2 cores, nearly independent of depth) |
+
+- **Why more shots per circuit, not more circuits:**
+  - At depth 40 and about $10^7$ shots, 2300 and 3500 circuits gave the same one-qubit ratio (1.164, 1.167) and CZ–CZ ratio (0.903, 0.905), 7.18.
+  - More circuits cost 1.5 times the fit time and more device jobs, and they narrowed the error bars without reducing the bias: one-qubit coverage 8 % against 19 %.
+  - Shot factor 10 (4300 per circuit) matches the depth-40 fit `d0_T3_m10x_fz1` exactly. "Slightly above $10^7$" (4350 per circuit) differs by 1 % in $M$, 0.4 % in the excess.
+- **T3, cap 20, kept for comparison with the depth-40 10× fit**, which also stopped at the cap. The trajectory is stored, so the drift at the stop is visible. No other setting is changed (the stricter rule of 7.22 moved the cold end point by 0.002).
+- All jobs together need about 46 GB of the 70 GB available [Inferred: 2 × 8.7 + 4 × 7.1].
+
+**Pre-registered predictions and readings** (script 51 docstring; E = one standard error, scaled by script 48 from the d0/d1 spread at depth 40).
+
+*A, replication at $10^6$*: d1 at depth 64 against the depth-40 mean 1.4195, with script 50's rule: "depth effect confirmed" if lower by more than 2 E of the difference (about 0.07); "not confirmed" if within; "contradicted" if higher.
+
+*10× at depth 64, one-qubit*: product form 1.096 (prediction error about 0.011, fit error about 0.009; together 0.014).
+
+| reading | one-qubit ratio |
+|---|---|
+| better than combined | < 1.068 |
+| shots and depth combine | 1.068–1.124 |
+| depth gain shrinks with shots | 1.124–1.146 |
+| depth gain lost at $10^7$ | ≥ 1.146 (within 2 E of the depth-40 value 1.164) |
+
+*10× at depth 64, CZ–CZ (question 2)*: against the depth-40 mean at about $10^7$, 0.904. The error of one fit is about 0.021 [Inferred: 0.066 at $10^6$ scaled by $\sqrt{1/10}$; the two fits at $10^7$ differ by only 0.002], 0.026 for the difference.
+
+| reading | CZ–CZ ratio |
+|---|---|
+| CZ worse at depth | < 0.852 |
+| CZ unchanged by depth | 0.852–0.956 |
+| CZ better at depth | > 0.956 |
+
+*B, information against depth (question 2, the mechanism)*. The mean resolution $\bar u$ of the one-qubit and CZ–CZ small eigenvalues at depths 24–128, each point at its own prior. The peak depth of a gate class is the smallest depth whose $\bar u$ lies within 2 % of its largest.
+- **"CZ saturates first":** at ×2, CZ–CZ peaks at a smaller depth than the one-qubit gates. This supports the hypothesis in its information form.
+- **"No earlier CZ saturation":** otherwise.
+
+**Not prepared, proposed to test the competing explanation:** a fit with SPAM held at the truth.
+- What: start at the truth with `--freeze-outer 20` (freezing holds the state and POVM and suspends the stopping rule, so the gates are fitted for 20 iterations with SPAM exact), on the data of `d0_T3_m10x_fz1` at (2300, 40), where the CZ–CZ scatter is small.
+- Cost: no new code; about 3–4.5 h on 2 cores [Inferred].
+- Reading: CZ–CZ within about ±0.04 of 1.0 would point to the trade with SPAM; about 0.90 would point to the gate model itself.
+- It cannot be used on the device, where SPAM is unknown: it is a diagnostic of the mechanism only.
+
+**Code and checks.**
+- Script 51 (new).
+- Launcher steps `depth64` (stage 3) and `deep` (stage 2).
+- No change to the fit code.
+- Smoke-tested on the laptop, with no optimization or design evaluation run:
+  - the two fits with the optimizer replaced by a stub, in a scratch copy of the depth-64 folder: labels `d1_T3_fz1` and `d0_T3_m10x_fz1`, dataset, 4300 shots per circuit, stored trajectory, and data different from d0's;
+  - script 51's readings on synthetic numbers at both sides of every band edge, and end to end on fabricated fits and design points;
+  - circuit generation at depth 96 and 128;
+  - both launchers' dry runs, including the refusal of `depth64` with too few cores.
 
 ## 8. Checkpoint 3: device
 

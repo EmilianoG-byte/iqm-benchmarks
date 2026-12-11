@@ -18,6 +18,10 @@
 #            (ROUND2_N="1400 1750" and ROUND2_L=... choose other N values and another depth)
 #   round3   at the design proposed after round 2 (or ROUND3_N=..., ROUND3_L=...): the x4 prior (tau_0 at
 #            the reference, then the design) and the rare-outcome check at x2 and x1                ~30 min
+#   deep     N = 2300 at L_max 96 and 128 (DEEP_N, DEEP_L choose others), priors x1 and x2: the information against
+#            depth beyond 64 (FOUR_QUBIT_DEVICE.md 7.23); 4 processes, ~30-60 min, ~7 GB each [Inferred from 24-64].
+#            Analysis with the depth-64 fits: python 51_depth_and_shots_4q.py. Do not run `select` afterwards unless
+#            the design is to be re-chosen: it rewrites selection.json.
 #   status   running sessions and finished evaluations
 set -euo pipefail
 
@@ -107,6 +111,15 @@ case "$STEP" in
         for N in ${ROUND2_N:-1750 3500}; do
             for scale in 1 2; do
                 jobs+=("point_N${N}_L${L}_x${scale}|python 34_device_design_4q.py point --run-dir $RUN_DIR --N $N --L $L --scale $scale")
+            done
+        done
+        launch_all "${jobs[@]}"
+        ;;
+    deep)
+        jobs=()
+        for L in ${DEEP_L:-96 128}; do
+            for scale in 1 2; do
+                jobs+=("point_N${DEEP_N:-2300}_L${L}_x${scale}|python 34_device_design_4q.py point --run-dir $RUN_DIR --N ${DEEP_N:-2300} --L $L --scale $scale")
             done
         done
         launch_all "${jobs[@]}"

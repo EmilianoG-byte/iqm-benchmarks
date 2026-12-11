@@ -463,6 +463,39 @@ BALDUR=qemigod@baldur playground/baldur/fetch.sh
 cd playground/gauge/identifiability_and_cramer_rao/scripts && python 50_depth_and_stopping_4q.py
 ```
 
+## Depth and shots together: depth 64 at 10⁷ shots, a second dataset, Fisher at depth 96 and 128 (about 7 h)
+
+Why (FOUR_QUBIT_DEVICE.md 7.23): the device budget is now about $10^7$ shots, and depth 64 halved the one-qubit
+bias at $10^6$ (7.22). Does that gain survive at $10^7$? Does CZ–CZ get worse with depth? Does a second dataset
+confirm depth 64? Two fits and four design evaluations:
+
+| process | cores | job | output |
+|---|---|---|---|
+| `depth64_d1` | 0–1 | (2300, 64), dataset 1, m 430, T3 | `rehearsal_4q/2026-12-10_N2300_L64/fits/d1_T3_fz1` |
+| `depth64_m10x` | 2–3 | (2300, 64), dataset 0, m 4300 (9.9e6), T3 | `.../fits/d0_T3_m10x_fz1` |
+| `point_N2300_L96_x1`, `_x2`, `point_N2300_L128_x1`, `_x2` | 4, 5, 6, 7 | Fisher design evaluations | `design_4q/2026-12-03_provisional/points/` |
+
+```bash
+git pull                                                                          # script 51, steps depth64 and deep
+DRY_RUN=1 MAX_CORES=4 playground/baldur/stage3_rehearsal.sh depth64               # check the layout above
+MAX_CORES=4 playground/baldur/stage3_rehearsal.sh depth64                         # the two fits on cores 0-3
+DRY_RUN=1 FIRST_CORE=4 MAX_CORES=4 playground/baldur/stage2_design.sh deep
+FIRST_CORE=4 MAX_CORES=4 playground/baldur/stage2_design.sh deep                  # four evaluations on cores 4-7
+```
+
+- **Time** [Inferred]: `depth64_d1` about 3.3 h (as d0); `depth64_m10x` 5.5–7 h (cap of 20 at about 1270 s per
+  iteration); each evaluation 30–60 min on 1 core.
+- **Memory:** 8.7 GB per fit and about 7 GB per evaluation, about 46 GB in all.
+- **Do not run `stage2_design.sh select` afterwards:** it would rewrite `selection.json`.
+- **Progress:** `tail -f playground/gauge/identifiability_and_cramer_rao/logs/depth64_m10x.log`.
+
+Then on the laptop, **without** `--light` (script 51 reads whatever has arrived; the evaluations finish first):
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 51_depth_and_shots_4q.py
+```
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not
@@ -501,8 +534,8 @@ Host baldur
 | File | What it does |
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
-| `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `depth`, `strict`, `status` |
+| `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `deep`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `depth`, `strict`, `depth64`, `status` |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

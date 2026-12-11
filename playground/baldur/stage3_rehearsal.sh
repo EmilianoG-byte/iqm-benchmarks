@@ -60,6 +60,12 @@
 #              strict_d0_cold   perturbed-target start  -> REHEARSAL_DIR/fits/d0_strict_fz1      ~3-5 h, up to ~8.5 h
 #              strict_d0_ts     truth start             -> REHEARSAL_DIR/fits/d0_strict_ts_fz1   ~2.5-4 h, up to ~8.5 h
 #            Analysis of both steps on the laptop after fetch.sh (not --light): python 50_depth_and_stopping_4q.py
+#   depth64  depth and shots together (FOUR_QUBIT_DEVICE.md 7.23): two more cold-start fits at (2300, 64), freeze 1,
+#            T3, trajectory kept, 2 cores each (cores FIRST_CORE..+3), in DEPTH_DIR_64 (set up by the depth step):
+#              depth64_d1     dataset 1, 430 shots per circuit (1e6)         -> .../2026-12-10_N2300_L64/fits/d1_T3_fz1       ~3.3 h, 8.7 GB
+#              depth64_m10x   dataset 0, 10 x 430 = 4300 per circuit (9.9e6) -> .../2026-12-10_N2300_L64/fits/d0_T3_m10x_fz1  ~5.5-7 h (cap 20), 8.7 GB
+#            The Fisher evaluations at depth 96 and 128 run beside it: stage2_design.sh deep with FIRST_CORE=4.
+#            Analysis on the laptop after fetch.sh (not --light): python 51_depth_and_shots_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -242,6 +248,14 @@ case "$STEP" in
         launch_on "strict_d0_cold|$c|$((c + 1))|$base" \
                   "strict_d0_ts|$((c + 2))|$((c + 3))|$base --start truth"
         ;;
+    depth64)
+        if (( MAX_CORES < 4 )); then echo "the depth64 step needs 4 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        if ! (cd "$SCRIPTS" && test -f "$DEPTH_DIR_64/run.json"); then echo "no $DEPTH_DIR_64/run.json: run the depth step first" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --freeze-outer 1 --keep-trajectory --rehearsal-dir $DEPTH_DIR_64"
+        launch_on "depth64_d1|$c|$((c + 1))|$base --dataset 1" \
+                  "depth64_m10x|$((c + 2))|$((c + 3))|$base --dataset 0 --shot-factor 10"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
@@ -250,6 +264,6 @@ case "$STEP" in
         echo "depth test:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_24/fits" "$DEPTH_DIR_64/fits" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,64p' "$0"; exit 1
+        sed -n '2,69p' "$0"; exit 1
         ;;
 esac

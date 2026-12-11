@@ -312,3 +312,15 @@ Both ran. Full results: FOUR_QUBIT_DEVICE.md 7.22, figure `4q_depth_stopping.png
 - **My recommendation:** A and B together (A on 2 cores, B beside it), then decide C with the hardware side: circuit duration and leakage at depth 64 are device questions this simulation cannot answer. D should then run at the depth chosen for the device.
 - A second fit at depth 24 is not needed: its difference from depth 40 is 8 standard errors, and it is not a candidate design.
 
+**Decided 2026-12-12 and prepared: A and B, plus depth 64 at about $10^7$ shots** (FOUR_QUBIT_DEVICE.md 7.23).
+- The user and their coauthor raised the device budget to slightly above $10^7$ shots.
+- At the user's suggestion, a third fit at (2300, 64) with 10 times the shots per circuit (4300, $9.9\times10^6$), in addition to A.
+  - More shots per circuit rather than more circuits: at depth 40 and $10^7$, 2300 and 3500 circuits gave the same ratios, and more circuits only narrowed the error bars and cost fit time.
+  - Pre-registered: the product of the two laws gives 1.096. Depth 40 at the same shots gave 1.164.
+- **The user's question, whether CZ–CZ gets worse with depth because it is the noisiest gate:**
+  - In ratio, CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots. Relative to its shrinking error bar it gets worse, from −1 to −4/−5 σ, with coverage 6–8 % at $10^7$.
+  - From depth 40 to 64 it changes by less than one standard error. With exact probabilities it is recovered, and its information still grows with depth up to 64.
+  - Tested by the 10× fit at depth 64 (CZ–CZ against 0.904 at depth 40) and by B (does CZ–CZ's information peak at a smaller depth?).
+  - A fit with SPAM held at the truth would test the competing explanation, a trade with SPAM: proposed, not prepared.
+- Launch: `stage3_rehearsal.sh depth64` (cores 0–3) and `FIRST_CORE=4 MAX_CORES=4 stage2_design.sh deep` (cores 4–7). Analysis: script 51.
+
