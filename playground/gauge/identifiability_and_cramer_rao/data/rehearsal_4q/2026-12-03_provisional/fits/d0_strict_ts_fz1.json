@@ -1,0 +1,178 @@
+{
+ "label": "d0_strict_ts_fz1",
+ "dataset": 0,
+ "settings": "strict",
+ "freeze_outer": 1,
+ "N": 2300,
+ "L_max": 40,
+ "num_shots": 430,
+ "exact_probabilities": false,
+ "shot_factor": 1,
+ "start": "truth",
+ "systematic": {
+  "incoherent_weight_estimate": [
+   0.0065809997097883155,
+   0.007499126030611314,
+   0.005333833120972242,
+   0.007395088362980418,
+   0.006377033132645038,
+   0.005923279761243294,
+   0.006869940279508713,
+   0.00840893058438097,
+   0.013697544480488877
+  ],
+  "incoherent_weight_truth": [
+   0.004836682947393145,
+   0.004614309995060961,
+   0.004723910251680508,
+   0.004747398145416359,
+   0.004674310543167803,
+   0.005125305421394777,
+   0.00494200600847805,
+   0.004765773948140817,
+   0.014215833843922887
+  ],
+  "incoherent_weight_ratio": [
+   1.360643189013519,
+   1.6251890398863937,
+   1.1291139832884753,
+   1.5577139596181582,
+   1.3642724576710068,
+   1.1556930317786527,
+   1.3901116809091847,
+   1.7644417624258888,
+   0.9635414025568698
+  ],
+  "extra_survival_decay": [
+   0.0018710638623827894,
+   0.0031567652940198004,
+   0.0007198115284719386,
+   0.0026751991899769756,
+   0.001861598819256566,
+   0.0008938932826967948,
+   0.001996978841999073,
+   0.0037295367023928543,
+   -0.00045062249628557895
+  ],
+  "one_qubit_mean_incoherent_weight_ratio": 1.41839738807391,
+  "one_qubit_mean_extra_survival_decay": 0.0021131059401495993,
+  "two_qubit_incoherent_weight_ratio": [
+   0.9635414025568698
+  ],
+  "two_qubit_extra_survival_decay": [
+   -0.00045062249628557895
+  ]
+ },
+ "truth": "model",
+ "truth_gate_rank": 4,
+ "truth_rank_report": {
+  "kraus_rank": 4,
+  "state_rank": 4,
+  "povm_rank": 4,
+  "incoherent_weight_per_gate": [
+   0.004836682947393145,
+   0.004614309995060961,
+   0.004723910251680508,
+   0.004747398145416359,
+   0.004674310543167803,
+   0.005125305421394777,
+   0.00494200600847805,
+   0.004765773948140817,
+   0.014215833843922887
+  ],
+  "choi_weight_beyond_model_rank_per_gate": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "average_gate_infidelity_per_gate": [
+   0.006013319440641579,
+   0.006013319440639594,
+   0.006013319442474466,
+   0.006013319440639803,
+   0.006013319440639803,
+   0.006013319440639803,
+   0.006013319440642101,
+   0.006013319440640325,
+   0.017913138552224612
+  ],
+  "state_eigenvalues_largest_8": [
+   0.9735879277452125,
+   0.013071742254197187,
+   0.00871778230347904,
+   0.0046225476971113524,
+   2.325571059573112e-18,
+   1.5066841008714236e-18,
+   6.204869150930361e-19,
+   4.1862229489792e-19
+  ],
+  "state_weight_beyond_model_rank": -7.98317004880961e-18,
+  "state_infidelity": 0.03627424021553394,
+  "effect_weight_beyond_model_rank_mean": 1.4779709758436868e-17,
+  "effect_weight_beyond_model_rank_max": 1.9110630396524744e-16,
+  "effect_0_eigenvalues_largest_6": [
+   0.8936039003905061,
+   0.05750847118049685,
+   0.03109856492650785,
+   0.020126757518215105,
+   6.8971853787764395e-18,
+   5.895219464974834e-18
+  ],
+  "povm_infidelity": 0.15084094343006682
+ },
+ "deviance_at_truncated_truth": 35336.31670212404,
+ "truncation_deviance_excess": 0.0,
+ "fit_seconds": 11723.762750430004,
+ "seconds_before_first_block": 23.8188705049688,
+ "seconds_per_outer_iteration": [
+  566.6133333090111,
+  904.0585015439719,
+  871.3110759120027,
+  879.355884411023,
+  840.6745072930062,
+  859.2656390000193,
+  856.5455050349992,
+  825.9350020430284,
+  854.2146896189952,
+  869.3930337709608,
+  825.3813954380166,
+  834.5486623499892,
+  831.0527761489793,
+  881.3494488130091
+ ],
+ "num_outer_iterations": 14,
+ "convergence_reason": "Relative change in reducible cost 8.50e-05 below target relative precision 1.00e-04 \ud83c\udfaf.",
+ "stopped_on_tolerance": true,
+ "initial_deviance": 35336.31670212373,
+ "final_deviance": 26974.58815747023,
+ "deviance_at_truth": 35336.31670212404,
+ "likelihood_ratio_truth_minus_estimate": 8361.728544653808,
+ "likelihood_ratio_over_n_id": 0.481222867440942,
+ "fraction_within_delta": 1.0,
+ "worst_abs_error": 0.006866172880268247,
+ "median_abs_error": 0.0005792394343517478,
+ "predictions": {
+  "design prior": {
+   "predicted_within_delta": 0.9999999854584816,
+   "median_abs_error_over_sigma": 0.5662201086053102,
+   "ratio_to_gaussian_median": 0.8394664323281101,
+   "root_mean_square_error_over_sigma": 0.8850313233412185
+  },
+  "truth": {
+   "predicted_within_delta": 0.9999999887100945,
+   "median_abs_error_over_sigma": 0.567420745516615,
+   "ratio_to_gaussian_median": 0.8412464722262639,
+   "root_mean_square_error_over_sigma": 0.8898329438764105
+  }
+ },
+ "estimate_gauge_fixing_cost": 8.4792905515842,
+ "truth_gauge_fixing_cost": 7.931892749824328,
+ "peak_memory_gigabytes": 5.68632,
+ "wall_seconds": 11748.661971382011
+}
