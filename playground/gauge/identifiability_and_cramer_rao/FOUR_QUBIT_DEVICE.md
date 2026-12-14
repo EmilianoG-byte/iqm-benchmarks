@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12, not run): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio; their results (7.24, 2026-12-13): shots and depth combine, the one-qubit ratio is 1.10 at (2300, 64) and $10^7$ shots (coverage 41 %), as the product form predicted; a second dataset confirms the depth effect; CZ–CZ is unchanged by depth (0.906 against 0.903) and its information does not saturate first (both peak at about 96–128), so the noisiest-gate hypothesis is not supported; the per-gate pattern belongs to the gates, not the circuit set (corrects 7.22); what the Fisher information says about deeper designs (7.25, 2026-12-13): $\delta$ is not binding at any depth, every quantity saturates at about 96–128 (×2), and the survival entries' van Trees widths are set by the prior; whether (2300, 64) at 4300 shots is enough (7.26, 2026-12-13): every element within $\delta$, 99.6 % of them with honest error bars, the coherent part of the error generators fine, but the decay rates 10 % high (one-qubit) and 9 % low (CZ–CZ); the 10× coverages since 7.17 used too-narrow widths; one shift per gate class would correct the decay, but CZ–CZ's has no estimator yet
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -1547,6 +1547,7 @@ The two fits that decide the reading of 7.16 still have to run: `stage3_rehearsa
 5. **The other entries lose their error bars too.**
    - Their errors shrink as $m^{-0.39}$ (one-qubit) and $m^{-0.27}$ (CZ–CZ) instead of $m^{-1/2}$.
    - Coverage within ±1.96 van Trees widths falls from 97 % to 84 %. That figure is a lower bound, because the width is scaled as $1/\sqrt m$.
+   - **Corrected in 7.26: they keep their error bars.** The exact median van Trees width shrinks only as $m^{-0.27}$ from 430 to 4300 shots (1.23 → 0.66 $\times10^{-3}$ at (2300, 40), ×2, from the stored shot grid), because its prior part does not grow with $m$. Errors shrinking as $m^{-0.39}$ and $m^{-0.27}$ therefore keep pace with it. With grid-calibrated widths the coverage is 98.4 % (rms z 0.80, as at $10^6$).
 6. **The SPAM error** (gauge-invariant: the empty circuit's error probability $1-\mathrm{tr}(E_{0000}\rho)$, truth 0.172) **is 2.5–3.3 % low at $10^7$,** and 3.5–6.4 % low at $10^6$. It is 0.995 with exact data.
 
 ![Budget scan](figures/4q_budget_bias.png)
@@ -1822,7 +1823,7 @@ Checks: the depth folders hold the rehearsal truth exactly (state, measurement a
    - **Depth 64 at $10^6$ shots matches depth 40 at $4\times10^6$.** The existing fit `d0_T3_m4x_fz1` at (2300, 40) gives 1.232 (CZ–CZ 0.886) against 1.241 (CZ–CZ 0.861) here. The shot law of 7.18, $(M/10^6)^{-0.40}$, gives the same: $(0.241/0.4195)^{-1/0.40} = 4.0$ times the shots.
    - Combined [Inferred: the product form is not tested; depth was varied only at $M = 10^6$, and $M$ only at depth 40]: ratio $-\,1 \approx 0.42\,(M/10^6)^{-0.40}\,(L_{\max}/40)^{-1.27}$. In this form a factor in $L_{\max}$ is worth that factor to the power 3.2 in shots.
 2. **Every one-qubit gate moves the same way** (Fig. 1f). At depth 24 all eight lie above their depth-40 value; at depth 64 six of eight lie below.
-   - The gate-specific pattern does not carry across depth. The per-gate ratios correlate at −0.25 to +0.20 between depths, against 0.76 between d0 and d1 on the same circuits. So the pattern belongs to the circuit set rather than to the gates [Inferred].
+   - The gate-specific pattern does not carry across depth. The per-gate ratios correlate at −0.25 to +0.20 between depths, against 0.76 between d0 and d1 on the same circuits. So the pattern belongs to the circuit set rather than to the gates [Inferred]. **Corrected in 7.24 item 7:** at $10^7$ the pattern repeats on a different circuit set (correlation 0.92), and d0/d1 at depth 64 correlate at only 0.22, so it belongs to the gates.
 3. **CZ–CZ is not helped by depth.** It goes from 15 % high at depth 24 to 14 % low at depth 64. The step from 40 to 64 is about one standard error of the CZ–CZ excess (0.9 σ, from the d0/d1 spread); the step from 24 to 40 is about 2.4.
    - The incoherent weight summed over all nine gates follows the one-qubit gates: 1.63, 1.29/1.27 and 1.14 times the truth's.
    - The SPAM (state preparation and measurement) error ratio is 0.873, 0.949/0.936 and 0.927: low at every depth, lowest at 24.
@@ -1865,7 +1866,7 @@ Checks: the depth folders hold the rehearsal truth exactly (state, measurement a
 - **The stopping rule stays T3** for the device fits and the bootstrap. The strict rule costs 1.7–2.1 times the fit time for +0.002 at the cold start. Every T3 cold-start number of 7.11–7.20 stands.
 - **Mechanism** [Inferred, not tested]: depth shrinks the bias faster than it shrinks the LAN widths. So the bias is not set by the LAN widths of the small eigenvalues, as 7.18 already found across designs. Longer sequences may constrain each gate's total incoherent weight more directly than its individual Kraus directions.
 
-### 7.23 Plan: depth and shots together, and whether CZ–CZ gets worse with depth (prepared 2026-12-12, not run)
+### 7.23 Plan: depth and shots together, and whether CZ–CZ gets worse with depth (prepared 2026-12-12; results in 7.24)
 
 **New constraint (2026-12-12).** The user and their coauthor raised the device budget from $10^6$ to slightly above $10^7$ shots. At 2300 circuits that is about 4300–4350 shots per circuit, within the limit of $10^4$.
 
@@ -1952,6 +1953,229 @@ Checks: the depth folders hold the rehearsal truth exactly (state, measurement a
   - script 51's readings on synthetic numbers at both sides of every band edge, and end to end on fabricated fits and design points;
   - circuit generation at depth 96 and 128;
   - both launchers' dry runs, including the refusal of `depth64` with too few cores.
+
+### 7.24 Results of depth and shots together (2026-12-13)
+
+[Numerical: Baldur, 2026-12-12/13, launcher steps `depth64` (cores 0–3) and `deep` (cores 4–7), data in commit 014d7e3; script 51, figure `4q_depth_and_shots.png`. The readings are those pre-registered in 7.23. The SPAM and $\Lambda$ table, the drift at the cap, the per-gate correlations and panel (d)'s depth-40 curve were added after the runs (post hoc).]
+
+**Correction (2026-12-13, 7.26).** All coverages at 4×, 5× and 10× the shots in this section and in 7.17–7.23 used van Trees widths at 430 shots per circuit scaled by $1/\sqrt{F}$. That scaling makes them too narrow: at 4300 shots the exact median van Trees width is 1.66–1.70 times the scaled one. With the better widths of 7.26, the one-qubit survival coverage at $10^7$ is about 78 % at depth 64 and 58 % at depth 40 (scaled: 41 % and 19 %), and CZ–CZ's about 28 % and 31 % (scaled: 10 % and 6 %). Every ratio, every excess in LAN widths σ, and every reading stand.
+
+| run | what | time, iterations (stop), memory |
+|---|---|---|
+| `N2300_L64/fits/d1_T3_fz1` (A) | (2300, 64), dataset 1, $10^6$ shots | 3.25 h, 10 (tolerance), 8.9 GB |
+| `N2300_L64/fits/d0_T3_m10x_fz1` | (2300, 64), dataset 0, 4300 per circuit, $9.9\times10^6$ shots | 6.92 h, 20 (cap), 8.7 GB; about 1300 s per iteration (planned 1270) |
+| `points/N2300_L{96,128}_x{1,2}` (B) | Fisher design evaluations | 52–54 min each on 1 core, 6.9 GB |
+
+**Answers in brief.** All three pre-registered readings came out on the expected side, none near an edge:
+
+| question | reading | measured | band or reference |
+|---|---|---|---|
+| A: second dataset at depth 64, $10^6$ | **depth effect confirmed** | 1.242 ± 0.028 (d0: 1.241); −0.177 ± 0.036 from the depth-40 mean, 4.9 E | lower by more than 2 E |
+| 10×, one-qubit | **shots and depth combine** | **1.101 ± 0.009** | 1.068–1.124; product form 1.096; depth 40 at the same shots 1.164 |
+| 10×, CZ–CZ | **CZ unchanged by depth** | **0.906** | 0.852–0.956; depth 40 at about $10^7$: 0.903, 0.905 |
+| B: does CZ–CZ's information peak first? | **no earlier CZ saturation** | peak depth 128 for both classes | CZ–CZ peak smaller than one-qubit |
+
+1. **Depth 64 at about $10^7$ shots gives the smallest one-qubit bias so far: 1.101** (Fig. 1a). The product form $\text{ratio}-1 \approx 0.42\,(M/10^6)^{-0.40}\,(L_{\max}/40)^{-1.27}$ of 7.22 predicted 1.096. It was untested, and is now confirmed at this one point, within 0.4 of the combined error (0.014).
+   - Depth reduces the excess by the same factor at both shot levels: 0.101/0.164 = 0.62 at $10^7$, against 0.24/0.42 = 0.58 at $10^6$ (error of each about ±0.07).
+   - **The error bars become more honest with depth, not only smaller.** At $10^7$ the one-qubit excess is 1.75 σ at depth 64 against 2.40 σ at depth 40; the coverage of the one-qubit survival elements is 41 % against 19 % (target 95 %).
+2. **A confirms the depth effect at $10^6$.** d0 and d1 at depth 64 agree almost exactly: 1.241 and 1.242, CZ–CZ 0.861 and 0.867, coverage 57 % and 50 %.
+3. **CZ–CZ does not get worse with depth** (Fig. 1b). This answers the user's question of 2026-12-12: no, not at depth 40 → 64.
+   - At about $10^7$, three fits at two depths and two designs give 0.903, 0.905 and 0.906, a spread of 0.003. The pre-registered error of one fit was 0.021, so the data are tighter than the band assumed.
+   - At $10^6$ the mean falls from 0.92 (depth 40: 0.966, 0.873) to 0.864 (depth 64: 0.861, 0.867). That is about 1.2 pooled standard errors (pooled per-fit spread 0.047), so it is not significant. The $10^7$ fits show no depth effect at all.
+   - So CZ–CZ's estimate tends to about 0.90 of the truth at depth 40 and 64 alike. What stays depth-independent is a deficit of about $1.4\times10^{-3}$ in $w$. Relative to the shrinking error bar it is −4.7 σ at depth 64 (−4.2 at depth 40), with coverage 10 % (6 %).
+4. **Information on CZ–CZ does not saturate first** (B; Fig. 1c). Mean resolution $\bar u$ at 430 shots per circuit, each point at its own prior:
+
+| $L_{\max}$ | 24 | 40 | 64 | 96 | 128 |
+|---|---|---|---|---|---|
+| one-qubit, ×2 | 1.18 | 1.54 | 1.84 | 2.03 | 2.08 |
+| CZ–CZ, ×2 | 3.29 | 4.39 | 5.17 | 5.68 | 5.82 |
+| one-qubit, ×1 | 0.78 | 1.04 | 1.27 | 1.46 | 1.55 |
+| CZ–CZ, ×1 | 2.17 | 2.95 | 3.57 | 4.09 | 4.32 |
+
+   - Both classes rise at the same relative pace at every step. At ×2: +10 % from 64 to 96 for both, then +2.5 % from 96 to 128 for both. At ×1: +15 % and +6 % for both.
+   - By the 2 % rule both peak at 128; depth 96 lies only 2.4 % below. **Both saturate together, at about 96–128 at ×2,** and still rise at 128 at ×1.
+   - The depth rule of 3.4 placed the most informative depth at about 68 (×2). The measured saturation is later, at about 100 or more. Its value for CZ–CZ alone (28) does not apply to random sequences, as 7.23 argued [Inferred from the table: CZ–CZ follows the one-qubit curve].
+   - The information grows much more slowly than the bias falls. From 40 to 64, $\bar u$ rose by 18–20 % while the one-qubit excess fell by 42 % ($10^6$) and 38 % ($10^7$). So these resolutions cannot predict the bias at depth 96 or 128.
+5. **The capped 10× fit is close to converged, with a small slow drift** (Fig. 1d). Its ratios zigzag between iterations, so the drift is measured on means over pairs of iterations, over the last eight iterations:
+   - CZ–CZ falls by −0.0027, −0.0020 and −0.0016 per pair. A geometric continuation leaves −0.006, to about 0.900 [Inferred]. At depth 40 the same estimate leaves −0.001. Either way it stays inside "unchanged by depth".
+   - The one-qubit ratio rises by +0.0010, +0.0018 and +0.0022 per pair, and the steps are not shrinking, so no remainder can be estimated.
+     - At that rate, another 20 iterations would add about +0.02, to 1.12, still inside "combine" (upper edge 1.124) [Inferred: linear continuation].
+     - The depth-40 10× fit drifts the same way (+0.0007, +0.0013), and both stopped at the same cap, so the comparison is like for like.
+   - The direction agrees with 7.20 and 7.22: the maximum lies slightly further from the truth than the T3 stop.
+6. **SPAM and $\Lambda$** (post hoc):
+
+| fit | SPAM error ratio | $\Lambda/n_{\rm id}$ |
+|---|---|---|
+| (2300, 40) d0, d1, $10^6$ | 0.949, 0.936 | 0.479, 0.471 |
+| (2300, 40) 4×, 5×, 10× | 0.965, 0.967, 0.975 | 0.624, 0.644, 0.738 |
+| (3500, 40) 10× | 0.967 | 0.772 |
+| (2300, 64) d0, d1, $10^6$ | 0.927, 0.913 | 0.487, 0.485 |
+| (2300, 64) 10× | 0.982 | 0.758 |
+
+   - $\Lambda/n_{\rm id}$ depends on the shots, not the depth, at $10^7$ as at $10^6$ (7.22 item 4).
+   - With 10× the shots, SPAM comes closer to the truth (0.98), but CZ–CZ stays 10 % low. At depth 64, though, CZ–CZ also rose from 0.864 to 0.906 while SPAM rose from 0.92 to 0.98. So these numbers neither confirm nor rule out the trade with SPAM of 7.23; the SPAM-held fit proposed there would.
+7. **The per-gate pattern belongs to the gates, not to the circuit set: a correction of 7.22 item 2** (post hoc).
+   - At about $10^7$ the per-gate one-qubit ratios at depth 40 and depth 64 correlate at **0.92**, on different circuit sets. Rx QB2 and Ry QB1 have the largest excess at both depths: 1.246 and 1.303 at depth 40, 1.144 and 1.218 at depth 64.
+   - At $10^6$ the pattern is mostly noise. d0 and d1 at depth 64 correlate at only 0.22, so the 0.76 at depth 40 that 7.22 used was largely chance with eight gates.
+   - The per-gate excess correlates only weakly with the truth's own weight (−0.5 and −0.4; eight gates). So the pattern is a property of the truth's gates beyond their total incoherent weight [Inferred].
+
+![Depth and shots together](figures/4q_depth_and_shots.png)
+
+*Figure 1 (script 51).*
+- *(a) Mean one-qubit ratio against total shots at depth 40 (light) and 64 (dark), one standard error. Dashed: the shot law $(M/10^6)^{-0.40}$ through each depth's $10^6$ point. Hollow star: the pre-registered product form for depth 64 at 10×. Square: (3500, 40).*
+- *(b) CZ–CZ ratio. Grey band: "CZ unchanged by depth". The three points at $10^7$ overlap.*
+- *(c) Mean resolution $\bar u$ against depth, one-qubit (blue) and CZ–CZ (orange), at the ×2 (solid) and ×1 (dashed) priors. Dotted lines: the depth rule of 3.4.*
+- *(d) One-qubit (blue) and CZ–CZ (orange) ratios after every outer iteration: A (dashed), depth 64 at 10× (solid), depth 40 at 10× (dotted, post hoc).*
+
+#### What this changes
+
+- **The user's hypothesis, that CZ–CZ suffers at depth because it is the noisiest gate, is not supported** in either form tested:
+  - its estimate is the same at depth 40 and 64 at $10^7$;
+  - its information keeps pace with the one-qubit gates up to 128.
+  
+  The CZ–CZ deficit of about 10 % is independent of depth and shots from $4\times10^6$ up. With exact probabilities it is recovered (0.999), so it comes from the estimator on noisy data. The trade with SPAM remains the open explanation [Inferred, not tested].
+- **Candidate device design: (2300, 64) at 4300 shots per circuit**, about $9.9\times10^6$ shots. Against (2300, 40) at the same shots, it gives:
+
+  | | (2300, 64) | (2300, 40) |
+  |---|---|---|
+  | one-qubit ratio | 1.10 | 1.16 |
+  | one-qubit coverage | 41 % | 19 % |
+  | CZ–CZ | 0.906 | 0.903 |
+  | fit time | 6.9 h | 4.6 h |
+  | memory | 8.7 GB | 5.7 GB |
+
+  Not decided. Open costs:
+  - a bootstrap of $B = 50$ on 4 workers would take about 13 rounds of 7–9 h, 90–120 h [Inferred: replicate fits up to 1.3 times the original, 7.14];
+  - leakage and circuit duration at depth 64 are unchecked (7.22).
+- **A bias correction is still required at any tested setting:**
+  - CZ–CZ coverage is 10 % and its excess −4.7 σ;
+  - the one-qubit coverage is 41 %.
+  
+  The slope-aware correction of 7.14 was calibrated at (2300, 40), $10^6$, and would need re-checking at the new operating point.
+- **Deeper than 64 is open.**
+  - Information saturates at about 96–128 (×2).
+  - The bias fell faster than the information grew up to 64. Extrapolating the power law gives 1.06 at depth 96 and 1.04 at 128 at $10^7$ [Inferred: extrapolated beyond the measured depths, into the range where $\bar u$ flattens].
+  - A fit at (2300, 96) would take about 1900–2000 s per iteration, 10–11 h at the cap, and 12–13 GB [Inferred: per-iteration time and memory grow about linearly with $L_{\max}$ from 24 to 64].
+
+### 7.25 What the Fisher information says about deeper designs (2026-12-13)
+
+[Numerical: the design points (2300, $L_{\max}$) at ×1 and ×2: depths 24–64 from round 1 (2026-12-04), 96 and 128 from launcher step `deep` (2026-12-12, commit 014d7e3). Script 53, figure `4q_deep_design.png`; notebook [`../design_wave1_4q.ipynb`](../design_wave1_4q.ipynb), part 2. Fisher predictions only, no fit. Reading B of 7.23 is in 7.24 item 4; everything else here is post hoc.]
+
+Widths are 95 % half-widths $1.96\sigma$ in units of $10^{-3}$, against $\delta = 10$. At 430 shots per circuit they are per element. At 4300 they come from the stored shot grid, which holds the exact worst and median van Trees width at every $m$.
+
+| $L_{\max}$ (×2) | worst vT, 430 | median vT, 430 | worst vT, 4300 | median vT, 4300 | $m_{\rm LAN}/m$ at 430 | $\bar u$ one-qubit / CZ–CZ | $\lambda_{\min}/\lambda_{\max}$ | outcomes $mp<5$ at 430 | evaluation |
+|---|---|---|---|---|---|---|---|---|---|
+| 24 | 5.77 | 2.76 | 2.37 | 1.50 | 1.27 | 1.18 / 3.29 | 7.4e-6 | 10.1 % | 0.51 h, 2 cores |
+| 40 | 4.30 | 2.41 | 1.81 | 1.29 | 0.67 | 1.54 / 4.39 | 1.4e-5 | 6.2 % | 0.47 h |
+| 64 | 3.61 | 2.21 | 1.54 | 1.16 | 0.45 | 1.84 / 5.17 | 1.9e-5 | 4.0 % | 0.53 h |
+| 96 | 3.24 | 2.09 | 1.40 | 1.09 | 0.35 | 2.03 / 5.68 | 2.3e-5 | 2.6 % | 0.87 h, 1 core |
+| 128 | 3.10 | 2.04 | 1.36 | 1.05 | 0.33 | 2.08 / 5.82 | 2.4e-5 | 2.0 % | 0.89 h, 1 core |
+
+At ×1 the worst width at 4300 is 1.90, 1.35, 1.11, 0.96 and 0.89; the share of outcomes with $mp<5$ at 430 is 43, 33, 22, 15 and 11 %. Peak memory is 6.9–7.1 GB at every depth.
+
+1. **The target $\delta$ is not binding at any depth.** At $10^6$ shots the worst element is 3.1–5.8, at $10^7$ 1.4–2.4: 4 to 7 times below $\delta$.
+2. **Every Fisher quantity shows the same diminishing returns** (Fig. 1d). Per step 24 → 40 → 64 → 96 → 128 at ×2:
+   - the worst element width at 4300 shrinks by 24, 15, 9 and 3 %;
+   - the data-only (LAN) median width of the survival entries shrinks by 22, 15, 8.5 and 2.5 % (one-qubit; CZ–CZ alike);
+   - $\bar u$ rises by 31, 19, 10 and 3 %.
+
+   So at ×2 the information saturates at about 96–128. At ×1 it still gains 6–8 % from 96 to 128, consistent with $L^*\approx136$ from the depth rule of 3.4. At ×2 that rule predicted 68; the measured saturation is later.
+3. **The survival entries' van Trees widths are set by the prior** (Fig. 1b). These are the entries with target ±1, which carry the decay and the bias.
+   - At depth 64, ×2, 430 shots: median vT 1.24 (one-qubit) and 1.82 (CZ–CZ), against LAN 4.97 and 5.15. The data alone constrain them about 3–4 times less well than the van Trees width says.
+   - Their vT widths barely change with depth (−3 %, −3 %, −1 %, 0 % per step for the one-qubit entries), while their LAN widths shrink like everything else.
+   - The other entries lean on the prior less: median vT 2.31 against LAN 5.74.
+   - This is where the bias sits (7.24, 7.26). A plausible link is that the likelihood anchors these entries least, so a small pull moves them most [Inferred, not tested].
+4. **The worst element relies less on the prior with depth:** $m_{\rm LAN}/m$ falls from 1.27 to 0.33 at 430 shots, and is 0.03–0.13 at 4300. Conditioning improves 3× from depth 24 to 128, and rare outcomes fall from 10 % to 2 % (×2).
+5. **What it means for a fit deeper than 64.**
+   - The Fisher gains from 64 to 96 are about 9–10 %, and from 96 to 128 under 3 %.
+   - Up to 64, the bias fell faster than any width: from 40 to 64 the excess fell by about 40 % while $\bar u$ rose 19 % (7.24 item 4). The Fisher information therefore cannot predict the bias at 96.
+   - The power law extrapolates to 1.06 at depth 96 [Inferred]. A fit there would cost about 10–11 h at the cap and 12–13 GB [Inferred: linear in $L_{\max}$ from 24–64].
+   - Leakage and circuit duration grow with depth and are outside the model (Section 5).
+
+![Deeper designs](figures/4q_deep_design.png)
+
+*Figure 1 (script 53).*
+- *(a) Worst (thick) and median (thin) $1.96\sigma_{\rm vT}$ of the 587 520 PTM elements against $L_{\max}$, at 430 (light) and 4300 (dark) shots per circuit, priors ×2 (solid) and ×1 (dashed); $\delta = 10$ is off the scale.*
+- *(b) Median width by kind of entry at 430 shots, ×2: van Trees (solid) and LAN (dashed).*
+- *(c) Prior reliance $m_{\rm LAN}/m$ of the worst element.*
+- *(d) Gain per step in $L_{\max}$ at ×2: worst element width at 4300, LAN median of the survival entries, and the rise of $\bar u$.*
+
+### 7.26 Is (2300, 64) at 4300 shots per circuit enough for all nine gates? PTM elements and error generators (2026-12-13)
+
+[Numerical: the six fits of 7.10, 7.18, 7.22 and 7.24 at (2300, 40) and (2300, 64), $10^6$ (d0, d1) and $9.9\times10^6$ shots (d0). Script 52, figure `4q_element_accuracy.png`; notebook [`../budget_bias_4q.ipynb`](../budget_bias_4q.ipynb), part 5. All post hoc; no fit is run.]
+
+**The question (user, 2026-12-13):** would (2300, 64) at 4300 shots per circuit give the PTM elements of all nine gates, and the error generators derived from them, within the error we expect? Would a bias correction help? "Within the error we expect" is checked at three levels:
+1. the design target $\delta$;
+2. calibrated error bars, meaning 95 % of the errors within $1.96\sigma_{\rm vT}$, for the survival entries and the other entries separately;
+3. the error generators.
+
+**Widths at $10^7$ shots.** The fits at 10× had been scored with the van Trees widths at 430 shots scaled by $1/\sqrt{10}$ (scripts 35 and 48). That is too narrow: the prior part of the van Trees precision does not grow with $m$.
+- The stored shot grid gives the exact median and worst width at 4300: 1.66–1.70 times the scaled ones (Section 0 defines both widths).
+- Per element, script 52 splits the precision at 430 into a data part $m/\sigma_{{\rm LAN},1}^2$ (exact scaling) and a remainder held fixed [Inferred: a diagonal approximation]. This runs about 25 % wider than the grid at 4300, both at the median and at the worst element, so it brackets the truth from above.
+- **Central widths:** the per-element approximation, rescaled to the grid median.
+- The check: with the central widths, the unbiased non-survival entries come out exactly as calibrated as at $10^6$ (rms z 0.80 against 0.83–0.86).
+- The exact per-element widths at 4300 would need two design evaluations with $m_{\rm run} = 4300$, about 1 h on Baldur (proposed below).
+
+**Answers in brief.**
+
+| fit | within $\delta$ | worst / median error ($10^{-3}$) | coverage: one-qubit survival | CZ–CZ survival | other entries |
+|---|---|---|---|---|---|
+| (2300, 40) $10^6$, d0 / d1 | 100 % | 7.1–7.4 / 0.57–0.58 | 24 / 6 % | 97 / 60 % | 97.5 % |
+| (2300, 64) $10^6$, d0 / d1 | 100 % | 5.5–6.2 / 0.52 | 57 / 50 % | 47 / 48 % | 97.8 % |
+| (2300, 40) $10^7$ | 100 % | 3.7 / 0.32 | 58 % (19–74) | 31 % (6–51) | 98.4 % (84–99.7) |
+| **(2300, 64) $10^7$** | **100 %** | **3.1 / 0.29** | **78 % (41–89)** | **28 % (10–45)** | **98.4 % (85–99.7)** |
+
+*Coverage within $1.96\sigma_{\rm vT}$, target 95 %. At $10^7$: central widths, with the range from the scaled (lower) to the per-element (upper) widths in brackets. There are 2040 one-qubit and 255 CZ–CZ survival entries, and 585 225 others.*
+
+1. **Against $\delta$: yes, for all nine gates, with room.** Every one of the 587 520 elements is within $10^{-2}$ in every fit. At depth 64 and $10^7$, the worst error is $3.05\times10^{-3}$ (a CZ–CZ survival entry) and the median $0.29\times10^{-3}$.
+2. **Error bars: honest for 99.6 % of the elements, not for the decay.**
+   - The 585 225 non-survival entries are calibrated, slightly conservatively: rms z 0.80, coverage 98.4 %. This holds at both depths and both shot levels.
+   - The survival entries are shifted uniformly within each gate class (Fig. 1b). At depth 64 and $10^7$:
+     - one-qubit: +1.22 σ towards more decay, coverage 78 %;
+     - CZ–CZ: −2.57 σ towards less decay, coverage 28 %.
+   - From depth 40 to 64 the one-qubit shift falls by a third (+1.83 σ → +1.22 σ); CZ–CZ's does not change (−2.48 σ → −2.57 σ).
+3. **Error generators: the coherent part is fine; the Pauli decay rates carry the bias** [Derived here, numerically checked].
+   - The targets are Clifford, so every target PTM $R_t$ is a signed permutation (checked: orthogonal, entries in {0, ±1}).
+   - With $R = R_t(I+E)$, the generator is $L = \log(R_t^\top R) = E + O(E^2)$. So to first order the error of $L$ is $R_t^\top\,\delta R$, and every generator element's error is one PTM element's error, with a sign. The second-order term is 5 % of the generator errors in rms.
+   - The diagonal $(R_t^\top R)_{PP} = s_P R_{\pi(P),P}$ is exactly a survival entry. So:
+     - the Pauli decay rates $\gamma_P = -L_{PP}$ inherit the survival entries' errors and shift;
+     - the off-diagonal generator elements, which hold the coherent (Hamiltonian) and correlated errors, inherit the calibrated other entries.
+   - At depth 64 and $10^7$, the total decay $-\operatorname{tr}L$ of the estimate over the truth is:
+     - one-qubit gates 1.03–1.22, mean **1.10**: Rx QB1 1.09, Rx QB2 1.15, Rx QB4 1.03, Rx QB5 1.04, Ry QB1 1.22, Ry QB2 1.07, Ry QB4 1.08, Ry QB5 1.16;
+     - CZ–CZ **0.906**.
+
+     Within a gate the per-Pauli rates move together: the median relative error equals the mean within 0.015 for every gate.
+   - Entanglement infidelity $1-\operatorname{tr}(R_t^\top R)/d^2$, estimate over truth: one-qubit 1.02–1.17 (mean 1.08), CZ–CZ 0.93.
+     - The infidelity is biased less than the decay, because part of the truth's infidelity is coherent and unbiased. To second order, $1-\operatorname{tr}(e^L)/d^2 = -\operatorname{tr}L/d^2 - \operatorname{tr}(L^2)/(2d^2)$, and an antisymmetric (coherent) part adds $+\lVert A\rVert_F^2/(2d^2)$.
+     - Truth: infidelity $6.2\times10^{-3}$ against $-\operatorname{tr}L/d^2 = 4.85\times10^{-3}$ for the one-qubit gates.
+4. **Would a bias correction help? Yes in principle, and only two numbers are needed. It works for the one-qubit gates, but nothing known yet estimates the CZ–CZ number** (Fig. 1d).
+   - **Oracle test** (uses the truth: an upper limit). Subtracting one shift for all one-qubit survival entries, and one for CZ–CZ, raises the coverage at depth 64 and $10^7$ from 78 % to 95.7 % (one-qubit) and from 28 % to 94.1 % (CZ–CZ). One shift per gate gives 99.7 % for the one-qubit gates.
+     - At $10^6$ and depth 40, one shift per class gave only 76 % (d0), because the per-gate scatter was large then.
+     - So at $10^7$ the bias is essentially two numbers.
+   - **One-qubit:** the bootstrap of 7.14 captured 63 % of the shift. The slope-aware correction recovered the one-qubit mean (0.97, post hoc), at (2300, 40) and $10^6$. It is untested at $10^7$ and depth 64.
+   - **CZ–CZ:** the bootstrap at 430 shots saw no CZ–CZ shift (7.14). At 10× it was not tested (7.17). There is no estimator of this shift yet, and its mechanism is open (the trade with SPAM, 7.23).
+   - **Without a correction,** the survival entries' widths would need to be inflated by 1.49 (one-qubit) and 2.13 (CZ–CZ) at depth 64 and $10^7$ to reach 95 %. These factors are measured against the rehearsal truth; quoting them on the device assumes the device behaves like the rehearsal [Inferred].
+
+![Element accuracy](figures/4q_element_accuracy.png)
+
+*Figure 1 (script 52).*
+- *(a) Coverage by kind of entry for every fit (pairs at $10^6$: d0, d1). Whiskers at $10^7$: from the scaled to the per-element widths.*
+- *(b) Depth 64, $10^7$: errors in units of the central van Trees widths; survival entries signed so that + means extra decay.*
+- *(c) Total Pauli decay $-\operatorname{tr}L$ per gate, estimate over truth (d0 fits).*
+- *(d) Survival-entry coverage at depth 64, $10^7$, after subtracting the true mean shift once per class or once per gate.*
+
+#### What this changes
+
+- **The answer to "is (2300, 64) at 4300 enough":**
+  - For the PTM elements against $\delta$, yes, for all nine gates, with a margin of 3 (worst error) to 30 (median).
+  - For honest error bars on 99.6 % of the elements and on the coherent part of the error generators, yes.
+  - For the decay rates (stochastic part, infidelities), no: the one-qubit ones are 10 % high and CZ–CZ's 9 % low, outside their error bars.
+- **Every 10× coverage reported since 7.17 was too pessimistic** (corrected in 7.24). The conclusions about ratios and excesses stand.
+- **A correction needs only one shift per gate class at $10^7$**, which makes it simpler than 7.14 assumed. The CZ–CZ shift has no estimator yet.
+- **Proposed, not prepared:**
+  1. **Exact van Trees widths at 4300** for (2300, 40) and (2300, 64), ×2: about 1 h on Baldur, 7 GB each. This needs a small option in script 34 (shots per circuit for the widths, instead of the run's budget). It replaces the central estimate.
+  2. **A bootstrap at the new operating point** to test whether it sees the two shifts. Four replicates of the depth-64 10× fit on 2 cores each would take about 7–9 h [Inferred]. This decides whether a correction can be estimated from data alone, for CZ–CZ in particular.
+  3. **The SPAM-held fit of 7.23** (about 4.5 h): the mechanism of the CZ–CZ shift.
 
 ## 8. Checkpoint 3: device
 

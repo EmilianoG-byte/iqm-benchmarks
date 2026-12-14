@@ -44,6 +44,11 @@ design point at its own prior, 430 shots per circuit) for the one-qubit gates an
 Already known: from 24 to 64, u rises for both at the same pace (x2: one-qubit 1.18 -> 1.54 -> 1.84,
 CZ-CZ 3.29 -> 4.39 -> 5.17; x1: 0.78 -> 1.04 -> 1.27 and 2.17 -> 2.95 -> 3.57).
 
+Post hoc (added 2026-12-13, after the runs; results in 7.24): the SPAM error ratio and Lambda / n_id of every fit,
+and the drift of the capped 10x fits at their stop. The fits zigzag from one outer iteration to the next, so the drift
+is measured on means over pairs of consecutive iterations; a geometric continuation of the last pair steps gives the
+movement left [Inferred], NaN where the steps do not shrink. Panel (d) also shows the depth-40 10x fit.
+
 Terms. w = mu_2 + mu_3 + mu_4, the incoherent weight (small Choi eigenvalues of the rank-4 model). LAN: local
 asymptotic normality (data-only widths). SPAM: state preparation and measurement. T3: the optimizer settings of all
 rehearsal fits.
@@ -52,7 +57,7 @@ Outputs: tables on stdout and figures/4q_depth_and_shots.png:
 (a) one-qubit ratio against total shots at depth 40 and 64, with the (M/1e6)^-0.40 law through each 1e6 point;
 (b) CZ-CZ ratio against total shots at depth 40 and 64;
 (c) mean resolution u against depth, one-qubit and CZ-CZ, priors x2 and x1;
-(d) one-qubit and CZ-CZ ratio after every outer iteration of the two new fits.
+(d) one-qubit and CZ-CZ ratio after every outer iteration of the two new fits and of the depth-40 10x fit.
 
 Usage:
     python 51_depth_and_shots_4q.py [--rehearsal-dir ...] [--depth64-dir ...] [--design-run-dir ...]
@@ -68,7 +73,7 @@ import numpy as np
 import device_prior
 
 depth_stopping = importlib.import_module("50_depth_and_stopping_4q")
-budget, rehearsal = depth_stopping.budget, depth_stopping.rehearsal
+budget, rehearsal, truth_start = depth_stopping.budget, depth_stopping.rehearsal, depth_stopping.truth_start
 ONE_QUBIT, CZ_GATE = depth_stopping.ONE_QUBIT, depth_stopping.CZ_GATE
 
 STUDY_DIRECTORY = Path(__file__).resolve().parent.parent
@@ -80,6 +85,8 @@ PRODUCT_PREDICTION = 1.096                     # 1 + 0.241 * 10^-0.40
 ONE_QUBIT_BANDS = (1.068, 1.124, 1.146)
 CZ_REFERENCE_1E7, CZ_BANDS = 0.904, (0.852, 0.956)
 PEAK_TOLERANCE = 0.02
+NUM_IDENTIFIABLE = 17376                       # n_id of the 4QXYCZ rank-4 model (7.11)
+NUM_DRIFT_PAIRS = 4                            # pair-mean steps reported at the stop of a capped fit
 # (label, folder key, stem, circuits, shots per circuit, depth); folder keys: rehearsal (2300, 40), budget (3500, 40),
 # depth64 (2300, 64)
 FITS = [("d0", "rehearsal", "d0_T3_fz1", 2300, 430, 40), ("d1", "rehearsal", "d1_T3_fz1", 2300, 430, 40),
@@ -92,9 +99,11 @@ ONE_QUBIT_COLOR, CZ_COLOR = "#257de0", "#f47230"
 INK, SECONDARY_INK, GRID, AXIS = budget.INK, budget.SECONDARY_INK, budget.GRID, budget.AXIS
 
 
-def fit_results(directories, truth_kraus, masks):
-    """Script 48's numbers for every available fit of FITS, with depth, label, stored trajectory and one standard error
-    of the one-qubit ratio; returns (results, missing fits)."""
+def fit_results(directories, truth, masks):
+    """Script 48's numbers for every available fit of FITS, with depth, label, stored trajectory, SPAM error ratio,
+    Lambda / n_id and one standard error of the one-qubit ratio; returns (results, missing fits)."""
+    truth_kraus = truth["kraus"]
+    truth_spam = truth_start.empty_circuit_error(truth["state"], truth["povm"])
     results, missing = [], []
     for label, folder, stem, num_circuits, num_shots, max_length in FITS:
         result = budget.analyse_fit(directories, folder, stem, num_circuits, num_shots, truth_kraus, *masks, max_length=max_length)
@@ -102,8 +111,11 @@ def fit_results(directories, truth_kraus, masks):
             missing.append(f"{directories[folder].name}/fits/{stem}")
             continue
         fit_path = directories[folder] / "fits" / f"{stem}.npz"
+        arrays, summary = np.load(fit_path), json.loads(fit_path.with_suffix(".json").read_text())
         result.update(label=label, max_length=max_length, folder=folder,
-                      trajectory=depth_stopping.trajectory_ratios(fit_path, truth_kraus))
+                      trajectory=depth_stopping.trajectory_ratios(fit_path, truth_kraus),
+                      spam_ratio=float(truth_start.empty_circuit_error(arrays["estimate_state"], arrays["estimate_povm"]) / truth_spam),
+                      lambda_over_n_id=(summary["deviance_at_truth"] - summary["final_deviance"]) / NUM_IDENTIFIABLE)
         if folder != "rehearsal":
             result["stem"] = f"{folder} {stem}"       # keeps the depth-40 pair unique for add_statistical_errors
         results.append(result)
@@ -152,6 +164,18 @@ def ten_x_readings(results):
     cz_lower, cz_upper = CZ_BANDS
     cz = "CZ worse at depth" if fit["cz_ratio"] < cz_lower else ("CZ better at depth" if fit["cz_ratio"] > cz_upper else "CZ unchanged by depth")
     return one_qubit, cz
+
+
+def pair_mean_drift(series, num_pairs=NUM_DRIFT_PAIRS):
+    """Drift of a zigzagging trajectory at its end: the last num_pairs steps between means of consecutive pairs of
+    iterations (pairs counted back from the last iteration), and the movement left if those steps continue
+    geometrically with the ratio of the last two [Inferred]; NaN if they do not shrink."""
+    series = np.asarray(series)[len(series) % 2:]
+    pair_means = series.reshape(-1, 2).mean(axis=1)
+    steps = np.diff(pair_means)[-num_pairs:]
+    factor = steps[-1] / steps[-2] if steps[-2] != 0 else np.nan
+    remaining = steps[-1] * factor / (1 - factor) if 0 < factor < 1 else np.nan
+    return steps, remaining
 
 
 def resolution_against_depth(design_run_directory, num_shots=NUM_SHOTS):
@@ -216,6 +240,22 @@ def print_tables(results, missing, resolution, readings):
     print(f"reading B: {information}")
 
 
+def print_post_hoc(results):
+    """Post-hoc table: SPAM error ratio and Lambda / n_id of every fit, and the drift of the capped fits at their stop."""
+    print("\nPost hoc: SPAM error ratio (estimate / truth) and Lambda / n_id")
+    for result in sorted(results, key=lambda item: (item["max_length"], item["total_shots"])):
+        print(f"  {result['max_length']:3d} {result['label']:14s} SPAM {result['spam_ratio']:.3f}   Lambda/n_id {result['lambda_over_n_id']:.3f}")
+    print("Post hoc: drift at the stop of the capped fits (steps between means of consecutive pairs of iterations)")
+    for result in results:
+        if result["stopped_on_tolerance"] or result["trajectory"] is None:
+            continue
+        _, one_qubit, cz = result["trajectory"]
+        for name, series in (("one-qubit", one_qubit), ("CZ-CZ", cz)):
+            steps, remaining = pair_mean_drift(series)
+            print(f"  {result['max_length']:3d} {result['label']:14s} {name:9s} last value {series[-1]:.4f}, pair steps "
+                  f"{np.array2string(steps, precision=4, sign='+')}, geometric remainder {remaining:+.4f}")
+
+
 def plot(results, resolution):
     """The four panels of the module docstring, saved to FIGURE_PATH."""
     plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
@@ -241,8 +281,9 @@ def plot(results, resolution):
             ratio_axis.plot(shots, 1 + excess * (shots / total) ** -SHOT_EXPONENT, color=color, lw=1.0, linestyle="--",
                             label=f"L_max {max_length}: (M/10⁶)^−0.40 through 10⁶")
         ratio_axis.plot([], [], color=color, marker="o", linestyle="none", label=f"L_max {max_length} fits")
-    ratio_axis.plot(NUM_CIRCUITS * 4300, PRODUCT_PREDICTION, marker="*", markersize=10, color=DEPTH_COLOR[64], linestyle="none",
-                    markeredgecolor="white", label="pre-registered: L_max 64 at 10×")
+    ratio_axis.plot(NUM_CIRCUITS * 4300, PRODUCT_PREDICTION, marker="*", markersize=13, markerfacecolor="none",
+                    markeredgecolor=INK, markeredgewidth=0.9, linestyle="none", zorder=6,
+                    label="pre-registered: L_max 64 at 10×")
     ratio_axis.plot([], [], color=SECONDARY_INK, marker="s", linestyle="none", label="square: 3500 circuits")
     cz_axis.axhspan(*CZ_BANDS, color=GRID, lw=0, zorder=0, label="'CZ unchanged by depth' at 10×")
     cz_axis.axhline(1.0, color=INK, lw=0.8)
@@ -271,21 +312,23 @@ def plot(results, resolution):
     resolution_axis.set_title("(c) Information against depth (Fisher, no fit)")
     resolution_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2)
 
-    new_fits = [result for result in results if result["folder"] == "depth64" and result["trajectory"] is not None
-                and result["stem"].endswith(("d1_T3_fz1", "d0_T3_m10x_fz1"))]
-    for result in new_fits:
+    shown_fits = [result for result in results if result["trajectory"] is not None and (
+        (result["folder"] == "depth64" and result["stem"].endswith(("d1_T3_fz1", "d0_T3_m10x_fz1")))
+        or (result["folder"] == "rehearsal" and result["stem"] == "d0_T3_m10x_fz1"))]
+    for result in shown_fits:
         iterations, one_qubit, cz = result["trajectory"]
-        style = "-" if "m10x" in result["stem"] else "--"
+        style = ":" if result["max_length"] == 40 else ("-" if "m10x" in result["stem"] else "--")
         trajectory_axis.plot(iterations, one_qubit, color=ONE_QUBIT_COLOR, linestyle=style, marker="o", markersize=2.5)
         trajectory_axis.plot(iterations, cz, color=CZ_COLOR, linestyle=style, marker="o", markersize=2.5)
     trajectory_axis.plot([], [], color=ONE_QUBIT_COLOR, label="one-qubit mean")
     trajectory_axis.plot([], [], color=CZ_COLOR, label="CZ–CZ")
     trajectory_axis.plot([], [], color=SECONDARY_INK, linestyle="--", label="d1, 10⁶ (A)")
     trajectory_axis.plot([], [], color=SECONDARY_INK, linestyle="-", label="d0, 10× shots")
+    trajectory_axis.plot([], [], color=SECONDARY_INK, linestyle=":", label="L_max 40, d0, 10×")
     trajectory_axis.axhline(1.0, color=INK, lw=0.8)
     trajectory_axis.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
     trajectory_axis.set_xlabel("outer iteration"); trajectory_axis.set_ylabel("incoherent weight / truth")
-    trajectory_axis.set_title("(d) New fits at L_max 64, per iteration")
+    trajectory_axis.set_title("(d) Fits per iteration (L_max 64 unless marked)")
     trajectory_axis.legend(loc="upper right", ncol=2)
 
     FIGURE_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -308,10 +351,11 @@ def main():
     truth = np.load(arguments.rehearsal_dir / "priors" / "x2.npz")
     masks = budget.survival_masks(target_kraus)
 
-    results, missing = fit_results(directories, truth["kraus"], masks)
+    results, missing = fit_results(directories, truth, masks)
     resolution = resolution_against_depth(arguments.design_run_dir)
     readings = {"A": replication_reading(results), "10x": ten_x_readings(results), "B": information_reading(resolution)}
     print_tables(results, missing, resolution, readings)
+    print_post_hoc(results)
     plot(results, resolution)
 
 

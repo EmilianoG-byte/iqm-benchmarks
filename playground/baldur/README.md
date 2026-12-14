@@ -465,6 +465,9 @@ cd playground/gauge/identifiability_and_cramer_rao/scripts && python 50_depth_an
 
 ## Depth and shots together: depth 64 at 10⁷ shots, a second dataset, Fisher at depth 96 and 128 (about 7 h)
 
+*Ran 2026-12-12/13 (data in commit 014d7e3): A 3.3 h (tolerance), the 10× fit 6.9 h (cap 20), the four
+design evaluations 52–54 min each on 1 core, 6.9 GB. Results in FOUR_QUBIT_DEVICE.md 7.24.*
+
 Why (FOUR_QUBIT_DEVICE.md 7.23): the device budget is now about $10^7$ shots, and depth 64 halved the one-qubit
 bias at $10^6$ (7.22). Does that gain survive at $10^7$? Does CZ–CZ get worse with depth? Does a second dataset
 confirm depth 64? Two fits and four design evaluations:

@@ -223,7 +223,7 @@ Both fits at about $10^7$ shots have run. Full results: FOUR_QUBIT_DEVICE.md 7.1
 
 - **$10^7$ shots give a one-qubit ratio of 1.16–1.17 at both designs.** (3500, 40) is no better than (2300, 40), although it resolves the rates better. Its pre-registered reading is "worse".
 - **The bias is a function of the total shots alone:** ratio $-\,1\approx0.42\,(M/10^6)^{-0.40}$ across both designs. A 10 % residual needs about $3.5\times10^7$ shots.
-- **CZ–CZ stays about 10 % low at every budget from $4\times10^6$ on;** the SPAM error is about 3 % low. Coverage of the other entries falls to 84 %.
+- **CZ–CZ stays about 10 % low at every budget from $4\times10^6$ on;** the SPAM error is about 3 % low. Coverage of the other entries falls to 84 %. *(Corrected 2026-12-13, FOUR_QUBIT_DEVICE 7.26: an artifact of widths scaled as $1/\sqrt m$; with grid-calibrated widths it is 98 %.)*
 - **Section 10's reading holds and gets stronger:** shots shrink the relative bias, slowly, and never give honest error bars on the incoherent rates.
 
 **New open question, before any remedy:** do the fits reach the maximum of the likelihood?
@@ -324,3 +324,42 @@ Both ran. Full results: FOUR_QUBIT_DEVICE.md 7.22, figure `4q_depth_stopping.png
   - A fit with SPAM held at the truth would test the competing explanation, a trade with SPAM: proposed, not prepared.
 - Launch: `stage3_rehearsal.sh depth64` (cores 0–3) and `FIRST_CORE=4 MAX_CORES=4 stage2_design.sh deep` (cores 4–7). Analysis: script 51.
 
+## 14. Status after depth and shots together (2026-12-13)
+
+Results in FOUR_QUBIT_DEVICE.md 7.24; script 51; all readings were pre-registered in 7.23.
+- **A: depth effect confirmed.** d1 at (2300, 64), $10^6$: 1.242, against 1.241 for d0 and 1.42 at depth 40.
+- **Shots and depth combine:** (2300, 64) at $9.9\times10^6$ shots gives **1.101 ± 0.009** (product form 1.096; depth 40 at the same shots 1.164).
+  - The one-qubit excess is 1.75 σ (depth 40: 2.40 σ); the coverage of the survival elements is 41 % (19 %).
+  - The fit stopped at the cap with a slow upward drift of about +0.001 per iteration. Depth 40 at 10× drifts the same way.
+- **CZ–CZ unchanged by depth:** 0.906 at depth 64 against 0.903 and 0.905 at depth 40, all at about $10^7$. Excess −4.7 σ, coverage 10 %.
+- **B: no earlier CZ saturation.** $\bar u$ of both gate classes rises by the same fractions at every step and flattens at 96–128 (×2).
+- So the hypothesis that CZ–CZ, the noisiest gate, suffers at depth is not supported. Its 10 % deficit is independent of depth and of shots from $4\times10^6$ up. With exact probabilities CZ–CZ is recovered, so the deficit comes from the estimator on noisy data; a trade with SPAM is untested.
+- Post hoc: the per-gate one-qubit pattern repeats across depths at $10^7$ (correlation 0.92), so it belongs to the gates, not to the circuit set (corrects section 13 / 7.22).
+
+**Open, to decide together:**
+1. **The device design:** (2300, 64) at 4300 shots per circuit against (2300, 40).
+   - Depth 64 gives 1.10 against 1.16 and 41 % against 19 % coverage.
+   - It costs 6.9 h against 4.6 h per fit, so 90–120 h for a bootstrap of $B = 50$ on 4 workers [Inferred].
+   - Leakage and circuit duration at depth 64 are unchecked.
+2. **The SPAM-held fit of 7.23**, about 4.5 h on 2 cores, no new code. It is now the main open test of the CZ–CZ deficit: CZ–CZ near 1.0 means a trade with SPAM; near 0.90, the gate model.
+3. **A fit at depth 96 at $10^7$.** The information flattens there, while the extrapolated bias would be about 1.06 [Inferred]. About 10–11 h at the cap and 12–13 GB [Inferred].
+4. **A bias correction at the chosen operating point.** It is required for CZ–CZ in any case; the slope-aware correction of 7.14 was calibrated at (2300, 40) and $10^6$.
+
+**Added 2026-12-13: the full Fisher analysis of the deeper designs, and what the fits deliver** (FOUR_QUBIT_DEVICE.md 7.25, 7.26; scripts 53 and 52).
+- **Deeper designs (7.25):**
+  - $\delta$ is not binding at any depth: the worst element is 4–7 times below $\delta$ at $10^7$.
+  - Every Fisher quantity saturates at about 96–128 (×2): +10 % from 64 to 96, under 3 % from 96 to 128.
+  - The survival entries' van Trees widths are set by the prior: at depth 64, their median is 1.24 against 4.97 from the data alone, in units of $10^{-3}$.
+- **(2300, 64) at 4300 shots per circuit (7.26):**
+  - All 587 520 PTM elements lie within $\delta$, the worst error being $3.1\times10^{-3}$.
+  - 99.6 % of the elements, and the coherent part of the error generators, have honest error bars.
+  - The decay is biased: the Pauli decay rates and infidelities are about 10 % high for the one-qubit gates (+1.2 σ per survival entry) and 9 % low for CZ–CZ (−2.6 σ).
+  - The earlier 10× coverages used too-narrow widths and were too pessimistic (78 % rather than 41 % for the one-qubit survival entries).
+- **Bias correction:** at $10^7$ the bias is one shift per gate class. Subtracting the true shifts restores 96 % and 94 % coverage. An estimator exists, and is untested here, only for the one-qubit shift (7.14). None exists for CZ–CZ's.
+
+**Open, to decide together (replaces the list above):**
+1. The device design: (2300, 64) at 4300 shots per circuit, or (2300, 40).
+2. A bootstrap at that operating point, four replicates at about 7–9 h on 8 cores: can the data alone estimate the two shifts, CZ–CZ's in particular?
+3. The SPAM-held fit, about 4.5 h: the mechanism of the CZ–CZ shift.
+4. Exact van Trees widths at 4300 shots, about 1 h, with a small option in script 34.
+5. A fit at depth 96 has low priority: the Fisher gains beyond 64 are small.
