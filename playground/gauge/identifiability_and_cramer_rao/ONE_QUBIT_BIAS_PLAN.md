@@ -363,3 +363,7 @@ Results in FOUR_QUBIT_DEVICE.md 7.24; script 51; all readings were pre-registere
 3. The SPAM-held fit, about 4.5 h: the mechanism of the CZ–CZ shift.
 4. Exact van Trees widths at 4300 shots, about 1 h, with a small option in script 34.
 5. A fit at depth 96 has low priority: the Fisher gains beyond 64 are small.
+
+**Added 2026-12-15.**
+- **A start from below the truth is not needed.** The perturbed-target start already has 0.4 times the truth's one-qubit incoherent weight, and 0.1 times CZ–CZ's. The fit overshoots in the first outer iteration (1.65 at depth 40, 2.06 at depth 64, at $10^7$) and comes down to the same end point as the truth start (7.20). CZ–CZ is approached from below by the cold start and from above by the truth start. Both directions end at the same biased maximum.
+- **Item 2 is prepared** (FOUR_QUBIT_DEVICE.md 7.27): four replicates of the depth-64 fit at $10^7$ first, then the rest of the 20 for the experimental side. Pre-registered: one-qubit share about 0.6 (partial); CZ–CZ not seen.

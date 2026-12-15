@@ -66,6 +66,15 @@
 #              depth64_m10x   dataset 0, 10 x 430 = 4300 per circuit (9.9e6) -> .../2026-12-10_N2300_L64/fits/d0_T3_m10x_fz1  ~5.5-7 h (cap 20), 8.7 GB
 #            The Fisher evaluations at depth 96 and 128 run beside it: stage2_design.sh deep with FIRST_CORE=4.
 #            Analysis on the laptop after fetch.sh (not --light): python 51_depth_and_shots_4q.py
+#   boot64   the bootstrap at the new operating point (FOUR_QUBIT_DEVICE.md 7.27): parametric replicates of the
+#            depth-64 fit at 10 x the shots (DEPTH_DIR_64/fits/d0_T3_m10x_fz1: (2300, 64), 4300 per circuit, 9.9e6 shots),
+#            each simulated from its estimate at 4300 shots per circuit and fitted like it (perturbed-target start, T3,
+#            freeze 1, cap 20), trajectory kept, 2 cores each (cores FIRST_CORE..; at most MAX_CORES / 2 at once)
+#            -> DEPTH_DIR_64/fits/bootstrap/d0_T3_m10x_fz1_r<r>          ~7-9 h per batch of 4, 8.7 GB each
+#            BOOT64_REPLICATES chooses the replicate indices (default "0 1 2 3", the first batch). The 20 replicates of
+#            the plan are r = 0..19: the later batches are BOOT64_REPLICATES="4 5 6 7", "8 9 10 11", "12 13 14 15",
+#            "16 17 18 19". A replicate whose output exists is skipped by script 35, so a batch can be relaunched.
+#            Analysis on the laptop after fetch.sh (not --light): python 54_bootstrap_depth64_4q.py
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -256,14 +265,34 @@ case "$STEP" in
         launch_on "depth64_d1|$c|$((c + 1))|$base --dataset 1" \
                   "depth64_m10x|$((c + 2))|$((c + 3))|$base --dataset 0 --shot-factor 10"
         ;;
+    boot64)
+        if ! (cd "$SCRIPTS" && test -f "$DEPTH_DIR_64/fits/d0_T3_m10x_fz1.npz"); then
+            echo "no $DEPTH_DIR_64/fits/d0_T3_m10x_fz1.npz: the source fit (depth64 step) is missing" >&2; exit 1
+        fi
+        jobs=()
+        for replicate in ${BOOT64_REPLICATES:-0 1 2 3}; do
+            jobs+=("boot64_r${replicate}|python 35_rehearsal_4q.py bootstrap --rehearsal-dir $DEPTH_DIR_64 --source d0_T3_m10x_fz1 --replicate $replicate --keep-trajectory")
+        done
+        if (( MAX_CORES < 2 * ${#jobs[@]} )); then
+            echo "the boot64 step needs 2 cores per replicate (${#jobs[@]} replicates); got MAX_CORES=$MAX_CORES" >&2; exit 1
+        fi
+        c=$FIRST_CORE
+        on_cores=()
+        for job in "${jobs[@]}"; do
+            on_cores+=("${job%%|*}|$c|$((c + 1))|${job#*|}")
+            c=$((c + 2))
+        done
+        launch_on "${on_cores[@]}"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
         echo "finished bootstrap replicates:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits/bootstrap" 2>/dev/null | grep json || true
         echo "budget scan at N $BUDGET_N:"; (cd "$SCRIPTS" && ls "$BUDGET_DIR/fits" "$BUDGET_DIR/points" 2>/dev/null | grep json) || true
         echo "depth test:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_24/fits" "$DEPTH_DIR_64/fits" 2>/dev/null | grep json) || true
+        echo "depth-64 bootstrap:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_64/fits/bootstrap" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,69p' "$0"; exit 1
+        sed -n '2,78p' "$0"; exit 1
         ;;
 esac

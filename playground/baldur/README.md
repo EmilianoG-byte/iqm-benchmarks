@@ -499,6 +499,47 @@ BALDUR=qemigod@baldur playground/baldur/fetch.sh
 cd playground/gauge/identifiability_and_cramer_rao/scripts && python 51_depth_and_shots_4q.py
 ```
 
+## The bootstrap at depth 64 and 10⁷ shots (about 7–9 h per batch of four; 20 replicates in five batches)
+
+Why (FOUR_QUBIT_DEVICE.md 7.27): at (2300, 64) with 4300 shots per circuit the decay is off by one shift per gate class
+(7.26). Does the parametric bootstrap measure the two shifts from the data alone? The first batch of four answers that;
+four more batches complete the 20 replicates for the experimental side. Each replicate is simulated from the estimate of
+`d0_T3_m10x_fz1` and fitted like it (perturbed-target start, T3, freeze 1, cap 20), trajectory kept.
+
+| process | cores | output (in `rehearsal_4q/2026-12-10_N2300_L64/fits/bootstrap/`) |
+|---|---|---|
+| `boot64_r0` … `boot64_r3` | 0–1, 2–3, 4–5, 6–7 | `d0_T3_m10x_fz1_r0` … `_r3` (seeds 95 000–95 003) |
+
+```bash
+git pull                                                                          # script 35 bootstrap update, step boot64
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh boot64                # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh boot64                          # first batch, r = 0-3
+```
+
+Later batches, after the checkpoint on the first (one at a time; a replicate whose output exists is skipped):
+
+```bash
+MAX_CORES=8 BOOT64_REPLICATES="4 5 6 7" playground/baldur/stage3_rehearsal.sh boot64
+MAX_CORES=8 BOOT64_REPLICATES="8 9 10 11" playground/baldur/stage3_rehearsal.sh boot64
+MAX_CORES=8 BOOT64_REPLICATES="12 13 14 15" playground/baldur/stage3_rehearsal.sh boot64
+MAX_CORES=8 BOOT64_REPLICATES="16 17 18 19" playground/baldur/stage3_rehearsal.sh boot64
+```
+
+- **Time** [Inferred]: 7–9 h per batch (the source took 6.92 h to the cap of 20; in 7.14 replicates ran 27 % longer
+  per iteration than their sources). All 20: 35–45 h.
+- **Memory:** 8.7 GB per replicate, about 35 GB per batch (87 GB were free on 2026-12-15).
+- **Fewer cores:** `MAX_CORES=6` runs three replicates (give `BOOT64_REPLICATES` three indices), leaving two cores for
+  another 2-core job.
+- **Progress:** `tail -f playground/gauge/identifiability_and_cramer_rao/logs/boot64_r0.log`;
+  `playground/baldur/stage3_rehearsal.sh status` lists finished replicates.
+
+Then on the laptop, **without** `--light` (script 54 reads whatever replicates have arrived):
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 54_bootstrap_depth64_4q.py
+```
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not

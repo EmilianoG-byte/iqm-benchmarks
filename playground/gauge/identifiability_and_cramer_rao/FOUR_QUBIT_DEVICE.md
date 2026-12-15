@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio; their results (7.24, 2026-12-13): shots and depth combine, the one-qubit ratio is 1.10 at (2300, 64) and $10^7$ shots (coverage 41 %), as the product form predicted; a second dataset confirms the depth effect; CZ–CZ is unchanged by depth (0.906 against 0.903) and its information does not saturate first (both peak at about 96–128), so the noisiest-gate hypothesis is not supported; the per-gate pattern belongs to the gates, not the circuit set (corrects 7.22); what the Fisher information says about deeper designs (7.25, 2026-12-13): $\delta$ is not binding at any depth, every quantity saturates at about 96–128 (×2), and the survival entries' van Trees widths are set by the prior; whether (2300, 64) at 4300 shots is enough (7.26, 2026-12-13): every element within $\delta$, 99.6 % of them with honest error bars, the coherent part of the error generators fine, but the decay rates 10 % high (one-qubit) and 9 % low (CZ–CZ); the 10× coverages since 7.17 used too-narrow widths; one shift per gate class would correct the decay, but CZ–CZ's has no estimator yet
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio; their results (7.24, 2026-12-13): shots and depth combine, the one-qubit ratio is 1.10 at (2300, 64) and $10^7$ shots (coverage 41 %), as the product form predicted; a second dataset confirms the depth effect; CZ–CZ is unchanged by depth (0.906 against 0.903) and its information does not saturate first (both peak at about 96–128), so the noisiest-gate hypothesis is not supported; the per-gate pattern belongs to the gates, not the circuit set (corrects 7.22); what the Fisher information says about deeper designs (7.25, 2026-12-13): $\delta$ is not binding at any depth, every quantity saturates at about 96–128 (×2), and the survival entries' van Trees widths are set by the prior; whether (2300, 64) at 4300 shots is enough (7.26, 2026-12-13): every element within $\delta$, 99.6 % of them with honest error bars, the coherent part of the error generators fine, but the decay rates 10 % high (one-qubit) and 9 % low (CZ–CZ); the 10× coverages since 7.17 used too-narrow widths; one shift per gate class would correct the decay, but CZ–CZ's has no estimator yet; the plan of the bootstrap at (2300, 64) and $10^7$ shots, four replicates first, the start of the 20 for the experimental side (7.27, prepared 2026-12-15)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -2174,8 +2174,78 @@ At ×1 the worst width at 4300 is 1.90, 1.35, 1.11, 0.96 and 0.89; the share of 
 - **A correction needs only one shift per gate class at $10^7$**, which makes it simpler than 7.14 assumed. The CZ–CZ shift has no estimator yet.
 - **Proposed, not prepared:**
   1. **Exact van Trees widths at 4300** for (2300, 40) and (2300, 64), ×2: about 1 h on Baldur, 7 GB each. This needs a small option in script 34 (shots per circuit for the widths, instead of the run's budget). It replaces the central estimate.
-  2. **A bootstrap at the new operating point** to test whether it sees the two shifts. Four replicates of the depth-64 10× fit on 2 cores each would take about 7–9 h [Inferred]. This decides whether a correction can be estimated from data alone, for CZ–CZ in particular.
+  2. **A bootstrap at the new operating point** (prepared 2026-12-15: 7.27) to test whether it sees the two shifts. Four replicates of the depth-64 10× fit on 2 cores each would take about 7–9 h [Inferred]. This decides whether a correction can be estimated from data alone, for CZ–CZ in particular.
   3. **The SPAM-held fit of 7.23** (about 4.5 h): the mechanism of the CZ–CZ shift.
+
+### 7.27 Plan: the bootstrap at the new operating point, (2300, 64) at $10^7$ shots (prepared 2026-12-15; results in 7.28)
+
+**Question (7.26).** At (2300, 64) with 4300 shots per circuit, the survival entries carry one shift per gate class:
+- one-qubit gates: $+0.495\times10^{-3}$ per entry (+1.22 σ, more decay), incoherent weight 1.10 × the truth;
+- CZ–CZ: $-1.303\times10^{-3}$ (−2.57 σ, less decay), 0.906 × the truth.
+
+Subtracting the true shifts restores coverage, but on the device there is no truth. Does the parametric bootstrap at this operating point measure the two shifts from the data alone?
+- At (2300, 40) and $10^6$ it captured 63 % of the one-qubit shift and none of CZ–CZ's (7.14).
+- Since 7.20, the shifts are known to be the estimator's, so the bootstrap resamples the right thing.
+- The same replicates are the start of the 20 bootstrap replicates of this fit planned for the experimental side.
+
+**Design.**
+- Source: `N2300_L64/fits/d0_T3_m10x_fz1` (dataset 0, $m = 4300$, $9.9\times10^6$ shots; 20 iterations, cap).
+- Replicates: data simulated from its estimate at 4300 shots per circuit. Each is fitted exactly like the source: perturbed-target start, T3, freeze 1, cap 20, Kraus trajectory kept.
+- Sampling seeds $95\,000 + r$, from the rule $5000 + 10\,000\,(F-1) + 100k + r$ with $F = 10$ and $k = 0$. These are apart from every seed used so far; the seeds of 7.12 are unchanged.
+- **First batch: $r = 0$–3**, 2 cores each on all 8 cores (the D1 layout). The later batches $r = 4$–7, 8–11, 12–15 and 16–19 complete the 20, one launcher command each.
+- **Code:**
+  - `35_rehearsal_4q.py bootstrap` now accepts sources fitted at $F$ times the shots. Its new option `--keep-trajectory` stores the Kraus trajectory.
+  - n_id is read from the design run when the rehearsal folder has no points of its own. The depth-test folders have none: without this fallback the mode would have failed after the fit.
+  - Launcher step `stage3_rehearsal.sh boot64`; analysis script 54 (figure `4q_bootstrap_depth64.png`). Commands in [`../../baldur/README.md`](../../baldur/README.md).
+- **Smoke test on the laptop, no optimization run.** The fit was replaced by a stub that checks its inputs (start, $m$ = 4300, T3, freeze 1, trajectory flag) and returns the source estimate with a small random perturbation. With it:
+  - three replicates ran through simulation, gauge fixing and outputs, with seeds 95 000–95 002, n_id 17 376 and the trajectory stored;
+  - a rerun skips an existing replicate;
+  - script 54 ran on the result, reproducing the data's Λ/n_id = 0.758 (script 51: 0.74–0.77) and the source's drift at the cap (+0.0012 and −0.0010 per iteration, 7.20).
+  - The fake outputs were deleted.
+- **Cost** [Inferred]: 7–9 h per batch of four, 8.7 GB each (35 GB in all).
+  - The source took 6.92 h on 2 cores with all 8 cores busy.
+  - In 7.14 the replicates took 27 % longer per iteration than their sources.
+  - All 20 replicates: 35–45 h in five batches.
+
+**Why four replicates suffice for the question** [Inferred: noise scaled from 7.14].
+- **Noise per gate.** In 7.14 one replicate's per-gate excess of the incoherent weight scattered by about $0.46$–$0.58\times10^{-3}$ at (2300, 40) and $10^6$. Scaled by $1/\sqrt{10}$ for the shots (exact for LAN) and by 0.85 for the depth (the LAN median of the survival entries, 7.25), that gives $0.12$–$0.16\times10^{-3}$ per gate and replicate.
+- **One-qubit share.** The mean of 8 gates and 4 replicates is known to about $0.025\times10^{-3}$, that is ±0.05 against the actual excess of $0.483\times10^{-3}$. The source's own noise adds about ±0.1: one dataset, which more replicates do not reduce.
+- **CZ–CZ share.** The single-fit noise of 7.14, $0.6\times10^{-3}$, scales to $0.16\times10^{-3}$. Against $-1.33\times10^{-3}$ this gives ±0.06 from 4 replicates and ±0.12 from the source.
+- **Slope.** The one-qubit estimate's weights spread by $0.285\times10^{-3}$ over the 8 gates, so with 4 replicates the slope is known to about ±0.1 (7.14: ±0.12).
+- **What 20 replicates add:**
+  - the replicate parts shrink by $\sqrt5$;
+  - per-element bootstrap standard deviations become usable, with 19 degrees of freedom: ±16 % relative, and the 97.5 % quantile of Student's t is 2.09 instead of 1.96;
+  - the source-noise part stays. Only a second source (dataset 1 at $10^7$, about 7 h) would reduce it.
+
+**Pre-registered readings** (script 54's docstring, written before any replicate exists). The share is S = bootstrap shift / actual shift, on the mean decay-signed error of the survival entries of each class.
+
+| reading | classes | expectation |
+|---|---|---|
+| R1 one-qubit share $S_1$ | works ≥ 0.9; partial 0.5–0.9; fails < 0.5 | **partial, about 0.6** (the $1+s = 0.59\pm0.12$ of 7.14, if the mechanism carries over) |
+| R2 CZ–CZ share $S_2$ | seen ≥ 0.5; partly seen 0.25–0.5; not seen < 0.25 | **not seen** (7.14), low confidence: at $10^6$ the CZ–CZ shift was not stable between datasets (0.97, 0.87); at $10^7$ it is (about 0.90) |
+| R3 survival coverage after the plain class correction | usable ≥ 90 % per class | one-qubit usable (about 92 %), CZ–CZ not (about 27 %) |
+| R4 bootstrap widths against the actual scatter | within ±20 % | within (7.14: 0.93 on the unbiased elements) |
+
+What a share implies, from the source's own errors (survival coverage one-qubit / CZ–CZ; mean decay total over the truth):
+
+| S | 0 | 0.25 | 0.5 | 0.6 | 0.75 | 0.9 | 1 |
+|---|---|---|---|---|---|---|---|
+| coverage (%) | 77.5 / 27.5 | 84.9 / 50.6 | 90.7 / 73.3 | 92.5 / 81.2 | 93.7 / 88.6 | 95.4 / 94.5 | 95.4 / 94.1 |
+| decay total, one-qubit mean / CZ–CZ | 1.102 / 0.906 | 1.076 / 0.929 | 1.051 / 0.952 | 1.040 / 0.961 | 1.025 / 0.975 | 1.010 / 0.988 | 0.999 / 0.997 |
+
+Even at S = 1 the one-qubit gates keep their gate-specific part: decay totals 0.92–1.11 per gate (7.26).
+
+Post hoc, not pre-registered:
+- the slope $s$ and the slope-aware share $S_1/(1+s)$;
+- the error generators after the correction;
+- the replicates' deviance and Λ/n_id against the data's;
+- their drift at the cap and their fit times.
+
+**What follows.**
+- **R1 partial or works, and R2 seen:** the bootstrap corrects both classes at this operating point. The device plan uses it, slope-aware for the one-qubit gates if R1 is partial.
+- **R2 not seen:** the CZ–CZ shift needs another route: the mechanism (the SPAM-held fit of 7.23), or a systematic term taken from the rehearsal (inflation 2.13, 7.26).
+- **R1 fails:** the 7.14 correction does not carry over to $10^7$. The one-qubit decay is then reported with a rehearsal-based systematic.
+- **Either way,** after this checkpoint the remaining 16 replicates run for the experimental side.
 
 ## 8. Checkpoint 3: device
 

@@ -61,6 +61,12 @@ Modes:
              freeze). Saves the errors of all gauge-fixed PTM elements against the source estimate (what the device
              bootstrap sees) and against the truth, and the incoherent weights of both comparisons
              -> <rehearsal>/fits/bootstrap/<source>_r<r>.npz and .json. Analysis: script 46.
+             A source fitted at F times the shots (--shot-factor F, e.g. d0_T3_m10x_fz1) is resampled at its own
+             F * m_run shots (FOUR_QUBIT_DEVICE.md 7.27, analysis script 54); its replicates use the seeds
+             5000 + 10000 (F - 1) + 100 k + r, apart from those of the F = 1 source of the same dataset.
+             --keep-trajectory stores the Kraus operators after every Kraus block, as in the fit mode.
+             n_id for the likelihood ratio comes from <rehearsal>/points, else from the design run's points (the
+             folders of the depth test have no points of their own).
 
 Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
@@ -72,6 +78,7 @@ Usage:
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --shot-factor 4    (diagnostic test 2)
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --start truth      (truth-start test)
     python 35_rehearsal_4q.py bootstrap --rehearsal-dir <dir2> --source d0_T3_fz1 --replicate 0
+    python 35_rehearsal_4q.py bootstrap --rehearsal-dir <depth-64 dir> --source d0_T3_m10x_fz1 --replicate 0 --keep-trajectory
 """
 import argparse
 import json
@@ -95,6 +102,7 @@ PROBE_SEED = 4242
 DATASET_SEED_OFFSET = 1000
 BOOTSTRAP_SEED_OFFSET = 5000                     # replicate seeds: 5000 + 100 * source dataset + replicate
 BOOTSTRAP_REPLICATES_PER_SOURCE = 100
+BOOTSTRAP_SHOT_FACTOR_SEED_OFFSET = 10000        # added (F - 1) times for a source fitted at F times the shots
 HALF_NORMAL_MEDIAN = 0.6745                      # median of |Z| for a standard Gaussian Z
 
 
@@ -489,12 +497,28 @@ def mode_fit(arguments):
     print(json.dumps(summary, indent=1, default=float))
 
 
-def bootstrap_seed(source_dataset: int, replicate: int) -> int:
-    """Sampling seed of bootstrap replicate `replicate` of the fit of dataset `source_dataset`: distinct from the dataset
-    seeds 1000 + k and from the replicates of every other source dataset (up to 100 replicates per source)."""
+def bootstrap_seed(source_dataset: int, replicate: int, shot_factor: int = 1) -> int:
+    """Sampling seed of bootstrap replicate `replicate` of the fit of dataset `source_dataset` at `shot_factor` times
+    m_run: 5000 + 10000 (shot_factor - 1) + 100 source_dataset + replicate. Distinct from the dataset seeds 1000 + k,
+    from the replicates of every other source dataset (up to 100 replicates per source) and from the replicates of the
+    same dataset at another shot factor (up to 100 datasets). Unchanged for shot_factor 1 (the check of 7.12)."""
     if not 0 <= replicate < BOOTSTRAP_REPLICATES_PER_SOURCE:
         raise ValueError(f"replicate must lie in [0, {BOOTSTRAP_REPLICATES_PER_SOURCE}), got {replicate}")
-    return BOOTSTRAP_SEED_OFFSET + BOOTSTRAP_REPLICATES_PER_SOURCE * source_dataset + replicate
+    if shot_factor < 1:
+        raise ValueError(f"shot_factor must be at least 1, got {shot_factor}")
+    return (BOOTSTRAP_SEED_OFFSET + BOOTSTRAP_SHOT_FACTOR_SEED_OFFSET * (shot_factor - 1)
+            + BOOTSTRAP_REPLICATES_PER_SOURCE * source_dataset + replicate)
+
+
+def num_identifiable_of_design(rehearsal_dir: Path, settings: dict, design_label: str):
+    """n_id of the design from <rehearsal>/points/<design>.json, else from the design run's points (the rehearsal
+    folders of the depth test have none); None if neither exists. Both are evaluations at the x2 prior of the same design.
+    run.json stores design_run_dir as an absolute path (mode setup)."""
+    for folder in (rehearsal_dir, Path(settings["design_run_dir"])):
+        path = folder / "points" / f"{design_label}.json"
+        if path.exists():
+            return json.loads(path.read_text())["num_identifiable"]
+    return None
 
 
 def mode_bootstrap(arguments):
@@ -504,9 +528,10 @@ def mode_bootstrap(arguments):
     settings = json.loads((rehearsal_dir / "run.json").read_text())
     source_json = rehearsal_dir / "fits" / f"{arguments.source}.json"
     source_summary = json.loads(source_json.read_text())
-    if source_summary["truth"] != "model" or source_summary.get("exact_probabilities") or source_summary.get("shot_factor", 1) != 1:
-        raise SystemExit(f"{arguments.source}: the bootstrap check needs a sampled fit of the rank-4 truth at m_run "
-                         f"(truth 'model', no --exact, no --shot-factor)")
+    if source_summary["truth"] != "model" or source_summary.get("exact_probabilities") or source_summary.get("start", "target") != "target":
+        raise SystemExit(f"{arguments.source}: the bootstrap needs a sampled cold-start fit of the rank-4 truth "
+                         f"(truth 'model', no --exact, no --start truth)")
+    shot_factor = source_summary.get("shot_factor", 1)
     label = f"{arguments.source}_r{arguments.replicate}"
     output = rehearsal_dir / "fits" / "bootstrap" / f"{label}.npz"
     if output.exists():
@@ -520,7 +545,9 @@ def mode_bootstrap(arguments):
     num_circuits, L_max, delta = selection["N"], selection["L_max"], settings["delta"]
     num_shots = source_summary["num_shots"]
     fit_settings, freeze_outer = source_summary["settings"], source_summary["freeze_outer"]
-    seed = bootstrap_seed(source_summary["dataset"], arguments.replicate)
+    if num_shots != selection["m_run"] * shot_factor:
+        raise SystemExit(f"{arguments.source}: {num_shots} shots per circuit, expected m_run {selection['m_run']} x shot factor {shot_factor}")
+    seed = bootstrap_seed(source_summary["dataset"], arguments.replicate, shot_factor)
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
     truth = load_operators(rehearsal_dir / "priors" / "x2.npz")
@@ -530,7 +557,10 @@ def mode_bootstrap(arguments):
     print(f"[bootstrap {label}] data from the estimate of {arguments.source} (seed {seed}); {num_circuits} circuits, L_max {L_max}, "
           f"m {num_shots}; settings {fit_settings}, freeze {freeze_outer} (as the source fit)", flush=True)
     replicate_estimate, record = device_fit.fit(frequencies, sequences, num_shots, initial_point, target, truth,
-                                                settings=fit_settings, freeze_outer=freeze_outer)
+                                                settings=fit_settings, freeze_outer=freeze_outer, keep_operators=arguments.keep_trajectory)
+    kraus_blocks = [entry for entry in record["trajectory"] if entry["operator"] == "kraus"] if arguments.keep_trajectory else []
+    trajectory_arrays = dict(trajectory_kraus=np.stack([entry["operators"][0] for entry in kraus_blocks]),
+                             trajectory_kraus_outer_iteration=np.array([entry["outer_iteration"] for entry in kraus_blocks])) if kraus_blocks else {}
 
     deviance_estimate = device_fit.deviance(replicate_estimate, frequencies, sequences["gate_indices"], num_shots)
     deviance_source = device_fit.deviance(source_estimate, frequencies, sequences["gate_indices"], num_shots)
@@ -540,12 +570,13 @@ def mode_bootstrap(arguments):
     errors_from_source = replicate_elements - source_elements
     errors_from_truth = replicate_elements - truth_elements
     design_label = f"N{num_circuits}_L{L_max}_x2"
-    num_identifiable = json.loads((rehearsal_dir / "points" / f"{design_label}.json").read_text())["num_identifiable"]
+    num_identifiable = num_identifiable_of_design(rehearsal_dir, settings, design_label)
     replicate_kraus = np.asarray(replicate_estimate[0])
     timing = trajectory_summary(record)
     trajectory = record["trajectory"]
     summary = dict(label=label, source=arguments.source, source_dataset=source_summary["dataset"], replicate=arguments.replicate,
                    sampling_seed=seed, settings=fit_settings, freeze_outer=freeze_outer, N=num_circuits, L_max=L_max, num_shots=num_shots,
+                   shot_factor=shot_factor, num_identifiable=num_identifiable,
                    # the replicate against its own truth (the source estimate): what the device bootstrap measures
                    systematic_from_source=systematic_error_summary(replicate_kraus, source_arrays["estimate_kraus"], errors_from_source, target["kraus"]),
                    # the replicate against the rehearsal truth: for reference only
@@ -557,14 +588,15 @@ def mode_bootstrap(arguments):
                    stopped_on_tolerance="no convergence" not in record["convergence_reason"].lower(),
                    initial_deviance=record["initial_deviance"], final_deviance=deviance_estimate, deviance_at_source=deviance_source,
                    likelihood_ratio_source_minus_estimate=deviance_source - deviance_estimate,
-                   likelihood_ratio_over_n_id=(deviance_source - deviance_estimate) / num_identifiable,
+                   likelihood_ratio_over_n_id=(deviance_source - deviance_estimate) / num_identifiable if num_identifiable else None,
                    fraction_within_delta_of_source=float(np.mean(np.abs(errors_from_source) <= delta)),
                    worst_abs_error_from_source=float(np.abs(errors_from_source).max()),
                    estimate_gauge_fixing_cost=replicate_gauge["cost"], peak_memory_gigabytes=ddd.peak_memory_gigabytes(),
                    wall_seconds=time.perf_counter() - started)
     save_record(output, record, extra_arrays=dict(errors_from_source=errors_from_source, errors_from_truth=errors_from_truth,
                                                   estimate_kraus=replicate_kraus, estimate_povm=np.asarray(replicate_estimate[1]),
-                                                  estimate_state=np.asarray(replicate_estimate[2]), frequencies=np.asarray(frequencies)))
+                                                  estimate_state=np.asarray(replicate_estimate[2]), frequencies=np.asarray(frequencies),
+                                                  **trajectory_arrays))
     output.with_suffix(".json").write_text(json.dumps(summary, indent=1, default=float))
     print(json.dumps(summary, indent=1, default=float))
 
@@ -604,7 +636,9 @@ def main():
     bootstrap = sub.add_parser("bootstrap", help="one bootstrap replicate of a rehearsal fit (FOUR_QUBIT_DEVICE.md 7.12)")
     bootstrap.add_argument("--rehearsal-dir", type=Path, required=True)
     bootstrap.add_argument("--source", required=True, help="stem of the source fit in <rehearsal>/fits, e.g. d0_T3_fz1")
-    bootstrap.add_argument("--replicate", type=int, required=True, help="replicate index r (sampling seed 5000 + 100 k + r)")
+    bootstrap.add_argument("--replicate", type=int, required=True,
+                           help="replicate index r (sampling seed 5000 + 10000 (F - 1) + 100 k + r; F the source's shot factor)")
+    bootstrap.add_argument("--keep-trajectory", action="store_true", help="store the Kraus operators after every Kraus block")
     arguments = parser.parse_args()
     if arguments.mode == "fit" and (arguments.shot_factor < 1 or (arguments.exact and arguments.shot_factor != 1)):
         parser.error("--shot-factor must be a whole number >= 1, and is not combined with --exact (with exact data it "
