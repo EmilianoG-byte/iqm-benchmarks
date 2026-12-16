@@ -367,3 +367,8 @@ Results in FOUR_QUBIT_DEVICE.md 7.24; script 51; all readings were pre-registere
 **Added 2026-12-15.**
 - **A start from below the truth is not needed.** The perturbed-target start already has 0.4 times the truth's one-qubit incoherent weight, and 0.1 times CZ–CZ's. The fit overshoots in the first outer iteration (1.65 at depth 40, 2.06 at depth 64, at $10^7$) and comes down to the same end point as the truth start (7.20). CZ–CZ is approached from below by the cold start and from above by the truth start. Both directions end at the same biased maximum.
 - **Item 2 is prepared** (FOUR_QUBIT_DEVICE.md 7.27): four replicates of the depth-64 fit at $10^7$ first, then the rest of the 20 for the experimental side. Pre-registered: one-qubit share about 0.6 (partial); CZ–CZ not seen.
+
+**Added 2026-12-16: item 2, first four replicates** (FOUR_QUBIT_DEVICE.md 7.28).
+- The bootstrap at depth 64 and $10^7$ captures 72 % of the one-qubit shift (87 % slope-aware) and, unexpectedly, 59 % of CZ–CZ's. After the class correction the decay totals are 1.03 (one-qubit mean; 1.01 slope-aware) and 0.96 (CZ–CZ), and one-qubit survival coverage is 94 %.
+- The per-gate pattern (0.95–1.14 after correction) is systematic and not reproduced by the bootstrap (correlation −0.21).
+- New: every element error carries a systematic part of about 0.4σ that repeats across independent datasets and starts. The bootstrap widths match the noise part only, so bootstrap error bars undercover (92 % on the non-survival entries). A per-element bias correction makes the errors larger. Error-bar options for the experimental side: 7.28.

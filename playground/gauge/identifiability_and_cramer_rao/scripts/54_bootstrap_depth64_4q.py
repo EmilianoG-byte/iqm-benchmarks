@@ -46,6 +46,19 @@ R4 bootstrap widths against the actual scatter of the source's errors (rms z: 0.
 Post hoc, not pre-registered: the slope s and the slope-aware share, the error generators after the correction, the
 deviance and likelihood ratio of the replicates against the data's, the drift at the cap, the fit times.
 
+Post hoc, added 2026-12-16 after R4 failed (FOUR_QUBIT_DEVICE 7.28): noise and systematic parts of the errors.
+- Scatter of the source's survival entries about finer means: per gate, and per gate and qubit support of the Pauli.
+- Split of every class's error variance (survival entries about their per-gate mean, decay-signed; others raw; units of
+  sigma) into a systematic part, cov(z_source, z_independent) with independent fits of the same truth on other circuits
+  at about 1e7 shots (INDEPENDENT_FITS; the part both fits share), and a noise part, var(z_source) - cov. For pure noise
+  the covariance is zero. Assumes the systematic part is the same in both fits [Inferred: it fell with depth, 7.24].
+- Bootstrap widths split the same way: within gate (about each replicate's per-gate mean) and the per-gate shift part.
+- Per-gate shift of the survival entries, actual against bootstrap, and the replicate-to-replicate spread of a gate's shift.
+- Coverage if the bootstrap widths were the error bars (class-pooled bootstrap width, after the plain class correction).
+- Root mean square error before and after subtracting the per-element bootstrap bias (the "basic" interval's centre).
+Second figure figures/4q_bootstrap_depth64_noise.png: (a) the variance split per class next to the bootstrap width;
+(b) coverage by kind of error bar.
+
 Outputs: tables on stdout and figures/4q_bootstrap_depth64.png:
 (a) bootstrap excess against actual excess of the incoherent weight, per gate;
 (b) total Pauli decay -tr L per gate over the truth's: uncorrected, plain class correction, slope-aware (one-qubit);
@@ -74,6 +87,15 @@ DEFAULT_DEPTH_DIRECTORY = STUDY_DIRECTORY / "data" / "rehearsal_4q" / "2026-12-1
 DEFAULT_DESIGN_RUN_DIRECTORY = STUDY_DIRECTORY / "data" / "design_4q" / "2026-12-03_provisional"
 DEFAULT_SOURCE = "d0_T3_m10x_fz1"
 FIGURE_PATH = STUDY_DIRECTORY / "figures" / "4q_bootstrap_depth64.png"
+NOISE_FIGURE_PATH = STUDY_DIRECTORY / "figures" / "4q_bootstrap_depth64_noise.png"
+# Independent fits of the same truth at about 1e7 shots on other circuits (post hoc split into noise and systematic parts)
+INDEPENDENT_FITS = {
+    "(2300, 40), 4300 shots": STUDY_DIRECTORY / "data" / "rehearsal_4q" / "2026-12-03_provisional" / "fits" / "d0_T3_m10x_fz1.npz",
+    "(3500, 40), 2800 shots": STUDY_DIRECTORY / "data" / "rehearsal_4q" / "2026-12-09_N3500_L40" / "fits" / "d0_T3_m10x_fz1.npz",
+}
+NUM_QUBITS = 4
+NUM_GATES = 9
+SPLIT_CLASS_NAMES = ("one-qubit survival", "CZ–CZ survival", "all other")
 NUM_ONE_QUBIT_GATES = bootstrap_check.NUM_ONE_QUBIT_GATES
 GATE_LABELS = bootstrap_check.GATE_LABELS
 NUM_IDENTIFIABLE = 17376                         # n_id of (2300, 64) at the x2 prior (script 51)
@@ -290,6 +312,177 @@ def print_tables(result):
     print("R4 bootstrap widths within 20 % of the actual scatter: " + ", ".join(f"{name} {'yes' if ok else 'no'}" for name, ok in within.items()))
 
 
+def survival_layout(signs):
+    """For every survival element, in the order of np.flatnonzero(signs): its index, gate, and the support of its row Pauli
+    (0/1 per qubit, from the base-4 digits of the Pauli index with I = 0) as an array and as an integer code 1..15."""
+    survival_indices = np.flatnonzero(signs != 0)
+    elements_per_gate = signs.size // NUM_GATES
+    gate_of_element = survival_indices // elements_per_gate
+    row_pauli = (survival_indices % elements_per_gate) // 4 ** NUM_QUBITS + 1
+    support = np.array([[(row // 4 ** (NUM_QUBITS - 1 - qubit)) % 4 != 0 for qubit in range(NUM_QUBITS)] for row in row_pauli], dtype=float)
+    return survival_indices, gate_of_element, support, (support @ 2 ** np.arange(NUM_QUBITS)).astype(int)
+
+
+def remove_per_gate_mean(values, gate_of_element):
+    """values (..., survival elements) minus, per gate, their mean over that gate's survival elements."""
+    centred = values.copy()
+    for gate in range(NUM_GATES):
+        in_gate = gate_of_element == gate
+        centred[..., in_gate] -= values[..., in_gate].mean(axis=-1, keepdims=True)
+    return centred
+
+
+def residual_scatter(values, groups):
+    """sqrt(residual sum of squares / (n - parameters)) of a least-squares fit within every (mask, design matrix) group."""
+    residual_sum_of_squares, num_parameters, num_values = 0.0, 0, 0
+    for mask, design_matrix in groups:
+        coefficients, *_ = np.linalg.lstsq(design_matrix, values[mask], rcond=None)
+        residual_sum_of_squares += float(np.sum((values[mask] - design_matrix @ coefficients) ** 2))
+        num_parameters += design_matrix.shape[1]
+        num_values += int(mask.sum())
+    return float(np.sqrt(residual_sum_of_squares / (num_values - num_parameters)))
+
+
+def noise_and_systematic(result):
+    """The post hoc quantities of the module docstring (added 2026-12-16); returns a dict for printing and plotting."""
+    signs, sigma, classes = result["signs"], result["sigma"], result["classes"]
+    source_errors = result["source"]["arrays"]["errors"]
+    replicate_errors = np.array([replicate["arrays"]["errors_from_source"] for replicate in result["source"]["replicates"]])
+    survival_indices, gate_of_element, support, support_code = survival_layout(signs)
+    survival_sigma = sigma[survival_indices]
+    one_qubit_gates = gate_of_element < NUM_ONE_QUBIT_GATES
+
+    def class_vectors(errors):
+        """Errors / sigma per class: survival entries decay-signed and about their per-gate mean, the others raw."""
+        decay_signed = -signs[survival_indices] * errors[..., survival_indices] / survival_sigma
+        centred = remove_per_gate_mean(decay_signed, gate_of_element)
+        other = classes["all other"]
+        return {"one-qubit survival": centred[..., one_qubit_gates], "CZ–CZ survival": centred[..., ~one_qubit_gates],
+                "all other": errors[..., other] / sigma[other]}
+
+    # scatter of the source's decay-signed survival z about finer and finer means
+    source_decay_signed = -signs[survival_indices] * source_errors[survival_indices] / survival_sigma
+    finer_means = {}
+    for name, gates_in_class in (("one-qubit survival", range(NUM_ONE_QUBIT_GATES)), ("CZ–CZ survival", [NUM_GATES - 1])):
+        in_class = np.isin(gate_of_element, list(gates_in_class))
+        per_gate = [(gate_of_element == gate, np.ones(((gate_of_element == gate).sum(), 1))) for gate in gates_in_class]
+        per_support = [(gate_of_element == gate, np.eye(15)[support_code[gate_of_element == gate] - 1]) for gate in gates_in_class]
+        per_qubit = [(gate_of_element == gate, support[gate_of_element == gate]) for gate in gates_in_class]
+        finer_means[name] = {"class": residual_scatter(source_decay_signed, [(in_class, np.ones((in_class.sum(), 1)))]),
+                             "gate": residual_scatter(source_decay_signed, per_gate),
+                             "gate and qubit (4 per gate)": residual_scatter(source_decay_signed, per_qubit),
+                             "gate and support (15 per gate)": residual_scatter(source_decay_signed, per_support)}
+
+    # variance split against independent fits, and the bootstrap widths split the same way
+    source_vectors, replicate_vectors = class_vectors(source_errors), class_vectors(replicate_errors)
+    replicate_total = {name: np.sqrt((replicate_errors[:, classes[name]].var(axis=0, ddof=1) / sigma[classes[name]] ** 2).mean())
+                       for name in SPLIT_CLASS_NAMES}
+    split = {name: dict(total=float(np.sqrt(source_vectors[name].var())), systematic=[], noise=[],
+                        bootstrap_within=float(np.sqrt(replicate_vectors[name].var(axis=0, ddof=1).mean())),
+                        bootstrap_total=float(replicate_total[name])) for name in SPLIT_CLASS_NAMES}
+    independent_used = []
+    for label, path in INDEPENDENT_FITS.items():
+        if not path.exists():
+            continue
+        independent_used.append(label)
+        independent_vectors = class_vectors(np.load(path)["errors"])
+        for name in SPLIT_CLASS_NAMES:
+            covariance = float(np.cov(source_vectors[name], independent_vectors[name], bias=True)[0, 1])
+            split[name]["systematic"].append(float(np.sqrt(max(covariance, 0.0))))
+            split[name]["noise"].append(float(np.sqrt(split[name]["total"] ** 2 - covariance)))
+            split[name].setdefault("correlation", []).append(float(np.corrcoef(source_vectors[name], independent_vectors[name])[0, 1]))
+
+    # per-gate shift of the survival entries (mean decay-signed error), actual and bootstrap
+    replicate_decay_signed = -signs[survival_indices] * replicate_errors[:, survival_indices]
+    actual_gate_shift = np.array([np.mean(source_decay_signed[gate_of_element == gate] * survival_sigma[gate_of_element == gate])
+                                  for gate in range(NUM_GATES)])
+    replicate_gate_shift = np.array([[row[gate_of_element == gate].mean() for gate in range(NUM_GATES)] for row in replicate_decay_signed])
+    one_qubit = slice(0, NUM_ONE_QUBIT_GATES)
+    gate_shifts = dict(actual=actual_gate_shift, bootstrap=replicate_gate_shift.mean(axis=0),
+                       bootstrap_standard_error=replicate_gate_shift.std(axis=0, ddof=1) / np.sqrt(len(replicate_gate_shift)),
+                       replicate_spread=float(np.sqrt(replicate_gate_shift[:, one_qubit].var(axis=0, ddof=1).mean())),
+                       actual_between_gates=float(actual_gate_shift[one_qubit].std(ddof=1)),
+                       correlation=float(np.corrcoef(actual_gate_shift[one_qubit], replicate_gate_shift[:, one_qubit].mean(axis=0))[0, 1]))
+
+    # coverage with bootstrap widths as error bars, and the per-element bias correction
+    plain_errors = result["errors_by_version"]["plain"]
+    bootstrap_bias = replicate_errors.mean(axis=0)
+    coverage, per_element_correction = {}, {}
+    for name in SPLIT_CLASS_NAMES:
+        mask = classes[name]
+        coverage[name] = dict(van_trees=float(np.mean(np.abs(plain_errors[mask]) <= accuracy.Z_95 * result["corrected_sigma"][mask])),
+                              bootstrap=float(np.mean(np.abs(plain_errors[mask]) <= accuracy.Z_95 * replicate_total[name] * sigma[mask])))
+        source_vector, bias_vector = source_vectors[name], class_vectors(bootstrap_bias)[name]
+        per_element_correction[name] = dict(before=float(np.sqrt(np.mean(source_vector ** 2))),
+                                            after=float(np.sqrt(np.mean((source_vector - bias_vector) ** 2))))
+    return dict(finer_means=finer_means, split=split, independent_used=independent_used, gate_shifts=gate_shifts,
+                coverage=coverage, per_element_correction=per_element_correction)
+
+
+def print_noise_and_systematic(post_hoc):
+    """Tables of the post hoc noise and systematic analysis (units of sigma unless stated)."""
+    print("\nPOST HOC (2026-12-16): noise and systematic parts of the errors")
+    print("scatter of the source's decay-signed survival z about finer means (units of sigma):")
+    for name, rows in post_hoc["finer_means"].items():
+        print(f"  {name:20s} " + "   ".join(f"about {label} {value:.2f}" for label, value in rows.items()))
+    print(f"variance split against independent fits of the same truth ({'; '.join(post_hoc['independent_used'])}); "
+          "survival entries about their per-gate mean:")
+    for name, row in post_hoc["split"].items():
+        print(f"  {name:20s} total {row['total']:.2f}  systematic {' / '.join(f'{v:.2f}' for v in row['systematic'])}  "
+              f"noise {' / '.join(f'{v:.2f}' for v in row['noise'])}  correlation {' / '.join(f'{v:+.2f}' for v in row['correlation'])}  "
+              f"| bootstrap within gate {row['bootstrap_within']:.2f}, total {row['bootstrap_total']:.2f}")
+    shifts = post_hoc["gate_shifts"]
+    print("per-gate shift of the survival entries (mean decay-signed error, 1e-3), actual / bootstrap +- standard error:")
+    print("  " + "  ".join(f"{label} {1e3 * a:+.2f}/{1e3 * b:+.2f}±{1e3 * e:.2f}" for label, a, b, e in
+                           zip(GATE_LABELS, shifts["actual"], shifts["bootstrap"], shifts["bootstrap_standard_error"])))
+    print(f"  one-qubit: actual between-gate SD {1e3 * shifts['actual_between_gates']:.3f}, one replicate's noise per gate "
+          f"{1e3 * shifts['replicate_spread']:.3f}, correlation actual vs bootstrap {shifts['correlation']:+.2f}")
+    print("coverage after the plain class correction with van Trees widths / with the class-pooled bootstrap width:")
+    print("  " + "   ".join(f"{name} {100 * row['van_trees']:.1f}% / {100 * row['bootstrap']:.1f}%" for name, row in post_hoc["coverage"].items()))
+    print("rms error / sigma before and after subtracting the per-element bootstrap bias:")
+    print("  " + "   ".join(f"{name} {row['before']:.2f} -> {row['after']:.2f}" for name, row in post_hoc["per_element_correction"].items()))
+
+
+def plot_noise_and_systematic(post_hoc):
+    """Second figure: (a) variance split per class next to the bootstrap width, (b) coverage by kind of error bar."""
+    figure, (split_axis, coverage_axis) = plt.subplots(1, 2, figsize=(10, 3.4), gridspec_kw=dict(wspace=0.35))
+    labels = ["one-qubit survival\n(within gate)", "CZ–CZ survival\n(within gate)", "all other\nentries"]
+    positions = np.arange(len(SPLIT_CLASS_NAMES))
+    rows = [post_hoc["split"][name] for name in SPLIT_CLASS_NAMES]
+    markers = [("total", lambda row: [row["total"]], INK, "o", "source scatter"),
+               ("noise", lambda row: row["noise"], BLUE, "s", "noise part (vs independent fits)"),
+               ("systematic", lambda row: row["systematic"], ORANGE, "D", "systematic part (shared with independent fits)"),
+               ("bootstrap", lambda row: [row["bootstrap_within"]], GREEN, "^", "bootstrap width (within gate)")]
+    for offset, (_, values_of, color, marker, label) in zip((-0.24, -0.08, 0.08, 0.24), markers):
+        for index, row in enumerate(rows):
+            values = values_of(row)
+            split_axis.plot([positions[index] + offset] * len(values), values, linestyle="none", marker=marker, color=color,
+                            markeredgecolor="white", markeredgewidth=0.6, markersize=7, label=label if index == 0 else None)
+    split_axis.set_xticks(positions, labels)
+    split_axis.grid(axis="x", visible=False)
+    split_axis.set_ylim(0, None)
+    split_axis.set_ylabel("rms error / σ (central van Trees width)")
+    split_axis.set_title("(a) The bootstrap measures the noise, not the systematic part")
+    split_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
+
+    width = 0.36
+    van_trees = [100 * post_hoc["coverage"][name]["van_trees"] for name in SPLIT_CLASS_NAMES]
+    bootstrap = [100 * post_hoc["coverage"][name]["bootstrap"] for name in SPLIT_CLASS_NAMES]
+    coverage_axis.bar(positions - width / 2 - 0.01, van_trees, width, color=BLUE, label="van Trees widths")
+    coverage_axis.bar(positions + width / 2 + 0.01, bootstrap, width, color=GREEN, label="bootstrap widths (class-pooled)")
+    for position, value in zip(np.concatenate([positions - width / 2 - 0.01, positions + width / 2 + 0.01]), van_trees + bootstrap):
+        coverage_axis.text(position, value - 2, f"{value:.0f}", ha="center", va="top", fontsize=7, color="white", fontweight="bold")
+    coverage_axis.axhline(95, color=INK, lw=0.9, linestyle=":")
+    coverage_axis.set_xticks(positions, ["one-qubit\nsurvival", "CZ–CZ\nsurvival", "all other\nentries"])
+    coverage_axis.grid(axis="x", visible=False)
+    coverage_axis.set_ylim(0, 110)
+    coverage_axis.set_ylabel("coverage of ±1.96 width (%)")
+    coverage_axis.set_title("(b) Coverage after the plain class correction")
+    coverage_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2)
+    figure.savefig(NOISE_FIGURE_PATH, dpi=200, bbox_inches="tight")
+    print(f"figure: {NOISE_FIGURE_PATH}")
+
+
 def plot(result):
     """The four panels of the module docstring, saved to FIGURE_PATH."""
     plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
@@ -376,6 +569,10 @@ def main():
     result = analyse(arguments.depth_dir, arguments.source, arguments.design_run_dir)
     print_tables(result)
     plot(result)
+    if result["gates"]["num_replicates"] > 1:
+        post_hoc = noise_and_systematic(result)
+        print_noise_and_systematic(post_hoc)
+        plot_noise_and_systematic(post_hoc)
 
 
 if __name__ == "__main__":
