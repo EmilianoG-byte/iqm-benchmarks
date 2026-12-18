@@ -186,12 +186,14 @@ This keeps the channel trace-preserving and of rank 4, and keeps the unitary fac
 - incoherent weight per gate = k × the original, to $10^{-6}$ relative;
 - trace preservation to $10^{-12}$;
 - the small Choi eigenvalues scale by k, to $10^{-3}$ relative;
-- ~~the coherent part, the antisymmetric part of $L$, changes by less than 1 % of its norm per gate~~ — revised 2026-12-18, before any run (to be confirmed together, Section 7):
+- ~~the coherent part, the antisymmetric part of $L$, changes by less than 1 % of its norm per gate~~ — revised 2026-12-18, before any run (accepted by the user, Section 7):
   - the unitary factor $U_0$ is unchanged, to $10^{-10}$;
-  - the change of the antisymmetric part $A$ of $L$ is the part the small Kraus operators carry themselves, $(k-1)\,\mathrm{antisym}(R_t^	op R_{m small})$, up to at most 15 % of the change.
+  - the change of the antisymmetric part $A$ of $L$ is the part the small Kraus operators carry themselves, $(k-1)\,\mathrm{antisym}(R_t^	op R_{
+m small})$, up to at most 15 % of the change.
 
 **Why the 1 % check was revised** [Numerical, prototype on the ×2 truth, 2026-12-18].
-- The small Kraus operators have an antisymmetric PTM part of their own: $|\mathrm{antisym}(R_t^	op R_{m small})|$ is 3.1–4.2 % of $|A|$ for the one-qubit gates and 5.9 % for CZ–CZ. Scaling them by k changes $A$ by $(k-1)$ times that.
+- The small Kraus operators have an antisymmetric PTM part of their own: $|\mathrm{antisym}(R_t^	op R_{
+m small})|$ is 3.1–4.2 % of $|A|$ for the one-qubit gates and 5.9 % for CZ–CZ. Scaling them by k changes $A$ by $(k-1)$ times that.
 - Measured change of $A$: 1.6–2.1 % (one-qubit) and 3.0 % (CZ–CZ) at ×0.5; 3.2–4.2 % and 6.2 % at ×2. The predicted part explains it to 4–9 %; the rest is second order.
 - $U_0$ itself changes by $2	imes10^{-15}$. So no construction that scales the incoherent operators can pass the 1 % check; the check measured the incoherent part, not the coherent one.
 
@@ -432,7 +434,8 @@ None of this addresses the bias directly (Section 2, limit 1).
 | 2026-12-18 | A4 (depth 96) waits until a coworker confirms on hardware whether that depth still gives a usable signal under realistic noise. | user |
 | 2026-12-18 | D1 and D2 run on Baldur, before the wave of four fits. | user |
 | 2026-12-18 | A2 uses design seed 3 (pre-check: seeds 1 and 2 have count correlations +0.57 and −0.58). | rule of Section 4 |
-| proposed 2026-12-18 | A1: the 1 % check on the antisymmetric part of $L$ is replaced by "$U_0$ unchanged" and "the change is the small operators' own part" (Section 4, A1). To confirm before `biassetup`. | Claude, for the user |
+| 2026-12-18 | A1: the 1 % check on the antisymmetric part of $L$ is replaced by "$U_0$ unchanged" and "the change is the small operators' own part" (Section 4, A1). The coherent part of $L$ changes by 1.6–6.2 %, through the incoherent operators' own antisymmetric part; accepted. | user |
+| 2026-12-18 | Order on Baldur: D1 and D2 first, then `biassetup` and the four fits. | user |
 | open | C: option (a), R = 8 per new truth, or (b), R = 20. | — |
 
 ---
@@ -448,7 +451,8 @@ Prepared 2026-12-18. Part is in commit 6ec9a41 (made during the preparation); th
 - [x] D2: `57_reported_quantity_widths_4q.py d2`; test run on the laptop.
 - [x] D1: `device_design_dense.ptm_combination_gradients`, `reported_quantity_gradients`, `infidelity_gradients_matrix_free`; runner `57 … d1 --gate-set x1|x2|truth`, report `57 … d1-report`. Gradients tested at four qubits on the laptop; runner and report tested with a stand-in spectrum.
 - [x] Analysis of A1–A3: `56_bias_causes_4q.py analyse` (tables, readings, figure `figures/4q_bias_causes.png`); tested on the source fit, and the readings code with the source in place of the missing fits.
-- [ ] Confirm the revised A1 check (Section 7), commit, push, then run on Baldur.
+- [x] Revised A1 check accepted (Section 7).
+- [ ] Commit, push, then run on Baldur: D1 and D2 first, then the four fits.
 
 ---
 
