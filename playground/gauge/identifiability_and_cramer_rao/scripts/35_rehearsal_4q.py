@@ -16,6 +16,16 @@ Modes:
              --copy-truth-from <rehearsal> copies the truth (priors/x2.npz, .json) and tau_0 (tau0_x2.json) of another
              rehearsal folder instead of rebuilding them; it refuses unless the two folders have the same design-run
              settings and truth seed, the only inputs of both. The point at the new design is still needed.
+             Two options of UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md (2026-12-18):
+             --incoherent-scale k  (A1; needs --copy-truth-from) the copied truth with the incoherent part of every gate
+                             scaled by k (`ptm_design.scale_incoherent_part`; SPAM unchanged). Setup checks the result
+                             and writes nothing if a check fails (`incoherent_scale_checks`); the fit mode refuses a
+                             folder whose checks did not pass. tau_0 stays that of the unscaled truth (it enters only the
+                             widths used in the analysis).
+             --design-seed s  (A2) the circuits drawn with design seed s instead of the design run's. With
+                             --copy-truth-from the design seed may differ from the source folder's (the truth does not
+                             depend on it); tau_0 is then that of the source's design seed. The fit mode compares with
+                             widths of a points file only if that file was evaluated at the folder's design seed.
 3. fit       one dataset (--dataset k, sampling seed 1000 + k) from the truth at the selected design, fitted with the
              device fit; saves the estimate, the trajectory, the deviances at the estimate and at the truth, and the
              errors of all gauge-fixed PTM elements against the truth -> <rehearsal>/fits/d<k>_<settings>.npz and .json.
@@ -72,6 +82,8 @@ Usage:
     python 35_rehearsal_4q.py probe --design-run-dir <dir> --N 2300 --L 24
     python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir2>
     python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir3> --design 3500 40 --copy-truth-from <dir2>
+    python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir4> --design 2300 64 --copy-truth-from <depth-64 dir> --incoherent-scale 0.5
+    python 35_rehearsal_4q.py setup --design-run-dir <dir> --rehearsal-dir <dir5> --design 2300 64 --copy-truth-from <depth-64 dir> --design-seed 1
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --truth gates_spam
     python 35_rehearsal_4q.py fit --rehearsal-dir <dir2> --dataset 0 --exact            (diagnostic test 1)
@@ -88,6 +100,7 @@ from pathlib import Path
 
 import numpy as np
 import jax.numpy as jnp
+import scipy.linalg
 
 warnings.filterwarnings("ignore", message="Casting complex values to real")
 
@@ -338,25 +351,131 @@ def hand_picked_selection(design_run_dir: Path, num_circuits: int, max_length: i
                 seq_len_list=ptm_design.seq_len_list(max_length))
 
 
-def copy_truth(source_dir: Path, rehearsal_dir: Path, settings: dict) -> None:
-    """Copy the truth and tau_0 of another rehearsal folder after checking that both were built from the same inputs."""
+def check_truth_source(source_dir: Path, settings: dict, also_ignored=()) -> None:
+    """Refuse (SystemExit) unless the rehearsal folder source_dir was built from the same inputs as `settings`, apart
+    from SETTINGS_NOT_AFFECTING_TRUTH and the keys in also_ignored."""
     source_settings = json.loads((source_dir / "run.json").read_text())
+    ignored = set(SETTINGS_NOT_AFFECTING_TRUTH) | set(also_ignored)
     differing = sorted(key for key in set(settings) | set(source_settings)
-                       if key not in SETTINGS_NOT_AFFECTING_TRUTH and settings.get(key) != source_settings.get(key))
+                       if key not in ignored and settings.get(key) != source_settings.get(key))
     if differing:
         raise SystemExit(f"--copy-truth-from {source_dir}: settings differ in {differing}; build the truth with script 34 instead")
     for name in TRUTH_FILES:
+        if not (source_dir / name).exists():
+            raise SystemExit(f"--copy-truth-from: {source_dir / name} missing")
+
+
+def copy_truth(source_dir: Path, rehearsal_dir: Path, settings: dict, also_ignored=()) -> None:
+    """Copy the truth and tau_0 of another rehearsal folder after checking that both were built from the same inputs
+    (`check_truth_source`)."""
+    check_truth_source(source_dir, settings, also_ignored)
+    for name in TRUTH_FILES:
         source, destination = source_dir / name, rehearsal_dir / name
-        if not source.exists():
-            raise SystemExit(f"--copy-truth-from: {source} missing")
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(source.read_bytes())
     print(f"truth and tau_0 copied from {source_dir} ({', '.join(TRUTH_FILES)})")
 
 
+# ---------------------------------------------------------------- the truth with a scaled incoherent part (A1)
+
+# Checks of the scaled truth (UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md, A1, as revised on 2026-12-18 before any run):
+INCOHERENT_SCALE_TOLERANCES = dict(
+    weight_relative=1e-6,           # incoherent weight 1 - mu_1 = k x the original, per gate
+    trace_preservation=1e-12,       # max |sum_r K_r^dagger K_r - I|
+    eigenvalue_ratio_relative=1e-3, # every small Choi eigenvalue = k x the original
+    unitary_factor=1e-10,           # max |U_0(new) - U_0(old)|, U_0 the polar factor of the dominant canonical operator
+    # The plan asked for the antisymmetric part A of L = log(R_t^T R) to change by less than 1 % of its norm. That cannot
+    # hold: the small Kraus operators have an antisymmetric part of their own, (k - 1) antisym(R_t^T R_small) = 3-6 % of
+    # |A| on the x2 truth (prototype of 2026-12-18), and it scales with them. The check is therefore that the change of A
+    # is this predicted part, up to the second-order rest (4-9 % of the change on the x2 truth):
+    antisymmetric_change_unexplained=0.15,
+)
+
+
+def error_generators(kraus, target_transfer_matrices):
+    """L_g = log(R_t,g^T R_g) for every gate (real part of the principal logarithm), shape (num_gates, d^2, d^2)."""
+    transfer_matrices = np.asarray(fisher_matrix_free.pauli_transfer_matrices(jnp.asarray(kraus)))
+    return np.array([np.real(scipy.linalg.logm(target.T @ matrix)) for target, matrix in zip(target_transfer_matrices, transfer_matrices)])
+
+
+def antisymmetric_part(matrices):
+    """(M - M^T) / 2 over the last two axes."""
+    return 0.5 * (matrices - np.swapaxes(matrices, -1, -2))
+
+
+def polar_unitary(matrix):
+    """Unitary factor U of the polar decomposition M = U |M|."""
+    left, _, right = np.linalg.svd(matrix)
+    return left @ right
+
+
+def incoherent_scale_checks(original_kraus, scaled_kraus, factor, target_kraus):
+    """The checks of the A1 truth (INCOHERENT_SCALE_TOLERANCES), per gate.
+
+    Args:
+        original_kraus, scaled_kraus: (num_gates, rank, d, d), before and after `ptm_design.scale_incoherent_part`.
+        factor: the scale k.
+        target_kraus: Kraus operators of the target gate set.
+
+    Returns:
+        dict with per-gate values, the largest value of every check, "passed" (all within tolerance) and "failures".
+        The relative change of the antisymmetric part of L is reported as "antisymmetric_change_relative" (the plan's
+        1 % number) next to the check that is applied ("antisymmetric_change_unexplained").
+    """
+    original_eigenvalues = np.asarray(ptm_design.choi_eigenvalues(jnp.asarray(original_kraus)))
+    scaled_eigenvalues = np.asarray(ptm_design.choi_eigenvalues(jnp.asarray(scaled_kraus)))
+    original_weight, scaled_weight = 1 - original_eigenvalues[:, 0], 1 - scaled_eigenvalues[:, 0]
+    dimension = original_kraus.shape[-1]
+    trace_preservation = np.abs(np.einsum("grba,grbc->gac", scaled_kraus.conj(), scaled_kraus) - np.eye(dimension)).max(axis=(1, 2))
+    canonical_original = np.asarray(ptm_design.canonical_kraus(original_kraus)[0])
+    unitary_change = np.array([np.abs(polar_unitary(new[0]) - polar_unitary(old[0])).max()
+                               for new, old in zip(scaled_kraus, canonical_original)])
+    target_transfer_matrices = np.asarray(fisher_matrix_free.pauli_transfer_matrices(jnp.asarray(target_kraus)))
+    original_antisymmetric = antisymmetric_part(error_generators(original_kraus, target_transfer_matrices))
+    scaled_antisymmetric = antisymmetric_part(error_generators(scaled_kraus, target_transfer_matrices))
+    change = scaled_antisymmetric - original_antisymmetric
+    small_transfer_matrices = np.asarray(fisher_matrix_free.pauli_transfer_matrices(jnp.asarray(canonical_original[:, 1:])))
+    predicted_change = (factor - 1) * antisymmetric_part(np.einsum("gki,gkj->gij", target_transfer_matrices, small_transfer_matrices))
+    norm = lambda matrices: np.linalg.norm(matrices, axis=(1, 2))
+    values = dict(weight_relative=np.abs(scaled_weight / (factor * original_weight) - 1),
+                  trace_preservation=trace_preservation,
+                  eigenvalue_ratio_relative=np.abs(scaled_eigenvalues[:, 1:] / (factor * original_eigenvalues[:, 1:]) - 1).max(axis=1),
+                  unitary_factor=unitary_change,
+                  antisymmetric_change_unexplained=norm(change - predicted_change) / norm(change))
+    failures = [name for name, tolerance in INCOHERENT_SCALE_TOLERANCES.items() if not values[name].max() <= tolerance]
+    return dict(factor=factor, tolerances=INCOHERENT_SCALE_TOLERANCES, passed=not failures, failures=failures,
+                maxima={name: float(value.max()) for name, value in values.items()},
+                per_gate={name: value.tolist() for name, value in values.items()},
+                antisymmetric_change_relative=(norm(change) / norm(original_antisymmetric)).tolist(),
+                incoherent_weight_original=original_weight.tolist(), incoherent_weight_scaled=scaled_weight.tolist(),
+                small_choi_eigenvalues_original=original_eigenvalues[:, 1:].tolist(),
+                small_choi_eigenvalues_scaled=scaled_eigenvalues[:, 1:].tolist())
+
+
+def print_incoherent_scale_checks(checks):
+    """The checks of `incoherent_scale_checks` as a table (largest value over the gates against the tolerance)."""
+    print(f"incoherent part scaled by k = {checks['factor']:g}; checks (largest over the 9 gates):")
+    for name, tolerance in checks["tolerances"].items():
+        value = checks["maxima"][name]
+        print(f"  {name:34s} {value:.2e}  (tolerance {tolerance:.2g})  {'ok' if value <= tolerance else 'FAILED'}")
+    print("  reported, not a check: relative change of the antisymmetric part of L per gate "
+          + " ".join(f"{value:.3f}" for value in checks["antisymmetric_change_relative"]))
+    print("  incoherent weight per gate (1e-3): " + " ".join(f"{1e3 * old:.3f}->{1e3 * new:.3f}" for old, new in
+                                                         zip(checks["incoherent_weight_original"], checks["incoherent_weight_scaled"])))
+
+
+def scaled_truth(source_dir: Path, factor: float, target_kraus):
+    """The truth of source_dir (priors/x2.npz) with the incoherent part scaled by `factor`, and its checks.
+    Returns ((kraus, povm, state), checks); nothing is written."""
+    kraus, povm, state = load_operators(source_dir / "priors" / "x2.npz")
+    scaled_kraus = ptm_design.scale_incoherent_part(kraus, factor)
+    return (scaled_kraus, povm, state), incoherent_scale_checks(np.asarray(kraus), scaled_kraus, factor, target_kraus)
+
+
 def mode_setup(arguments):
     """Rehearsal folder: the design run's settings with the truth's noise seed, and the selected design (or the design
-    given with --design). With --copy-truth-from, also the truth and tau_0 of an equivalent rehearsal folder."""
+    given with --design). With --copy-truth-from, also the truth and tau_0 of an equivalent rehearsal folder; with
+    --incoherent-scale, that truth with a scaled incoherent part; with --design-seed, another draw of the circuits."""
     design_settings = json.loads((arguments.design_run_dir / "run.json").read_text())
     if arguments.design is None:
         selection = json.loads((arguments.design_run_dir / "selection.json").read_text())
@@ -364,11 +483,37 @@ def mode_setup(arguments):
         selection = hand_picked_selection(arguments.design_run_dir, *arguments.design)
     if (arguments.rehearsal_dir / "run.json").exists():
         raise SystemExit(f"{arguments.rehearsal_dir / 'run.json'} exists; use a new folder")
-    arguments.rehearsal_dir.mkdir(parents=True, exist_ok=True)
     settings = dict(design_settings, noise_seed=arguments.truth_seed, design_run_dir=str(arguments.design_run_dir.resolve()),
                     selection=selection, written_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    ignored_in_copy = ()
+    if arguments.design_seed is not None:
+        settings.update(design_seed=arguments.design_seed, design_seed_of_design_run=design_settings["design_seed"])
+        selection["design_seed"] = arguments.design_seed
+        ignored_in_copy = ("design_seed", "design_seed_of_design_run")
+    scaled = None
+    if arguments.incoherent_scale is not None:
+        # everything is checked before anything is written, so that a refused setup leaves no folder behind
+        check_truth_source(arguments.copy_truth_from, settings, ignored_in_copy)
+        scaled, checks = scaled_truth(arguments.copy_truth_from, arguments.incoherent_scale,
+                                      device_prior.target_gate_set(settings["gate_set"])["kraus"])
+        print_incoherent_scale_checks(checks)
+        if not checks["passed"]:
+            raise SystemExit(f"--incoherent-scale {arguments.incoherent_scale:g}: checks failed ({', '.join(checks['failures'])}); nothing written")
+    arguments.rehearsal_dir.mkdir(parents=True, exist_ok=True)
     if arguments.copy_truth_from is not None:          # before run.json, so that a refused copy leaves no rehearsal behind
-        copy_truth(arguments.copy_truth_from, arguments.rehearsal_dir, settings)
+        copy_truth(arguments.copy_truth_from, arguments.rehearsal_dir, settings, ignored_in_copy)
+        settings["truth_copied_from"] = str(arguments.copy_truth_from.resolve())
+    if arguments.design_seed is not None:
+        settings["tau0_note"] = f"tau_0 of the design seed {design_settings['design_seed']} (copied or not yet built), not of seed {arguments.design_seed}"
+    if scaled is not None:
+        prior_report_path = arguments.rehearsal_dir / "priors" / "x2.json"
+        unscaled_report = json.loads(prior_report_path.read_text())
+        np.savez(arguments.rehearsal_dir / "priors" / "x2.npz", kraus=scaled[0], povm=np.asarray(scaled[1]), state=np.asarray(scaled[2]))
+        prior_report_path.write_text(json.dumps(dict(incoherent_scale=arguments.incoherent_scale, checks=checks,
+                                                     unscaled_prior_report=unscaled_report), indent=1, default=float))
+        settings.update(incoherent_scale=arguments.incoherent_scale,
+                        incoherent_scale_checks=dict(passed=checks["passed"], maxima=checks["maxima"], tolerances=checks["tolerances"]),
+                        tau0_note=settings.get("tau0_note", "") + ("; " if "tau0_note" in settings else "") + "tau_0 of the unscaled truth (copied)")
     (arguments.rehearsal_dir / "run.json").write_text(json.dumps(settings, indent=1))
     for name in ("snapshot.json",):
         source = arguments.design_run_dir / name
@@ -388,6 +533,8 @@ def mode_fit(arguments):
     """One rehearsal dataset: simulate from the truth, fit, compare with the truth."""
     rehearsal_dir = arguments.rehearsal_dir
     settings = json.loads((rehearsal_dir / "run.json").read_text())
+    if "incoherent_scale" in settings and not settings["incoherent_scale_checks"]["passed"]:
+        raise SystemExit(f"{rehearsal_dir}: the checks of the scaled truth did not pass ({settings['incoherent_scale_checks']}); no fit")
     selection = settings["selection"]
     label = ("exact" if arguments.exact else f"d{arguments.dataset}") + f"_{arguments.settings}"
     if arguments.truth != "model":
@@ -460,7 +607,9 @@ def mode_fit(arguments):
     # coherent errors and incoherent weights, not the truth of the data (its widths are not defined in the model)
     for name, folder in [("design prior", Path(settings["design_run_dir"])), ("truth" if arguments.truth == "model" else "rank-4 truth", rehearsal_dir)]:
         path = folder / "points" / f"{design_label}.npz"
-        if path.exists():
+        # only widths of the same circuits: a folder set up with --design-seed has another draw than the design run's
+        same_circuits = path.exists() and json.loads(path.with_suffix(".json").read_text()).get("design_seed") == settings["design_seed"]
+        if same_circuits:
             # widths at m_run; at F times the shots divided by sqrt(F) (module docstring: approximate for van Trees)
             sigma = np.load(path)["element_van_trees_at_run"][0] / np.sqrt(arguments.shot_factor)
             predictions[name] = dict(predicted_within_delta=ddd.fraction_within(sigma, delta),
@@ -617,6 +766,9 @@ def main():
     setup.add_argument("--design", type=int, nargs=2, metavar=("N", "L"),
                        help="rehearse this design instead of the selected one (needs its x2 evaluation in the design run)")
     setup.add_argument("--copy-truth-from", type=Path, help="rehearsal folder with the same settings whose truth and tau_0 to copy")
+    setup.add_argument("--incoherent-scale", type=float,
+                       help="A1: scale the incoherent part of every gate of the copied truth by this factor (needs --copy-truth-from)")
+    setup.add_argument("--design-seed", type=int, help="A2: draw the circuits with this design seed instead of the design run's")
     fit = sub.add_parser("fit", help="one rehearsal fit")
     fit.add_argument("--rehearsal-dir", type=Path, required=True)
     fit.add_argument("--dataset", type=int, required=True)
@@ -640,6 +792,8 @@ def main():
                            help="replicate index r (sampling seed 5000 + 10000 (F - 1) + 100 k + r; F the source's shot factor)")
     bootstrap.add_argument("--keep-trajectory", action="store_true", help="store the Kraus operators after every Kraus block")
     arguments = parser.parse_args()
+    if arguments.mode == "setup" and arguments.incoherent_scale is not None and (arguments.copy_truth_from is None or arguments.incoherent_scale <= 0):
+        parser.error("--incoherent-scale needs --copy-truth-from (the truth to scale) and a positive factor")
     if arguments.mode == "fit" and (arguments.shot_factor < 1 or (arguments.exact and arguments.shot_factor != 1)):
         parser.error("--shot-factor must be a whole number >= 1, and is not combined with --exact (with exact data it "
                      "would only rescale the cost, and with it the stopping rule in nats)")

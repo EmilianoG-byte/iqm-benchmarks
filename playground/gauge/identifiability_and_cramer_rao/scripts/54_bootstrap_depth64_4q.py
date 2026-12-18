@@ -59,6 +59,28 @@ Post hoc, added 2026-12-16 after R4 failed (FOUR_QUBIT_DEVICE 7.28): noise and s
 Second figure figures/4q_bootstrap_depth64_noise.png: (a) the variance split per class next to the bootstrap width;
 (b) coverage by kind of error bar.
 
+Post hoc, added 2026-12-16 (FOUR_QUBIT_DEVICE 7.28): the reported quantities and four error-bar recipes.
+- Per gate: entanglement infidelity 1 - tr(R_t^T R)/d^2 (for Clifford targets a function of the survival entries only)
+  and total Pauli decay -tr L, for the truth, the estimate and the plain class correction.
+- Recipes, each a centre and a width, scored by z = (centre - truth) / width:
+    SD               estimate, bootstrap standard deviation (about the replicates' mean);
+    RMSE             estimate, bootstrap root-mean-square deviation about the estimate, sqrt(mean (q* - q_hat)^2): the
+                     bootstrap estimate of the mean squared error, variance plus bias squared;
+    corrected RMSE   plain class correction, the same RMSE;
+    pooled RMSE      estimate, RMSE relative to q_hat pooled over the eight one-qubit gates (CZ-CZ: its own RMSE).
+- Pauli decay rates gamma_P: median relative error per gate, and per gate the share of rates within 1.96 widths with
+  the relative SD or RMSE pooled over that gate's 255 rates and the replicates.
+- Error generator by part (coherent = antisymmetric, incoherent off-diagonal = symmetric without the diagonal): rms
+  error against the replicates' rms deviation about the estimate.
+- Element coverage with class-pooled SD and RMSE widths, before and after the plain class correction.
+Third figure figures/4q_bootstrap_depth64_fidelity.png: (a) infidelity per gate over the truth's with 1.96-width error
+bars; (b) z per gate for the four recipes.
+
+Post hoc, added 2026-12-17 (FOUR_QUBIT_DEVICE 7.28): is the per-gate pattern the gates' or the design draw's?
+- Per-gate infidelity ratio at about 1e7 in the source and in INDEPENDENT_FITS, against each gate's number of occurrences
+  in that fit's circuits (N, L_max, design seed of its run.json); the replicates' per-gate shift against the counts.
+- The small Choi eigenvalues of truth and estimate per gate (where in the spectrum the decay excess sits).
+
 Outputs: tables on stdout and figures/4q_bootstrap_depth64.png:
 (a) bootstrap excess against actual excess of the incoherent weight, per gate;
 (b) total Pauli decay -tr L per gate over the truth's: uncorrected, plain class correction, slope-aware (one-qubit);
@@ -88,6 +110,9 @@ DEFAULT_DESIGN_RUN_DIRECTORY = STUDY_DIRECTORY / "data" / "design_4q" / "2026-12
 DEFAULT_SOURCE = "d0_T3_m10x_fz1"
 FIGURE_PATH = STUDY_DIRECTORY / "figures" / "4q_bootstrap_depth64.png"
 NOISE_FIGURE_PATH = STUDY_DIRECTORY / "figures" / "4q_bootstrap_depth64_noise.png"
+FIDELITY_FIGURE_PATH = STUDY_DIRECTORY / "figures" / "4q_bootstrap_depth64_fidelity.png"
+PTM_DIMENSION = 256                              # Pauli transfer matrices are 256 x 256 at four qubits
+RECIPES = ("SD", "RMSE", "corrected RMSE", "pooled RMSE")
 # Independent fits of the same truth at about 1e7 shots on other circuits (post hoc split into noise and systematic parts)
 INDEPENDENT_FITS = {
     "(2300, 40), 4300 shots": STUDY_DIRECTORY / "data" / "rehearsal_4q" / "2026-12-03_provisional" / "fits" / "d0_T3_m10x_fz1.npz",
@@ -246,7 +271,7 @@ def analyse(depth_directory, source_name, design_run_directory):
                 generators=generator_ratios(np.asarray(truth_elements), errors_by_version, target_matrices),
                 trajectories=weight_trajectories(source, gates["truth_weight"]),
                 readings=readings(shifts, coverages), errors_by_version=errors_by_version, sigma=sigma, corrected_sigma=corrected_sigma,
-                signs=signs, classes=classes)
+                signs=signs, classes=classes, truth_elements=np.asarray(truth_elements), target_matrices=target_matrices)
 
 
 def print_tables(result):
@@ -483,6 +508,213 @@ def plot_noise_and_systematic(post_hoc):
     print(f"figure: {NOISE_FIGURE_PATH}")
 
 
+def gate_quantities(elements, target_matrices):
+    """Per gate: entanglement infidelity 1 - tr(R_t^T R)/d^2, total Pauli decay -tr L, and the error generator L."""
+    matrices = accuracy.full_transfer_matrices(elements)
+    generator = accuracy.error_generators(matrices, target_matrices)
+    infidelity = 1 - np.einsum("gki,gki->g", target_matrices, matrices) / PTM_DIMENSION
+    return dict(infidelity=infidelity, decay_total=-np.trace(generator, axis1=1, axis2=2), generator=generator)
+
+
+def recipe_scores(truth_value, estimate_value, corrected_value, replicate_values):
+    """Centres, widths and z = (centre - truth) / width per gate for the RECIPES (module docstring); arrays over gates."""
+    deviations = replicate_values - estimate_value
+    standard_deviation = replicate_values.std(axis=0, ddof=1)
+    root_mean_square = np.sqrt(np.mean(deviations ** 2, axis=0))
+    one_qubit = slice(0, NUM_ONE_QUBIT_GATES)
+    pooled = root_mean_square.copy()
+    pooled[one_qubit] = np.sqrt(np.mean((deviations[:, one_qubit] / estimate_value[one_qubit]) ** 2)) * estimate_value[one_qubit]
+    centres_and_widths = {"SD": (estimate_value, standard_deviation), "RMSE": (estimate_value, root_mean_square),
+                          "corrected RMSE": (corrected_value, root_mean_square), "pooled RMSE": (estimate_value, pooled)}
+    return {recipe: dict(centre=centre, width=width, z=(centre - truth_value) / width) for recipe, (centre, width) in centres_and_widths.items()}
+
+
+def reported_quantities(result):
+    """The post hoc reported quantities and error-bar recipes of the module docstring (added 2026-12-16)."""
+    target_matrices, truth_elements = result["target_matrices"], result["truth_elements"]
+    source_errors = result["source"]["arrays"]["errors"]
+    replicate_errors = np.array([replicate["arrays"]["errors_from_source"] for replicate in result["source"]["replicates"]])
+    estimate_elements = truth_elements + source_errors
+    truth = gate_quantities(truth_elements, target_matrices)
+    estimate = gate_quantities(estimate_elements, target_matrices)
+    corrected = gate_quantities(truth_elements + result["errors_by_version"]["plain"], target_matrices)
+    replicates = [gate_quantities(estimate_elements + errors, target_matrices) for errors in replicate_errors]
+    per_gate = {}
+    for quantity in ("infidelity", "decay_total"):
+        replicate_values = np.array([replicate[quantity] for replicate in replicates])
+        per_gate[quantity] = dict(truth=truth[quantity], estimate=estimate[quantity], corrected=corrected[quantity],
+                                  recipes=recipe_scores(truth[quantity], estimate[quantity], corrected[quantity], replicate_values))
+
+    # Pauli decay rates gamma_P = -L_PP, P != identity
+    diagonal = np.arange(1, PTM_DIMENSION)
+    rates = lambda generator: -generator[:, diagonal, diagonal]
+    truth_rates, estimate_rates = rates(truth["generator"]), rates(estimate["generator"])
+    replicate_relative = np.array([rates(replicate["generator"]) / estimate_rates - 1 for replicate in replicates])
+    relative_sd = np.sqrt(replicate_relative.var(axis=0, ddof=1).mean(axis=1))
+    relative_rmse = np.sqrt(np.mean(replicate_relative ** 2, axis=(0, 2)))
+    rate_error = estimate_rates / truth_rates - 1
+    within = lambda relative_width: np.mean(np.abs(estimate_rates - truth_rates) <= accuracy.Z_95 * relative_width[:, None] * estimate_rates, axis=1)
+    pauli_rates = dict(median_relative_error=np.median(rate_error, axis=1), relative_sd=relative_sd, relative_rmse=relative_rmse,
+                       coverage_sd=within(relative_sd), coverage_rmse=within(relative_rmse))
+
+    # error generator by part
+    off_diagonal = np.ones((PTM_DIMENSION, PTM_DIMENSION), dtype=bool)
+    np.fill_diagonal(off_diagonal, False)
+    off_diagonal[0, :] = off_diagonal[:, 0] = False
+    split_parts = lambda matrix: {"coherent (antisymmetric)": 0.5 * (matrix - np.transpose(matrix, (0, 2, 1))),
+                                  "incoherent off-diagonal (symmetric)": 0.5 * (matrix + np.transpose(matrix, (0, 2, 1))) * off_diagonal}
+    actual_parts = split_parts(estimate["generator"] - truth["generator"])
+    replicate_parts = [split_parts(replicate["generator"] - estimate["generator"]) for replicate in replicates]
+    generator_parts = {name: dict(actual=float(np.sqrt(np.mean(actual ** 2))),
+                                  bootstrap=float(np.sqrt(np.mean([np.mean(parts[name] ** 2) for parts in replicate_parts]))))
+                       for name, actual in actual_parts.items()}
+
+    # element coverage with class-pooled SD and RMSE widths
+    sigma, classes = result["sigma"], result["classes"]
+    element_coverage = {}
+    for version in ("uncorrected", "plain"):
+        for name, mask in classes.items():
+            widths = dict(SD=np.sqrt((replicate_errors[:, mask].var(axis=0, ddof=1) / sigma[mask] ** 2).mean()),
+                          RMSE=np.sqrt((replicate_errors[:, mask] ** 2 / sigma[mask] ** 2).mean()))
+            for width_name, width in widths.items():
+                element_coverage[(version, name, width_name)] = float(np.mean(
+                    np.abs(result["errors_by_version"][version][mask]) <= accuracy.Z_95 * width * sigma[mask]))
+    return dict(per_gate=per_gate, pauli_rates=pauli_rates, generator_parts=generator_parts, element_coverage=element_coverage,
+                num_replicates=len(replicates))
+
+
+def print_reported_quantities(reported):
+    """Tables of the reported quantities and the error-bar recipes."""
+    print(f"\nPOST HOC (2026-12-16): reported quantities and error-bar recipes (R = {reported['num_replicates']})")
+    for quantity, scale, unit in (("infidelity", 1e3, "entanglement infidelity, 1e-3"), ("decay_total", 1.0, "total Pauli decay -tr L")):
+        rows = reported["per_gate"][quantity]
+        print(f"{unit}: truth, estimate (ratio), corrected (ratio); widths SD / RMSE; z for " + ", ".join(RECIPES))
+        for gate, label in enumerate(GATE_LABELS):
+            truth, estimate, corrected = rows["truth"][gate], rows["estimate"][gate], rows["corrected"][gate]
+            print(f"  {label:7s} {scale * truth:7.3f} {scale * estimate:7.3f} ({estimate / truth:.3f}) {scale * corrected:7.3f} ({corrected / truth:.3f})"
+                  f"  SD {scale * rows['recipes']['SD']['width'][gate]:.3f} RMSE {scale * rows['recipes']['RMSE']['width'][gate]:.3f}  z "
+                  + " ".join(f"{rows['recipes'][recipe]['z'][gate]:+5.1f}" for recipe in RECIPES))
+        one_qubit = slice(0, NUM_ONE_QUBIT_GATES)
+        rms_relative = lambda values: np.sqrt(np.mean((values[one_qubit] / rows["truth"][one_qubit] - 1) ** 2))
+        print(f"  one-qubit rms relative error: estimate {rms_relative(rows['estimate']):.3f}, corrected {rms_relative(rows['corrected']):.3f}; "
+              f"gates with |z| <= 1.96 out of 9: " + ", ".join(f"{recipe} {int(np.sum(np.abs(rows['recipes'][recipe]['z']) <= accuracy.Z_95))}"
+                                                                for recipe in RECIPES))
+    rates = reported["pauli_rates"]
+    print("Pauli decay rates per gate: median relative error; relative SD / RMSE; share within 1.96 SD / 1.96 RMSE")
+    for gate, label in enumerate(GATE_LABELS):
+        print(f"  {label:7s} {rates['median_relative_error'][gate]:+.3f}   {rates['relative_sd'][gate]:.3f} / {rates['relative_rmse'][gate]:.3f}   "
+              f"{100 * rates['coverage_sd'][gate]:.0f} / {100 * rates['coverage_rmse'][gate]:.0f} %")
+    print("error generator by part, rms over entries and gates (1e-3): actual / bootstrap rms about the estimate")
+    print("  " + "   ".join(f"{name} {1e3 * row['actual']:.4f} / {1e3 * row['bootstrap']:.4f} ({row['actual'] / row['bootstrap']:.2f})"
+                            for name, row in reported["generator_parts"].items()))
+    print("element coverage with class-pooled widths, SD / RMSE:")
+    for version in ("uncorrected", "plain"):
+        print(f"  {version:12s} " + "   ".join(f"{name} {100 * reported['element_coverage'][(version, name, 'SD')]:.1f} / "
+                                              f"{100 * reported['element_coverage'][(version, name, 'RMSE')]:.1f}%" for name in SPLIT_CLASS_NAMES))
+
+
+def plot_reported_quantities(reported):
+    """Third figure: (a) infidelity per gate over the truth's with 1.96-width bars; (b) z per gate for every recipe."""
+    figure, (ratio_axis, z_axis) = plt.subplots(1, 2, figsize=(10, 3.6), gridspec_kw=dict(wspace=0.28))
+    rows = reported["per_gate"]["infidelity"]
+    positions = np.arange(len(GATE_LABELS))
+    styles = [("SD", rows["estimate"], SECONDARY_INK, "o", "estimate ± 1.96 bootstrap SD"),
+              ("RMSE", rows["estimate"], BLUE, "s", "estimate ± 1.96 bootstrap RMSE"),
+              ("corrected RMSE", rows["corrected"], GREEN, "D", "class-corrected ± 1.96 bootstrap RMSE")]
+    for offset, (recipe, centre, color, marker, label) in zip((-0.22, 0.0, 0.22), styles):
+        width = rows["recipes"][recipe]["width"]
+        ratio_axis.errorbar(positions + offset, centre / rows["truth"], yerr=accuracy.Z_95 * width / rows["truth"], linestyle="none",
+                            marker=marker, color=color, markeredgecolor="white", markeredgewidth=0.6, markersize=6, elinewidth=1.4,
+                            capsize=0, label=label)
+    ratio_axis.axhline(1, color=INK, lw=0.9)
+    ratio_axis.set_xticks(positions, GATE_LABELS, rotation=60, ha="right", rotation_mode="anchor", fontsize=6.5)
+    ratio_axis.grid(axis="x", visible=False)
+    ratio_axis.set_ylabel("entanglement infidelity / truth")
+    ratio_axis.set_title(f"(a) Infidelity per gate (R = {reported['num_replicates']})")
+    ratio_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2)
+
+    recipe_styles = {"SD": (SECONDARY_INK, "o"), "RMSE": (BLUE, "s"), "corrected RMSE": (GREEN, "D"), "pooled RMSE": (ORANGE, "^")}
+    for offset, recipe in zip((-0.27, -0.09, 0.09, 0.27), RECIPES):
+        color, marker = recipe_styles[recipe]
+        z_axis.plot(positions + offset, rows["recipes"][recipe]["z"], linestyle="none", marker=marker, color=color,
+                    markeredgecolor="white", markeredgewidth=0.6, markersize=6, label=recipe)
+    z_axis.axhspan(-accuracy.Z_95, accuracy.Z_95, color=GRID, alpha=0.6, lw=0)
+    z_axis.axhline(0, color=INK, lw=0.9)
+    z_axis.set_yscale("symlog", linthresh=4)
+    tick_values = [-20, -10, -4, -2, 0, 2, 4, 10]
+    z_axis.set_yticks(tick_values, [str(value) for value in tick_values])
+    z_axis.set_ylim(-35, 15)
+    z_axis.set_xticks(positions, GATE_LABELS, rotation=60, ha="right", rotation_mode="anchor", fontsize=6.5)
+    z_axis.grid(axis="x", visible=False)
+    z_axis.set_ylabel("(centre − truth) / width, linear within ±4")
+    z_axis.set_title("(b) Error in units of the error bar; shaded ±1.96")
+    z_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=4)
+    figure.savefig(FIDELITY_FIGURE_PATH, dpi=200, bbox_inches="tight")
+    print(f"figure: {FIDELITY_FIGURE_PATH}")
+
+
+def small_choi_eigenvalues(kraus):
+    """Per gate, the non-zero Choi eigenvalues below the largest, in decreasing order: for Kraus rank r these are the
+    eigenvalues of the r x r Gram matrix tr(K_i^dagger K_j)/d (raw operators, as for the incoherent weight)."""
+    gram = np.einsum("giab,gjab->gij", kraus.conj(), kraus) / kraus.shape[-1]
+    return np.sort(np.linalg.eigvalsh(gram), axis=1)[:, ::-1][:, 1:]
+
+
+def gate_occurrences(rehearsal_directory):
+    """Number of times each gate occurs in the circuits of a rehearsal folder's design (N, L_max and design seed of run.json)."""
+    settings = json.loads((rehearsal_directory / "run.json").read_text())
+    selection = settings["selection"]
+    sequences = rehearsal.design_sequences_dict(NUM_GATES, selection["N"], selection["L_max"], settings["design_seed"])["gate_indices"]
+    return np.bincount(np.concatenate([np.asarray(sequence, dtype=int) for sequence in sequences]), minlength=NUM_GATES)
+
+
+def design_and_spectrum_checks(result, depth_directory):
+    """Post hoc checks of 2026-12-17: the per-gate infidelity ratio at about 1e7 shots in the source and the independent fits
+    against each gate's number of occurrences in its design; the replicates' per-gate infidelity shift against the counts;
+    the small Choi eigenvalues of truth and estimate per gate."""
+    target_matrices, truth_elements = result["target_matrices"], result["truth_elements"]
+    truth_infidelity = gate_quantities(truth_elements, target_matrices)["infidelity"]
+    fits = {f"source ({depth_directory.name})": (depth_directory, result["source"]["arrays"]["errors"])}
+    for label, path in INDEPENDENT_FITS.items():
+        if path.exists():
+            fits[label] = (path.parent.parent, np.load(path)["errors"])
+    one_qubit = slice(0, NUM_ONE_QUBIT_GATES)
+    rows = {}
+    for label, (directory, errors) in fits.items():
+        ratio = gate_quantities(truth_elements + errors, target_matrices)["infidelity"] / truth_infidelity
+        counts = gate_occurrences(directory).astype(float)
+        rows[label] = dict(ratio=ratio, counts=counts, between_gate_sd=float(ratio[one_qubit].std(ddof=1)),
+                           count_spread=float(counts[one_qubit].std(ddof=1) / counts[one_qubit].mean()),
+                           correlation=float(np.corrcoef(ratio[one_qubit], counts[one_qubit])[0, 1]))
+    source_label = next(iter(rows))
+    estimate_elements = truth_elements + result["source"]["arrays"]["errors"]
+    estimate_infidelity = gate_quantities(estimate_elements, target_matrices)["infidelity"]
+    replicate_shift = np.mean([gate_quantities(estimate_elements + replicate["arrays"]["errors_from_source"], target_matrices)["infidelity"]
+                               for replicate in result["source"]["replicates"]], axis=0) - estimate_infidelity
+    pattern_correlations = {label: float(np.corrcoef(rows[source_label]["ratio"][one_qubit], row["ratio"][one_qubit])[0, 1])
+                            for label, row in rows.items() if label != source_label}
+    truth_kraus = np.load(depth_directory / "priors" / "x2.npz")["kraus"]
+    return dict(rows=rows, pattern_correlations=pattern_correlations,
+                replicate_shift_count_correlation=float(np.corrcoef(replicate_shift[one_qubit], rows[source_label]["counts"][one_qubit])[0, 1]),
+                truth_eigenvalues=small_choi_eigenvalues(truth_kraus),
+                estimate_eigenvalues=small_choi_eigenvalues(result["source"]["arrays"]["estimate_kraus"]))
+
+
+def print_design_and_spectrum_checks(checks):
+    """Tables of the design and spectrum checks."""
+    print("\nPOST HOC (2026-12-17): per-gate infidelity ratio against the gates' occurrences in each design")
+    for label, row in checks["rows"].items():
+        print(f"  {label:34s} one-qubit ratios {np.round(row['ratio'][:NUM_ONE_QUBIT_GATES], 3)}  between-gate SD {row['between_gate_sd']:.3f}  "
+              f"CZ–CZ {row['ratio'][-1]:.3f}")
+        print(f"  {'':34s} occurrences {row['counts'].astype(int).tolist()}  one-qubit spread {100 * row['count_spread']:.1f} %  "
+              f"correlation ratio vs occurrences {row['correlation']:+.2f}")
+    print("  correlation of the one-qubit pattern with the source's: "
+          + ", ".join(f"{label} {value:+.2f}" for label, value in checks["pattern_correlations"].items()))
+    print(f"  replicates' per-gate infidelity shift vs the source design's occurrences: {checks['replicate_shift_count_correlation']:+.2f}")
+    print("small Choi eigenvalues (1e-3), truth -> estimate:")
+    for gate, label in enumerate(GATE_LABELS):
+        print(f"  {label:7s} {np.round(1e3 * checks['truth_eigenvalues'][gate], 3)} -> {np.round(1e3 * checks['estimate_eigenvalues'][gate], 3)}")
+
 def plot(result):
     """The four panels of the module docstring, saved to FIGURE_PATH."""
     plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
@@ -573,6 +805,10 @@ def main():
         post_hoc = noise_and_systematic(result)
         print_noise_and_systematic(post_hoc)
         plot_noise_and_systematic(post_hoc)
+        reported = reported_quantities(result)
+        print_reported_quantities(reported)
+        plot_reported_quantities(reported)
+        print_design_and_spectrum_checks(design_and_spectrum_checks(result, arguments.depth_dir))
 
 
 if __name__ == "__main__":

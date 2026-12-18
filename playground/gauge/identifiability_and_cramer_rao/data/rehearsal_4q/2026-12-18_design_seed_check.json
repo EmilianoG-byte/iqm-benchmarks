@@ -1,0 +1,66 @@
+{
+ "rule": "first seed with |corr(counts, seed-0 counts)| < 0.3 over the one-qubit gates",
+ "design": {
+  "N": 2300,
+  "L_max": 64
+ },
+ "seed_0_counts": [
+  8563,
+  8459,
+  8599,
+  8615,
+  8388,
+  8577,
+  8537,
+  8366,
+  8367
+ ],
+ "tried": [
+  {
+   "design_seed": 1,
+   "counts": [
+    8587,
+    8321,
+    8537,
+    8490,
+    8382,
+    8493,
+    8695,
+    8428,
+    8538
+   ],
+   "correlation_with_seed_0": 0.5734865924753888
+  },
+  {
+   "design_seed": 2,
+   "counts": [
+    8490,
+    8332,
+    8483,
+    8412,
+    8757,
+    8346,
+    8607,
+    8611,
+    8433
+   ],
+   "correlation_with_seed_0": -0.5833119547397605
+  },
+  {
+   "design_seed": 3,
+   "counts": [
+    8424,
+    8422,
+    8471,
+    8467,
+    8551,
+    8629,
+    8560,
+    8438,
+    8509
+   ],
+   "correlation_with_seed_0": 0.13639504824787507
+  }
+ ],
+ "chosen_design_seed": 3
+}

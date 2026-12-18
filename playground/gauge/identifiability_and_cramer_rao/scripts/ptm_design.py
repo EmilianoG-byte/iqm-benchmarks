@@ -399,6 +399,46 @@ def controlled_rank_gate_set(gate_set, rank, seed=0):
     return jnp.asarray(out), jnp.asarray(povm), jnp.asarray(state)
 
 
+def scale_incoherent_part(kraus, factor):
+    """Kraus operators with the incoherent part of every gate scaled by `factor`, the unitary part kept
+    (UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md, avenue A1).
+
+    Construction, gate by gate:
+    1. canonical Kraus operators (`canonical_kraus`): the dominant K_0 and the small K_1, ..., K_{r-1}, orthogonal in the
+       Hilbert-Schmidt inner product, with normalized Choi eigenvalues mu_k = |K_k|^2 / d;
+    2. K_i -> sqrt(factor) K_i for i >= 1, so that S = sum_{i >= 1} K_i^dagger K_i -> factor S;
+    3. K_0 = U_0 |K_0| (polar decomposition) -> U_0 sqrt(I - factor S).
+
+    The new set is trace preserving: K_0^dagger K_0 + factor S = I. Its rank is unchanged and U_0 is kept exactly. The
+    new operators are no longer exactly orthogonal (K_0 changed), so the small Choi eigenvalues equal factor mu_i only up
+    to a correction of second order in the incoherent weight; script 35 setup measures it (relative 5e-8 on the x2
+    rehearsal truth, 2026-12-18).
+
+    Args:
+        kraus: Kraus operators, shape (num_gates, rank, d, d).
+        factor: the scale k > 0 of the incoherent part. Requires factor S <= I for every gate.
+
+    Returns:
+        Kraus operators of the same shape (canonical order: dominant first).
+
+    Raises:
+        ValueError: if I - factor S is not positive semidefinite for some gate.
+    """
+    canonical = np.asarray(canonical_kraus(kraus)[0])
+    dimension = canonical.shape[-1]
+    scaled = np.empty_like(canonical)
+    for gate in range(canonical.shape[0]):
+        small = np.sqrt(factor) * canonical[gate, 1:]
+        remainder = np.eye(dimension) - np.einsum("rba,rbc->ac", small.conj(), small)
+        eigenvalues, eigenvectors = np.linalg.eigh(remainder)
+        if eigenvalues.min() < 0:
+            raise ValueError(f"gate {gate}: I - k S has eigenvalue {eigenvalues.min():.2e} < 0 at k = {factor}")
+        left, _, right = np.linalg.svd(canonical[gate, 0])
+        scaled[gate, 0] = (left @ right) @ (eigenvectors * np.sqrt(eigenvalues)) @ eigenvectors.conj().T
+        scaled[gate, 1:] = small
+    return scaled
+
+
 # ---------------------------------------------------------------- warm starts and the optimizer certificate (OPTIMIZATION.md)
 
 def retract_to_model(kraus, povm, state):

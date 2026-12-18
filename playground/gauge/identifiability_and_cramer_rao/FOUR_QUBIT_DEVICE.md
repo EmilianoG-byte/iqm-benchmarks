@@ -17,7 +17,7 @@ Companion to [TRANSFERABILITY.md](TRANSFERABILITY.md), [VALIDITY.md](VALIDITY.md
 4. [Stages and checkpoints](#4-stages-and-checkpoints)
 5. [Compute, files, verification, risks](#5-compute-files-verification-risks)
 6. [Checkpoint 1: design scan](#6-checkpoint-1-design-scan) — done 2026-12-04; D2: (2300, 40)
-7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio; their results (7.24, 2026-12-13): shots and depth combine, the one-qubit ratio is 1.10 at (2300, 64) and $10^7$ shots (coverage 41 %), as the product form predicted; a second dataset confirms the depth effect; CZ–CZ is unchanged by depth (0.906 against 0.903) and its information does not saturate first (both peak at about 96–128), so the noisiest-gate hypothesis is not supported; the per-gate pattern belongs to the gates, not the circuit set (corrects 7.22); what the Fisher information says about deeper designs (7.25, 2026-12-13): $\delta$ is not binding at any depth, every quantity saturates at about 96–128 (×2), and the survival entries' van Trees widths are set by the prior; whether (2300, 64) at 4300 shots is enough (7.26, 2026-12-13): every element within $\delta$, 99.6 % of them with honest error bars, the coherent part of the error generators fine, but the decay rates 10 % high (one-qubit) and 9 % low (CZ–CZ); the 10× coverages since 7.17 used too-narrow widths; one shift per gate class would correct the decay, but CZ–CZ's has no estimator yet; the plan of the bootstrap at (2300, 64) and $10^7$ shots, four replicates first, the start of the 20 for the experimental side (7.27, prepared 2026-12-15); its first four replicates (7.28, 2026-12-16): the bootstrap sees both shifts at $10^7$ (one-qubit share 0.72, CZ–CZ 0.59), the class correction brings the decay totals to 1.03 and 0.96 and one-qubit survival coverage to 94 %, but its widths are the noise only: every element error carries a systematic part of about 0.4σ that repeats across independent datasets, so bootstrap error bars cover 92 % (other entries) and 64–78 % (survival); a per-element bias correction makes it worse
+7. [Checkpoint 2: rehearsal](#7-checkpoint-2-rehearsal) — results 2026-12-05; decided: D3 go to the device, D1 $B = 50$ on 4 × 2 cores; diagnostic fits deferred (7.8); tests A and B with truths outside the model, results 2026-12-06: both pass; the estimated state is pure in every fit (7.9): an optimizer trap, analysed with remedies in [STATE_COLLAPSE.md](STATE_COLLAPSE.md); the four fits re-run with the remedy, freeze (7.10, 2026-12-07): trap gone, gate results and decisions unchanged; the two diagnostic fits (7.11, 2026-12-08): the one-qubit bias is not the optimizer, falls as $1/\sqrt m$ (about 2σ per gate), cannot be removed by design within the budget, R6 required; plan of the bootstrap check of R6 (7.12); why more circuits resolve the rates better, the 2σ rule does not hold at two qubits, proposed design evaluations, and the untested ×1 truth (7.13); what the design criterion certifies and misses, and the plan: [ONE_QUBIT_BIAS_PLAN.md](ONE_QUBIT_BIAS_PLAN.md); the bootstrap check (7.14, 2026-12-08): partial, it captures 63 % of the one-qubit bias because the bias shrinks with the source's incoherent weight; a slope-aware correction brings the one-qubit mean to 0.97 (post hoc); single gates stay uncertain by 25–30 %; the designs with more circuits (7.15, 2026-12-09): $\bar u$ rises only to 1.90 and 2.06 at (3500, 40) and (4600, 40), predicted ratio 1.36 and 1.33, so keep (2300, 40); the one-qubit bias at larger shot budgets, up to $10^7$ (7.16); part 1 (7.17, 2026-12-09): at 5× the shots the ratio is 1.222, as predicted, but the excess stays at 2.3σ and CZ–CZ is 3σ low, so more shots do not fix the error bars; part 2 (7.18, 2026-12-10): at $10^7$ shots 1.16–1.17 at both designs, the bias follows $M^{-0.40}$ in the total shots regardless of design (rule refuted), CZ–CZ stays 10 % low, 1.10 would need $3.5\times10^7$; the truth-start test (7.19, prepared 2026-12-10); its results (7.20, 2026-12-10): the estimator, in all three pairs: started at the truth, the fit walks to the same biased maximum (ΔD = 0, +14, −111), and the one-qubit excess appears with SPAM held at the truth; the depth test and the stopping-rule check (7.21, prepared 2026-12-10); their results (7.22, 2026-12-11): deeper helps, far more than predicted: the one-qubit ratio is 1.82, 1.42 and 1.24 at $L_{\max}$ = 24, 40 and 64 (excess ∝ $L_{\max}^{-1.27}$), so (2300, 64) at $10^6$ shots matches (2300, 40) at $4\times10^6$; CZ–CZ is not helped, coverage reaches 57 %; a 10× stricter stopping rule moves the end points by at most 0.016: not the stopping rule; the device budget raised to about $10^7$ shots, and the plan for depth and shots together, a second dataset at depth 64, Fisher evaluations at depth 96 and 128, and whether CZ–CZ gets worse with depth (7.23, prepared 2026-12-12): CZ–CZ stays about 10 % low from $10^6$ to $10^7$ shots, so it gets worse relative to its shrinking error bar, not in ratio; their results (7.24, 2026-12-13): shots and depth combine, the one-qubit ratio is 1.10 at (2300, 64) and $10^7$ shots (coverage 41 %), as the product form predicted; a second dataset confirms the depth effect; CZ–CZ is unchanged by depth (0.906 against 0.903) and its information does not saturate first (both peak at about 96–128), so the noisiest-gate hypothesis is not supported; the per-gate pattern belongs to the gates, not the circuit set (corrects 7.22); what the Fisher information says about deeper designs (7.25, 2026-12-13): $\delta$ is not binding at any depth, every quantity saturates at about 96–128 (×2), and the survival entries' van Trees widths are set by the prior; whether (2300, 64) at 4300 shots is enough (7.26, 2026-12-13): every element within $\delta$, 99.6 % of them with honest error bars, the coherent part of the error generators fine, but the decay rates 10 % high (one-qubit) and 9 % low (CZ–CZ); the 10× coverages since 7.17 used too-narrow widths; one shift per gate class would correct the decay, but CZ–CZ's has no estimator yet; the plan of the bootstrap at (2300, 64) and $10^7$ shots, four replicates first, the start of the 20 for the experimental side (7.27, prepared 2026-12-15); its first four replicates (7.28, 2026-12-16): the bootstrap sees both shifts at $10^7$ (one-qubit share 0.72, CZ–CZ 0.59), the class correction brings the decay totals to 1.03 and 0.96 and one-qubit survival coverage to 94 %, but its widths are the noise only: every element error carries a systematic part of about 0.4σ that repeats across independent datasets, so bootstrap error bars cover 92 % (other entries) and 64–78 % (survival); a per-element bias correction makes it worse; update (2026-12-17): the fidelities inherit the bias (at most 0.1 percentage points, but 0.4–24 bootstrap SDs) and the ranking of the one-qubit gates is mostly bias; the bootstrap RMSE about the estimate, which includes the bias, covers 8 of 9 gates (preliminary, to validate); the per-gate pattern may be the design draw's rather than the gates' (corrects 7.24); continued in [UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md](UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md) (2026-12-18)
 8. [Checkpoint 3: device](#8-checkpoint-3-device)
 
 ---
@@ -2247,7 +2247,7 @@ Post hoc, not pre-registered:
 - **R1 fails:** the 7.14 correction does not carry over to $10^7$. The one-qubit decay is then reported with a rehearsal-based systematic.
 - **Either way,** after this checkpoint the remaining 16 replicates run for the experimental side.
 
-### 7.28 Results of the bootstrap at (2300, 64) and $10^7$ shots (2026-12-16)
+### 7.28 Results of the bootstrap at (2300, 64) and $10^7$ shots (2026-12-16; updated 2026-12-17)
 
 **Runs.** First batch of 7.27: replicates $r = 0$–3 of `N2300_L64/fits/d0_T3_m10x_fz1`, Baldur 2026-12-15/16, launcher step `boot64`, data in commit c1c830b.
 - Each fit took 7.44–7.53 h on 2 cores, 20 outer iterations (the cap), 8.6–8.7 GB. The prediction was 7–9 h.
@@ -2292,7 +2292,7 @@ Post hoc, not pre-registered:
 - **Post hoc, per gate.** The per-gate shifts of the survival entries vary much more in the source than in the bootstrap.
   - Between-gate standard deviation (SD): $0.317\times10^{-3}$ in the source. One replicate's noise per gate is $0.158\times10^{-3}$, inside 7.27's prediction of 0.12–0.16.
   - Over the one-qubit gates the actual and bootstrap shifts correlate at −0.21. Ry QB1, for example, is +1.05 actual and +0.25 bootstrap.
-  - So the source's per-gate pattern is mostly systematic: $\sqrt{0.317^2-0.158^2} = 0.275\times10^{-3}$ per gate [Derived]. This agrees with 7.24, where the pattern repeated across depths (correlation 0.92).
+  - So the source's per-gate pattern is mostly systematic: $\sqrt{0.317^2-0.158^2} = 0.275\times10^{-3}$ per gate [Derived]. It repeats across depths (correlation 0.92, 7.24), but whether it belongs to the gates or to the design draw is open (update of 2026-12-17 below).
 
 **Why R4 fails: the errors have a systematic part that the bootstrap cannot see** (post hoc).
 
@@ -2324,7 +2324,7 @@ Post hoc, not pre-registered:
 - **Mechanism: open.** By its behaviour the systematic part is the estimator's: it is the same from the truth start, as the decay shift was in 7.20. It depends on the truth, and so the bootstrap reproduces it only in part. The bootstrap's truth is the estimate, whose small eigenvalues and decay are already shifted [Inferred, hypothesis].
 - **A per-element bias correction makes it worse.** The basic bootstrap interval is centred at $2\hat\theta - \overline{\theta^*}$. Subtracting the per-element bootstrap bias raises the rms error from 0.80 to 1.16 (other entries), from 0.65 to 1.04 (one-qubit survival) and from 1.06 to 1.48 (CZ–CZ). As 7.14 recommended, correct only the class shifts and centre the intervals at the estimate. *This corrects the suggestion of the basic interval as the bias-corrected interval for the PTM error bars.*
 
-**What this means for the error bars of the experimental side.**
+**What this means for the error bars of the experimental side** (2026-12-16; the recommendation is superseded below).
 - **Bootstrap SDs are honest for the noise, not for the total error.** As error bars, with ±1.96 × the class-pooled bootstrap width after the plain class correction, they cover 92.3 % (other entries), 78.4 % (one-qubit survival) and 63.9 % (CZ–CZ survival). With per-element SDs of only 4 replicates: 82.5 %, 69.9 % and 57.6 %.
 - **The van Trees widths** cover 98.4 %, 93.7 % and 80.0 %. They are wider than the noise (0.70σ on the other entries is the noise), and that is what makes them honest here, not a model of the bias.
 - **Options** (decide together):
@@ -2336,9 +2336,79 @@ Post hoc, not pre-registered:
      These factors rest on the rehearsal truth.
   2. Van Trees widths at 4300 shots per circuit. They also rest on a model, the design prior, and the exact ones are not yet computed (7.26, open item).
   3. Both: the bootstrap SD for the noise, and the larger of the two as the error bar.
-- **Recommendation.** Run the remaining 16 replicates: the noise part and the class shifts are what the bootstrap measures well, and the experimental side needs the 20. Report the PTM error bars as option 1 or 3, centred at the estimate with the class correction on the survival entries. A second source at depth 64, dataset 1 at $10^7$ (about 7 h), would do two things:
+- **Recommendation (2026-12-16, superseded on 2026-12-17).** Run the remaining 16 replicates: the noise part and the class shifts are what the bootstrap measures well, and the experimental side needs the 20. Report the PTM error bars as option 1 or 3, centred at the estimate with the class correction on the survival entries. A second source at depth 64, dataset 1 at $10^7$ (about 7 h), would do two things:
   - halve the source-noise part of the shares;
   - measure the systematic part on the same circuits, without the depth assumption of the split above.
+
+**Update 2026-12-17: what the bias does to the reported quantities, and an error bar that includes it** (post hoc; script 54, third figure and the tables after it).
+
+![Infidelity per gate and error-bar recipes](figures/4q_bootstrap_depth64_fidelity.png)
+
+*Figure (script 54, `4q_bootstrap_depth64_fidelity.png`).*
+- *(a) Entanglement infidelity per gate over the truth's, with ±1.96-width error bars: the estimate with the bootstrap SD (grey), the estimate with the bootstrap RMSE about the estimate (blue), and the class-corrected estimate with the same RMSE (green).*
+- *(b) (centre − truth) / width for the four recipes of script 54's docstring; shaded ±1.96.*
+
+**The fidelity inherits the decay bias.**
+- For Clifford targets $R_t$ is a signed permutation, so $F_e = \operatorname{tr}(R_t^\top R)/d^2 = (1 + \sum_P s_P R_{\pi(P),P})/d^2$ is a function of the survival entries only [Derived]. The coherent part also lowers the survival entries, but it does not enter the decay rates. So the infidelity is less biased than the decay total.
+- Entanglement infidelity per gate, $10^{-3}$, R = 4 (z = (centre − truth) / width):
+
+  | gate | truth | estimate | est / truth | corrected / truth | bootstrap SD | bootstrap RMSE | z, SD | z, RMSE | z, corrected RMSE |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Rx QB1 | 6.175 | 6.595 | 1.068 | 1.010 | 0.112 | 0.556 | +3.7 | +0.8 | +0.1 |
+  | Rx QB2 | 6.190 | 6.860 | 1.108 | 1.051 | 0.161 | 0.453 | +4.1 | +1.5 | +0.7 |
+  | Rx QB4 | 6.269 | 6.365 | 1.015 | 0.959 | 0.267 | 0.446 | +0.4 | +0.2 | −0.6 |
+  | Rx QB5 | 6.248 | 6.442 | 1.031 | 0.974 | 0.091 | 0.382 | +2.1 | +0.5 | −0.4 |
+  | Ry QB1 | 6.273 | 7.315 | 1.166 | 1.109 | 0.158 | 0.280 | +6.6 | +3.7 | +2.4 |
+  | Ry QB2 | 6.352 | 6.715 | 1.057 | 1.001 | 0.120 | 0.275 | +3.0 | +1.3 | +0.0 |
+  | Ry QB4 | 6.309 | 6.689 | 1.060 | 1.004 | 0.059 | 0.256 | +6.5 | +1.5 | +0.1 |
+  | Ry QB5 | 6.148 | 6.927 | 1.127 | 1.069 | 0.194 | 0.404 | +4.0 | +1.9 | +1.0 |
+  | CZ–CZ | 17.914 | 16.616 | 0.928 | 0.971 | 0.054 | 0.772 | −24.1 | −1.7 | −0.7 |
+
+- **In average gate fidelity**, $1 - \tfrac{d}{d+1}(1-F_e)$, the errors are at most about 0.1 percentage points: Ry QB1 99.31 % against 99.41 %, CZ–CZ 98.44 % against 98.31 % [Derived from the table].
+- **Against the bootstrap SD they are 0.4–6.6 SD** (one-qubit) **and 24 SD** (CZ–CZ).
+- **The ranking of the one-qubit gates is mostly bias.** The true infidelities lie within 3 % of each other (6.15–6.35); the estimates spread by 15 % (6.37–7.32). Ry QB1 looks the worst and is mid-pack.
+- **The class correction is one number per class.**
+  - For the one-qubit gates it removes the shared part: the rms per-gate infidelity error falls from 9.2 % to 5.2 %. The gate-specific part stays, and the bootstrap does not see it.
+  - For CZ–CZ, a class of one gate, it is a per-gate correction, but it recovers only 59 % of the shift.
+- **Total Pauli decay** behaves the same (script 54's table): 1.03–1.22 × the truth for the one-qubit gates, z with the SD +0.5 to +7.7.
+- **Individual Pauli decay rates.**
+  - Median relative error per gate: +2.5 % to +21.6 % (one-qubit) and −9.4 % (CZ–CZ), against bootstrap relative SDs of 2.9–6.8 %.
+  - The rates of a gate move together with its shift. Within 1.96 × the gate's pooled relative RMSE: 94–100 % of the 255 rates for six one-qubit gates, 80 % for Ry QB5, 18 % for Ry QB1 and 78 % for CZ–CZ. Within 1.96 SD: 4–100 %.
+- **The error generator off the diagonal is honest.** The rms error is 0.95 times the replicates' rms deviation for the coherent (antisymmetric) part and 0.97 for the incoherent off-diagonal (symmetric) part.
+
+**An error bar that includes the bias: the bootstrap RMSE about the estimate.**
+- **The recipe.** $\mathrm{RMSE}^2 = \tfrac1R\sum_r(\theta^*_r-\hat\theta)^2$ is the bootstrap estimate of the mean squared error, variance plus bias². It measures the spread of the replicates about the estimate, not about their own mean.
+- **It looks honest on this dataset.**
+  - Per-gate infidelity: 8 of 9 gates within 1.96 RMSE, both uncorrected and class-corrected; Ry QB1 is at +3.7 and +2.4. The SD recipe gives 1 of 9.
+  - Elements, with class-pooled RMSE widths: 86.3 / 83.9 / 95.8 % (one-qubit survival / CZ–CZ survival / other) without the class correction, and 97.2 / 98.8 / 95.8 % with it. The SD gives 78.4 / 63.9 / 92.3 % even with the correction.
+- **Why it can work** [Inferred]: the bootstrap gets the size of the bias about right, but not its direction per gate.
+- **Preliminary:**
+  - R = 4, so each per-gate RMSE is uncertain by about ±35 % [Derived: $1/\sqrt{2R}$];
+  - one truth and one dataset;
+  - the recipe was found after seeing the data.
+
+  It needs a validation on new truths before it is used (plan: 7.29, after the decision).
+
+**Correction to 7.24 (2026-12-17): the per-gate pattern may belong to the design draw, not the gates.**
+- **Every fit so far shares the truth and design seed 0.** At N = 2300, depths 40 and 64 draw similar per-gate counts from the same random stream. So the correlation of 0.92 between them does not show that the pattern belongs to the gates.
+- **Between-gate SD of the one-qubit infidelity ratio at about $10^7$:**
+  - 0.059 at (2300, 40) and 0.051 at (2300, 64);
+  - 0.023 at (3500, 40), about the noise of one gate's infidelity ($0.158/6.2\approx0.025$ [Derived]).
+
+  The (3500, 40) pattern correlates +0.60 with the depth-64 one.
+- **Gate occurrences.** In all three designs, the per-gate ratio anti-correlates with how often the gate occurs in the circuits: −0.74, −0.94 and −0.94 over eight gates each. Yet the counts differ by only 1–2 %.
+- **The replicates, which use the same circuits, do not follow the counts** (+0.18). That argues against the design alone.
+- **Not separable here.** With one truth and one design seed, the pattern could be the truth's, the seed-0 draw's, or an interaction. A refit with another design seed, or another truth, separates them.
+- **Spectrum.** The truth's three small Choi eigenvalues are nearly equal in every one-qubit gate (1.36–1.93 × $10^{-3}$), and the estimate's excess is spread over all three. So no single eigenvalue near zero carries the bias. This weakens the picture of eigenvalues barely above zero (ONE_QUBIT_BIAS_PLAN.md) as the source of the per-gate pattern.
+
+**What follows (2026-12-17, to decide together).**
+- **The bootstrap SD error bars are not to be sent as they are.** They understate the error of the fidelities and decay rates by factors of 2–25.
+- **The remaining 16 replicates are on hold.** They only pay off as part of a validation of the RMSE recipe, and that must run at the final design.
+- **Two tracks are proposed** (details to be pre-registered in 7.29):
+  - **B, reduce the bias.** Four fits that run together on Baldur in about 11 h: the SPAM-held fit (CZ–CZ), a refit with another design seed (design or gates?), a second truth, and depth 96 (the one-qubit shift).
+  - **V, validate the RMSE recipe** at the final design: new truths, each with its own bootstrap, and coverage counted over the gates of all truths.
+- **Options 1–3 above remain fallbacks.**
+- **Continued in [UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md](UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md)** (2026-12-18). It replaces the planned 7.29 and holds the avenues, their pre-registered readings, the decisions and the results.
 
 ## 8. Checkpoint 3: device
 

@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 import jax
 import jax.numpy as jnp
+import scipy.linalg
 from scipy.stats import norm
 
 jax.config.update("jax_enable_x64", True)
@@ -300,3 +301,94 @@ def select_design(table):
     description = (f"smallest worst-element 1.96 sigma_vT at m_run among feasible designs, {best_error:.3g}; "
                    f"{len(tied)} design(s) within {TIE_TOLERANCE:.0%} of it, smallest N L_max among them")
     return chosen, description
+
+
+# ---------------------------------------------------------------- reported quantities (UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md, D1)
+
+def ptm_combination_gradients(context, gate, coefficient_matrices, pauli_rows_per_chunk=8):
+    """Tangent gradients of quantities that are linear combinations of the gauge-fixed PTM elements of one gate,
+    f_q = sum_{i >= 1, j} C_q[i, j] R_gate[i, j] (row 0 of a trace-preserving PTM is constant and does not enter).
+
+    The gradient of each element is local part - (df/dh) gauge_correction (`fisher_dense.PtmGradientContext`), so by
+    linearity d_q = sum_ij C_q[i, j] local_ij - (sum_ij C_q[i, j] df_ij/dh) gauge_correction. The rows are taken in
+    chunks with `PtmGradientContext.gradient_parts`, as `fisher_dense.ptm_element_widths` does, so the 65 280 element
+    gradients of the gate are never stored.
+
+    Args:
+        context: `fisher_dense.ptm_gradient_context` at the gauge-fixed point.
+        gate: gate index.
+        coefficient_matrices: C, shape (num_quantities, d^2, d^2); row 0 is ignored.
+        pauli_rows_per_chunk: PTM rows per chunk.
+
+    Returns:
+        Array of shape (num_quantities, tangent_dimension).
+    """
+    coefficient_matrices = np.asarray(coefficient_matrices)
+    block = context.tangent_basis.block_named(f"gate {gate}")
+    gauge_derivatives = context.gauge_derivatives_of_gate(gate)
+    num_quantities, num_paulis = coefficient_matrices.shape[0], context.num_paulis
+    local_sum = np.zeros((num_quantities, block.dimension))
+    gauge_sum = np.zeros((num_quantities, num_paulis - 1))
+    for first_row in range(1, num_paulis, pauli_rows_per_chunk):
+        pauli_rows = np.arange(first_row, min(first_row + pauli_rows_per_chunk, num_paulis))
+        local_tangent, gauge_derivative = context.gradient_parts(gate, pauli_rows, gauge_derivatives)
+        weights = coefficient_matrices[:, pauli_rows, :].reshape(num_quantities, -1)  # rows first, then columns, as gradient_parts
+        local_sum += weights @ local_tangent
+        gauge_sum += weights @ gauge_derivative
+    gradients = -gauge_sum @ context.gauge_correction
+    gradients[:, block.tangent_slice] += local_sum
+    return gradients
+
+
+def reported_quantity_coefficients(transfer_matrix, target_transfer_matrix):
+    """Coefficients C[i, j] (`ptm_combination_gradients`) of the gradients of two per-gate quantities at a PTM R.
+
+    - Entanglement infidelity 1 - F_e = 1 - tr(R_t^T R) / d^2 (d^2 = PTM size, 256 at four qubits): exactly linear in R,
+      C = -R_t / d^2.
+    - Total Pauli decay -tr L with L = log(M), M = R_t^T R: d tr log M = tr(M^-1 dM) = tr(M^-1 R_t^T dR), so
+      d(-tr L)/dR[i, j] = -(M^-1 R_t^T)[j, i], i.e. C = -(M^-1 R_t^T)^T. This is the exact gradient at R (the plan's
+      first-order form, C = -R_t, is its value at M = I; both cost the same here). Near the target -tr L ~ d^2 (1 - F_e).
+
+    Returns:
+        Array of shape (2, d^2, d^2): infidelity, total decay.
+    """
+    dimension_squared = transfer_matrix.shape[0]
+    generator_argument = target_transfer_matrix.T @ transfer_matrix
+    decay_coefficients = -np.linalg.solve(generator_argument, target_transfer_matrix.T).T
+    return np.stack([-target_transfer_matrix / dimension_squared, decay_coefficients])
+
+
+def reported_quantity_values(transfer_matrix, target_transfer_matrix):
+    """(1 - F_e, -tr L) of one gate (`reported_quantity_coefficients`), L the principal real logarithm."""
+    dimension_squared = transfer_matrix.shape[0]
+    generator = np.real(scipy.linalg.logm(target_transfer_matrix.T @ transfer_matrix))
+    return 1 - np.sum(target_transfer_matrix * transfer_matrix) / dimension_squared, -np.trace(generator)
+
+
+def reported_quantity_gradients(context, target_kraus):
+    """Values and tangent gradients of the entanglement infidelity and the total Pauli decay of every gate.
+
+    Returns:
+        (values, gradients): values shape (num_gates, 2), gradients shape (num_gates, 2, tangent_dimension); the
+        second axis is (infidelity, total decay).
+    """
+    target_transfer_matrices = np.asarray(fisher_matrix_free.pauli_transfer_matrices(jnp.asarray(target_kraus)))
+    values, gradients = [], []
+    for gate in range(context.num_gates):
+        coefficients = reported_quantity_coefficients(context.transfer_matrices[gate], target_transfer_matrices[gate])
+        values.append(reported_quantity_values(context.transfer_matrices[gate], target_transfer_matrices[gate]))
+        gradients.append(ptm_combination_gradients(context, gate, coefficients))
+    return np.array(values), np.array(gradients)
+
+
+def infidelity_gradients_matrix_free(operators, sequences, target_kraus, tangent_basis):
+    """Cross-check route: tangent gradients of the entanglement infidelities by automatic differentiation
+    (`fisher_matrix_free.entanglement_infidelity` through `quantity_gradient` with the gauge context), mapped to the
+    tangent coordinates of `tangent_basis`. The Fisher problem is built on the first two circuits only: the gradient
+    does not depend on the design. Returns shape (num_gates, tangent_dimension)."""
+    problem = fisher_matrix_free.fisher_problem(*operators, sequences[:2])
+    gauge = fisher_matrix_free.gauge_context(problem, target_kraus)
+    num_gates = operators[0].shape[0]
+    ambient = [np.asarray(fisher_matrix_free.quantity_gradient(problem, fisher_matrix_free.entanglement_infidelity(gate, target_kraus), gauge))
+               for gate in range(num_gates)]
+    return tangent_basis.ambient_to_tangent(np.array(ambient))
