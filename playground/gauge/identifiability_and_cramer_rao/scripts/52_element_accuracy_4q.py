@@ -74,12 +74,14 @@ FIT_COLOR = {"L40 10⁶": "#84b9f3", "L64 10⁶": "#3f8fe6", "L40 10⁷": "#9aa7
 INK, SECONDARY_INK, GRID, AXIS = budget.INK, budget.SECONDARY_INK, budget.GRID, budget.AXIS
 
 
-def widths_at(design_point, num_shots):
+def widths_at(design_point, num_shots, num_shots_run=NUM_SHOTS_RUN):
     """{'scaled', 'upper', 'central': per-element vT widths at num_shots} and the validation of the per-element
-    estimate against the stored grid: {m: (median estimate / grid median, max estimate / grid max)}."""
+    estimate against the stored grid: {m: (median estimate / grid median, max estimate / grid max)}.
+    num_shots_run: the m_run at which the design point stored its per-element widths (430 at N = 2300; the json's
+    num_shots_run for other N)."""
     van_trees_run = design_point["element_van_trees_at_run"][0]
     lan_one_shot = design_point["element_lan_sigma_one_shot"]
-    prior_precision = np.maximum(1 / van_trees_run ** 2 - NUM_SHOTS_RUN / lan_one_shot ** 2, 0)
+    prior_precision = np.maximum(1 / van_trees_run ** 2 - num_shots_run / lan_one_shot ** 2, 0)
 
     def upper_at(shots):
         return 1 / np.sqrt(shots / lan_one_shot ** 2 + prior_precision)
@@ -91,8 +93,8 @@ def widths_at(design_point, num_shots):
     central = upper * grid_at("element_van_trees_sigma_median", num_shots) / np.median(upper)
     validation = {shots: (np.median(upper_at(shots)) / grid_at("element_van_trees_sigma_median", shots),
                           upper_at(shots).max() / grid_at("element_van_trees_sigma_max", shots)) for shots in (1000, 4300, 10000)}
-    widths = dict(scaled=van_trees_run * np.sqrt(NUM_SHOTS_RUN / num_shots), upper=upper, central=central)
-    if num_shots == NUM_SHOTS_RUN:
+    widths = dict(scaled=van_trees_run * np.sqrt(num_shots_run / num_shots), upper=upper, central=central)
+    if num_shots == num_shots_run:
         widths = dict(scaled=van_trees_run, upper=van_trees_run, central=van_trees_run)
     return widths, validation
 

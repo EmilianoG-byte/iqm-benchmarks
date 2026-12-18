@@ -148,19 +148,19 @@ The planned Section 7.29 of FOUR_QUBIT_DEVICE.md moves here.
 
 | ID | avenue | question it answers | cost | status (2026-12-18) |
 |---|---|---|---|---|
-| **A1** | truths with the incoherent part ×0.5 and ×2 | proportional or floor bias? | 2 fits, about 7.5 h each, 2 cores, 8.7 GB | **prepare** |
-| **A2** | refit with design seed 1, same truth | per-gate pattern: gates or draw? | 1 fit, about 7.5 h | **prepare** |
-| **A3** | SPAM held at the truth for the whole fit | is the CZ–CZ deficit a SPAM trade? | 1 fit, about 7.5 h, no new fit code | **prepare** |
+| **A1** | truths with the incoherent part ×0.5 and ×2 | proportional or floor bias? | 2 fits, about 7.5 h each, 2 cores, 8.7 GB | **prepared** (Section 8) |
+| **A2** | refit with design seed 1, same truth | per-gate pattern: gates or draw? | 1 fit, about 7.5 h | **prepared**; design seed 3 |
+| **A3** | SPAM held at the truth for the whole fit | is the CZ–CZ deficit a SPAM trade? | 1 fit, about 7.5 h, no new fit code | **prepared** |
 | **A4** | depth 96 | does the one-qubit bias keep falling? | 1 fit, about 10–11 h, 12–13 GB [Inferred, 7.25] | **deferred**: hardware check of the depth (Section 7) |
-| **D1** | per-gate infidelity widths, dense route, (2300, 64) | noise of the infidelity per gate; can the prediction replace the bootstrap SD? | 3 evaluations, about 20–30 min and 7 GB each | **prepare** |
-| **D2** | relative widths of single Pauli decay rates, first order | what a relative target would ask of the design | seconds, from stored design files | **prepare** |
+| **D1** | per-gate infidelity widths, dense route, (2300, 64) | noise of the infidelity per gate; can the prediction replace the bootstrap SD? | 3 evaluations, about 20–30 min and 7 GB each | **prepared**; Baldur |
+| **D2** | relative widths of single Pauli decay rates, first order | what a relative target would ask of the design | seconds, from stored design files | **prepared**; Baldur (test run on the laptop) |
 | B1 | balanced design: per-gate criterion or equal gate counts | removes the per-gate offsets | new design + 1 fit | if A2 says "draw" |
 | B2 | deeper design | lowers the one-qubit shift | new design + 1 fit | if A4 runs and the bias falls |
 | B3 | SPAM-side remedy: more SPAM information, or a SPAM constraint | removes the CZ–CZ deficit | design and/or fit change | if A3 says "SPAM trade" |
 | B4 | different estimator (prior, regularization) | last resort | open | not planned |
 | **C** | validate the RMSE recipe at the final design | can the error bars be trusted? | 52 fits (about 4 days) or 100 (about 8 days) on Baldur | after B; R to decide |
 
-**Running order.** A1, A2 and A3 make exactly four fits: one wave on Baldur's 8 cores, about 7.5 h and about 35 GB in total [Derived from the boot64 wave: 7.44–7.53 h and 8.6–8.7 GB per fit]. D2 runs on the laptop. D1 runs before or after the wave, since the wave fills the cores.
+**Running order.** A1, A2 and A3 make exactly four fits: one wave on Baldur's 8 cores, about 7.5 h and about 35 GB in total [Derived from the boot64 wave: 7.44–7.53 h and 8.6–8.7 GB per fit]. D1 and D2 run on Baldur first (about 30 min, 6 + 1 cores), since the wave fills the cores. Commands: [`../../baldur/README.md`](../../baldur/README.md), section "The cause of the bias and the widths of the reported quantities".
 
 ---
 
@@ -182,14 +182,33 @@ The planned Section 7.29 of FOUR_QUBIT_DEVICE.md moves here.
 
 This keeps the channel trace-preserving and of rank 4, and keeps the unitary factor $U_0$. It requires $k\sum_{i\ge1}K_i^\dagger K_i\le I$, which holds easily at weights of $10^{-3}$–$10^{-2}$. SPAM is unchanged.
 
-**Checks before any fit** (setup prints them; the fit does not start if one fails):
+**Checks before any fit** (setup prints them; it writes nothing if one fails, and the fit mode refuses such a folder):
 - incoherent weight per gate = k × the original, to $10^{-6}$ relative;
 - trace preservation to $10^{-12}$;
-- the coherent part, the antisymmetric part of $L$, changes by less than 1 % of its norm per gate;
-- the small Choi eigenvalues scale by about k.
+- the small Choi eigenvalues scale by k, to $10^{-3}$ relative;
+- ~~the coherent part, the antisymmetric part of $L$, changes by less than 1 % of its norm per gate~~ — revised 2026-12-18, before any run (to be confirmed together, Section 7):
+  - the unitary factor $U_0$ is unchanged, to $10^{-10}$;
+  - the change of the antisymmetric part $A$ of $L$ is the part the small Kraus operators carry themselves, $(k-1)\,\mathrm{antisym}(R_t^	op R_{m small})$, up to at most 15 % of the change.
+
+**Why the 1 % check was revised** [Numerical, prototype on the ×2 truth, 2026-12-18].
+- The small Kraus operators have an antisymmetric PTM part of their own: $|\mathrm{antisym}(R_t^	op R_{m small})|$ is 3.1–4.2 % of $|A|$ for the one-qubit gates and 5.9 % for CZ–CZ. Scaling them by k changes $A$ by $(k-1)$ times that.
+- Measured change of $A$: 1.6–2.1 % (one-qubit) and 3.0 % (CZ–CZ) at ×0.5; 3.2–4.2 % and 6.2 % at ×2. The predicted part explains it to 4–9 %; the rest is second order.
+- $U_0$ itself changes by $2	imes10^{-15}$. So no construction that scales the incoherent operators can pass the 1 % check; the check measured the incoherent part, not the coherent one.
+
+**Checks of the two truths** [Numerical, `35 setup` on the laptop, scratch folders, 2026-12-18]:
+
+| check | tolerance | ×0.5 | ×2 |
+|---|---|---|---|
+| incoherent weight / (k × original) − 1 | $10^{-6}$ | $1.2	imes10^{-8}$ | $4.9	imes10^{-8}$ |
+| trace preservation | $10^{-12}$ | $4.7	imes10^{-15}$ | $3.1	imes10^{-15}$ |
+| small Choi eigenvalues / (k × original) − 1 | $10^{-3}$ | $2.5	imes10^{-8}$ | $1.1	imes10^{-7}$ |
+| change of $U_0$ | $10^{-10}$ | $1.7	imes10^{-15}$ | $1.5	imes10^{-15}$ |
+| unexplained share of the change of $A$ | 0.15 | 0.072 | 0.085 |
+
+The incoherent weights go from 4.6–5.1 × $10^{-3}$ (one-qubit) and 14.2 × $10^{-3}$ (CZ–CZ) to half and twice that.
 
 **Runs.**
-- Two new rehearsal folders, `…_N2300_L64_inc0.5` and `…_inc2`, at the operating point.
+- Two new rehearsal folders, `2026-12-18_N2300_L64_inc0.5` and `…_inc2`, at the operating point (launcher step `biassetup`).
 - Same design (seed 0) and same dataset seed (d0), at 4300 shots: `fit --dataset 0 --shot-factor 10`.
 - Using the same dataset seed gives common random numbers, which may reduce the noise of the comparison [Inferred].
 
@@ -225,16 +244,27 @@ This keeps the channel trace-preserving and of rank 4, and keeps the unitary fac
 
 **Construction.**
 - A new option `35 setup --design-seed s` that overrides the design seed of the design run.
-- New folder `…_N2300_L64_seed1`, with the truth copied from the depth-64 folder. τ₀ is copied too; it enters only the widths used in the analysis.
+- New folder `2026-12-18_N2300_L64_seed3` (seed from the pre-check below), with the truth copied from the depth-64 folder. τ₀ is copied too; it enters only the widths used in the analysis.
+- The fit compares with stored element widths only if they were computed at the folder's own design seed. So the seed-3 fit's JSON has no `predictions`; the readings do not use them.
 
 **Pre-check, before choosing the seed** (seconds, no fit). The per-gate counts of the new draw must not be ordered like seed 0's. If |corr(counts seed 1, counts seed 0)| ≥ 0.3 over the eight one-qubit gates, try seed 2, and so on. The seed is chosen from the design only, never from fitted data.
+
+**Pre-check result** [Numerical, `56_bias_causes_4q.py seeds`, 2026-12-18; `data/rehearsal_4q/2026-12-18_design_seed_check.json`]:
+
+| design seed | correlation with seed 0's one-qubit counts | |
+|---|---|---|
+| 1 | +0.57 | rejected |
+| 2 | −0.58 | rejected |
+| 3 | +0.14 | **chosen** |
+
+The counts are 8366–8615 per gate for seed 0 (one-qubit spread 1.1 %) and 8422–8629 for seed 3.
 
 **Run.** `fit --dataset 0 --shot-factor 10` at the operating point.
 
 **Pre-registered readings,** over the eight one-qubit gates:
-- $r_{\rm gates}$: the correlation of the seed-1 per-gate infidelity ratios with seed 0's at depth 64.
-- $r_{\rm counts}$: their correlation with the seed-1 gate counts.
-- $s$: the between-gate SD of the seed-1 ratios.
+- $r_{\rm gates}$: the correlation of the seed-3 per-gate infidelity ratios with seed 0's at depth 64.
+- $r_{\rm counts}$: their correlation with the seed-3 gate counts.
+- $s$: the between-gate SD of the seed-3 ratios.
 - **Expectation if the pattern fully belongs to the gates:** $r_{\rm gates}\approx0.75$ [Derived: the systematic part $\sqrt{0.051^2-0.025^2}=0.044$ over the total $0.051$, squared, is 0.75: what a repeat with the same noise would show on average].
 
 | outcome | rule | what it changes |
@@ -283,7 +313,12 @@ This keeps the channel trace-preserving and of rank 4, and keeps the unitary fac
 **What is computed.**
 - At (2300, 64), seed 0, for three gate sets: the ×1 and ×2 design priors (seed 7; what a design criterion would use) and the rehearsal truth (seed 42; for the comparison with the bootstrap).
 - For each gate set: $F_1$, its eigendecomposition, and the infidelity gradients by both routes (Section 2). Then the vT and LAN widths at m = 430 and 4300.
-- Also the total Pauli decay $-\operatorname{tr}L$, with the gradient from the first-order form.
+- Also the total Pauli decay $-\operatorname{tr}L$. Its gradient is the exact one, $d(-\operatorname{tr}L)/dR_{ij} = -[(R_t^\top R)^{-1}R_t^\top]_{ji}$ [Derived: $d\operatorname{tr}\log M = \operatorname{tr}(M^{-1}dM)$], not the first-order form. Both cost the same, and the first-order form is 8–12 % off here (below).
+
+**Laptop test of the gradients** [Numerical, ×2 truth, 2026-12-18; no Fisher eigendecomposition]:
+- The two infidelity routes agree to $3\times10^{-14}$ relative per gate, so the widths will agree to the same order.
+- The $-\operatorname{tr}L$ coefficients agree with central finite differences to $10^{-8}$.
+- $-\operatorname{tr}L$ is only 0.75–0.81 × $256\,(1-F_e)$, and its gradient 0.88–0.92 × the first-order one. Coherent errors raise the infidelity at second order but leave $\operatorname{tr}L$ unchanged. So "$\gamma_P\approx 1-s_PR_{\pi(P),P}$" (Section 2) holds for the decay only up to about 10 %. D2 uses that form, so its widths carry this error.
 
 **Cost.** The stored evaluation at (2300, 64) ×1 took 32 min and 7.1 GB on 2 Baldur cores. Without the 12 min of element widths, one evaluation is about 20 min [Numerical: `points/N2300_L64_x1.json`, `seconds`].
 - **Baldur:** three in parallel on 6 cores, about 25 min and 21 GB.
@@ -313,7 +348,12 @@ This keeps the channel trace-preserving and of rank 4, and keeps the unitary fac
 - $\gamma_P$: from each prior's error generator.
 - Designs: (2300, $L_{\max}$) for $L_{\max}$ = 24, 40, 64, 96 and 128, and (1400–4600, 40), at ×1 and ×2.
 
-**Cost.** Seconds to minutes on the laptop.
+**Cost.** About 35 s (laptop test run 2026-12-18, output in `data/design_4q/2026-12-03_provisional/reported_widths/` and `figures/4q_decay_rate_widths.png`; the readings wait for the checkpoint after the Baldur runs). The Baldur run (step `biasd2`) reads the same files and gives the same numbers.
+
+**Implementation choices** (not fixed by the plan):
+- Shots: 10 × each design's $m_{\rm run}$, the $10^7$ budget (4300 at N = 2300).
+- "The 90th percentile of single rates" is taken per gate, and a design passes ε if its worst gate does.
+- vT at other m: the central version of `52_element_accuracy_4q.widths_at`, now with the design's own $m_{\rm run}$.
 
 **Pre-registered readings.**
 1. **Per gate and design:** the median and 90th percentile of $1.96\sigma(\gamma_P)/\gamma_P$, LAN and vT, at 4300 shots.
@@ -390,22 +430,25 @@ None of this addresses the bias directly (Section 2, limit 1).
 | 2026-12-18 | This document replaces the planned 7.29. Results of the plan go in Section 9. | user |
 | 2026-12-18 | Prepare A1, A2, A3, D1 and D2 now. | user |
 | 2026-12-18 | A4 (depth 96) waits until a coworker confirms on hardware whether that depth still gives a usable signal under realistic noise. | user |
-| open | Where D1 runs: Baldur (about 25 min, 6 cores) or the laptop (about 1–1.5 h, 7 GB). | — |
+| 2026-12-18 | D1 and D2 run on Baldur, before the wave of four fits. | user |
+| 2026-12-18 | A2 uses design seed 3 (pre-check: seeds 1 and 2 have count correlations +0.57 and −0.58). | rule of Section 4 |
+| proposed 2026-12-18 | A1: the 1 % check on the antisymmetric part of $L$ is replaced by "$U_0$ unchanged" and "the change is the small operators' own part" (Section 4, A1). To confirm before `biassetup`. | Claude, for the user |
 | open | C: option (a), R = 8 per new truth, or (b), R = 20. | — |
 
 ---
 
 ## 8. Preparation checklist
 
-Nothing below has run yet. Each item is ticked with the commit that adds it.
+Prepared 2026-12-18. Part is in commit 6ec9a41 (made during the preparation); the launcher, README, script 57, the `widths_at` change and the later edits of this document are not yet committed. No fit and no Fisher evaluation has run.
 
-- [ ] `35 setup --incoherent-scale k`: construction of A1 with its four checks, plus a smoke test on the laptop (no fit).
-- [ ] `35 setup --design-seed s`: override of the design seed, the selection record and the truth copy.
-- [ ] A2 pre-check: per-gate counts of seeds 1, 2, … against seed 0, and the chosen seed recorded here.
-- [ ] Launcher step for the four fits (A1 ×0.5, A1 ×2, A2, A3) on Baldur, with `MAX_CORES=8`.
-- [ ] D2 script on the stored design files.
-- [ ] D1: infidelity and total-decay gradients added to the dense evaluation step (`device_design_dense`), with a runner for the three gate sets.
-- [ ] Analysis script for the readings of A1–A3, printing every number of the pre-registered tables.
+- [x] `35 setup --incoherent-scale k`: `ptm_design.scale_incoherent_part` and `35_rehearsal_4q.incoherent_scale_checks` (checks as revised in A1). Smoke test on the laptop into scratch folders, both scales pass.
+- [x] `35 setup --design-seed s`: overrides `design_seed` in `run.json` and the selection; the truth copy ignores the design seed; `tau0_note` records which seed τ₀ belongs to.
+- [x] A2 pre-check: `56_bias_causes_4q.py seeds`; seed 3 chosen (A2).
+- [x] Launcher steps in `playground/baldur/stage3_rehearsal.sh`: `biassetup`, `bias` (the four fits, `MAX_CORES=8`), `biasd1`, `biasd2`; dry runs checked. Commands in the Baldur README.
+- [x] D2: `57_reported_quantity_widths_4q.py d2`; test run on the laptop.
+- [x] D1: `device_design_dense.ptm_combination_gradients`, `reported_quantity_gradients`, `infidelity_gradients_matrix_free`; runner `57 … d1 --gate-set x1|x2|truth`, report `57 … d1-report`. Gradients tested at four qubits on the laptop; runner and report tested with a stand-in spectrum.
+- [x] Analysis of A1–A3: `56_bias_causes_4q.py analyse` (tables, readings, figure `figures/4q_bias_causes.png`); tested on the source fit, and the readings code with the source in place of the missing fits.
+- [ ] Confirm the revised A1 check (Section 7), commit, push, then run on Baldur.
 
 ---
 

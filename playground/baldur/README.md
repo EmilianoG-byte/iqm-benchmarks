@@ -540,6 +540,59 @@ BALDUR=qemigod@baldur playground/baldur/fetch.sh
 cd playground/gauge/identifiability_and_cramer_rao/scripts && python 54_bootstrap_depth64_4q.py
 ```
 
+## The cause of the bias and the widths of the reported quantities (D1 about 30 min, then the fits about 7.5 h)
+
+Why ([UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md](../gauge/identifiability_and_cramer_rao/UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md),
+Sections 4–5): A1 asks whether the bias scales with the incoherent noise, A2 whether the per-gate offsets belong to the
+gates or to the circuit draw, A3 whether the CZ–CZ deficit is a trade with SPAM (state preparation and measurement).
+D1 computes the Fisher widths of the per-gate infidelity, D2 those of single Pauli decay rates. All at (2300, 64), dataset
+0, 4300 shots per circuit; the readings are pre-registered in the plan.
+
+**First, D1 and D2 (about 30 min).** D1 needs the cores that the fits take, so it runs before them.
+
+| process | cores | output (in `design_4q/2026-12-03_provisional/reported_widths/`) |
+|---|---|---|
+| `bias_d1_x1`, `bias_d1_x2`, `bias_d1_truth` | 0–1, 2–3, 4–5 | `N2300_L64_x1.json`, `_x2`, `_truth` (and `.npz`), about 20–30 min and 7 GB each |
+| `bias_d2` | 6 | `decay_rate_widths.json`, `figures/4q_decay_rate_widths.png`, about 1 min |
+
+```bash
+git pull                                                                     # scripts 35, 56, 57; steps bias*
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh biasd1          # check the layout above
+MAX_CORES=6 playground/baldur/stage3_rehearsal.sh biasd1
+FIRST_CORE=6 MAX_CORES=1 playground/baldur/stage3_rehearsal.sh biasd2
+```
+
+**Then the three folders and the four fits (about 7.5 h).** `biassetup` takes seconds and prints the checks of the
+scaled truths; it writes nothing for a truth whose checks fail. Look at its output before starting the fits.
+
+| process | cores | output |
+|---|---|---|
+| `bias_a1_inc05` | 0–1 | `rehearsal_4q/2026-12-18_N2300_L64_inc0.5/fits/d0_T3_m10x_fz1` |
+| `bias_a1_inc2` | 2–3 | `rehearsal_4q/2026-12-18_N2300_L64_inc2/fits/d0_T3_m10x_fz1` |
+| `bias_a2_seed` | 4–5 | `rehearsal_4q/2026-12-18_N2300_L64_seed3/fits/d0_T3_m10x_fz1` (design seed 3) |
+| `bias_a3_spam` | 6–7 | `rehearsal_4q/2026-12-10_N2300_L64/fits/d0_T3_m10x_ts_fz20` (truth start, SPAM held for all 20 iterations) |
+
+```bash
+playground/baldur/stage3_rehearsal.sh biassetup                              # three folders, checks printed
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh bias            # check the layout above
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh bias
+```
+
+- **Time** [Inferred]: 7.4–7.5 h per fit, as the boot64 wave; A3 runs to the cap of 20 (its stopping rules stay
+  suspended while SPAM is held), but its SPAM blocks cost nothing.
+- **Memory:** about 8.7 GB per fit, about 35 GB for the four; D1 about 21 GB for the three.
+- **Progress:** `tail -f playground/gauge/identifiability_and_cramer_rao/logs/bias_a1_inc05.log`;
+  `playground/baldur/stage3_rehearsal.sh status`.
+
+Then on the laptop, **without** `--light`:
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts
+python 57_reported_quantity_widths_4q.py d1-report
+python 56_bias_causes_4q.py analyse
+```
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not

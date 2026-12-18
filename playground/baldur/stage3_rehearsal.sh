@@ -75,6 +75,25 @@
 #            the plan are r = 0..19: the later batches are BOOT64_REPLICATES="4 5 6 7", "8 9 10 11", "12 13 14 15",
 #            "16 17 18 19". A replicate whose output exists is skipped by script 35, so a batch can be relaunched.
 #            Analysis on the laptop after fetch.sh (not --light): python 54_bootstrap_depth64_4q.py
+#   biassetup  the three rehearsal folders of UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md (A1, A2), seconds, each skipped
+#            if its run.json exists; truth copied from DEPTH_DIR_64 (design (2300, 64)):
+#              BIAS_DIR_INC05  incoherent part of the truth x0.5 (35 setup --incoherent-scale 0.5; refuses if a check fails)
+#              BIAS_DIR_INC2   incoherent part of the truth x2
+#              BIAS_DIR_SEED   circuits of design seed BIAS_DESIGN_SEED (default 3, chosen by 56_bias_causes_4q.py seeds)
+#   bias     the four fits of A1-A3, dataset 0, 10 x 430 = 4300 shots per circuit, T3, 2 cores each (8 cores, FIRST_CORE..+7),
+#            trajectory kept (automatic at shot factor 10):
+#              bias_a1_inc05    BIAS_DIR_INC05/fits/d0_T3_m10x_fz1                         ~7.5 h, 8.7 GB
+#              bias_a1_inc2     BIAS_DIR_INC2/fits/d0_T3_m10x_fz1                          ~7.5 h, 8.7 GB
+#              bias_a2_seed     BIAS_DIR_SEED/fits/d0_T3_m10x_fz1                          ~7.5 h, 8.7 GB
+#              bias_a3_spam     DEPTH_DIR_64/fits/d0_T3_m10x_ts_fz20: truth start, state and POVM held at the truth for
+#                               all 20 outer iterations (stopping suspended while held, so it runs to the cap)
+#            Analysis on the laptop after fetch.sh (not --light): python 56_bias_causes_4q.py analyse
+#   biasd1   D1: the Fisher information at (2300, 64) and the widths of the per-gate infidelity and total decay, for the
+#            x1 and x2 design priors and the rehearsal truth, 2 cores each (6 cores, FIRST_CORE..+5)
+#            -> DESIGN_RUN_DIR/reported_widths/N2300_L64_<gate set>.json         ~20-30 min, ~7 GB each
+#            Analysis on the laptop after fetch.sh: python 57_reported_quantity_widths_4q.py d1-report
+#   biasd2   D2: relative widths of single Pauli decay rates from the stored design points, 1 core (FIRST_CORE)  ~1 min
+#            -> DESIGN_RUN_DIR/reported_widths/decay_rate_widths.json and figures/4q_decay_rate_widths.png
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -89,6 +108,10 @@ BUDGET_L="${BUDGET_L:-40}"
 BUDGET_DIR="${BUDGET_DIR:-../data/rehearsal_4q/2026-12-09_N${BUDGET_N}_L${BUDGET_L}}"
 DEPTH_DIR_24="${DEPTH_DIR_24:-../data/rehearsal_4q/2026-12-10_N2300_L24}"
 DEPTH_DIR_64="${DEPTH_DIR_64:-../data/rehearsal_4q/2026-12-10_N2300_L64}"
+BIAS_DESIGN_SEED="${BIAS_DESIGN_SEED:-3}"
+BIAS_DIR_INC05="${BIAS_DIR_INC05:-../data/rehearsal_4q/2026-12-18_N2300_L64_inc0.5}"
+BIAS_DIR_INC2="${BIAS_DIR_INC2:-../data/rehearsal_4q/2026-12-18_N2300_L64_inc2}"
+BIAS_DIR_SEED="${BIAS_DIR_SEED:-../data/rehearsal_4q/2026-12-18_N2300_L64_seed${BIAS_DESIGN_SEED}}"
 TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
@@ -284,6 +307,46 @@ case "$STEP" in
         done
         launch_on "${on_cores[@]}"
         ;;
+    biassetup)
+        setup="35_rehearsal_4q.py setup --design-run-dir $DESIGN_RUN_DIR --design 2300 64 --copy-truth-from $DEPTH_DIR_64"
+        for entry in "$BIAS_DIR_INC05|--incoherent-scale 0.5" "$BIAS_DIR_INC2|--incoherent-scale 2" "$BIAS_DIR_SEED|--design-seed $BIAS_DESIGN_SEED"; do
+            directory="${entry%%|*}"; option="${entry#*|}"
+            if (cd "$SCRIPTS" && test -f "$directory/run.json"); then
+                echo "$directory/run.json exists; setup skipped"
+            elif [[ "${DRY_RUN:-0}" == "1" ]]; then
+                echo "would set up $directory: $setup --rehearsal-dir $directory $option"
+            else
+                # shellcheck disable=SC2086
+                (cd "$SCRIPTS" && "$PYTHON" $setup --rehearsal-dir "$directory" $option)
+            fi
+        done
+        ;;
+    bias)
+        if (( MAX_CORES < 8 )); then echo "the bias step needs 8 cores (2 per fit); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        for directory in "$BIAS_DIR_INC05" "$BIAS_DIR_INC2" "$BIAS_DIR_SEED" "$DEPTH_DIR_64"; do
+            if ! (cd "$SCRIPTS" && test -f "$directory/run.json"); then
+                if [[ "${DRY_RUN:-0}" == "1" ]]; then echo "(dry run) no $directory/run.json yet: run the biassetup step first"
+                else echo "no $directory/run.json: run the biassetup step first" >&2; exit 1; fi
+            fi
+        done
+        c=$FIRST_CORE
+        base="python 35_rehearsal_4q.py fit --dataset 0 --shot-factor 10"
+        launch_on "bias_a1_inc05|$c|$((c + 1))|$base --freeze-outer 1 --rehearsal-dir $BIAS_DIR_INC05" \
+                  "bias_a1_inc2|$((c + 2))|$((c + 3))|$base --freeze-outer 1 --rehearsal-dir $BIAS_DIR_INC2" \
+                  "bias_a2_seed|$((c + 4))|$((c + 5))|$base --freeze-outer 1 --rehearsal-dir $BIAS_DIR_SEED" \
+                  "bias_a3_spam|$((c + 6))|$((c + 7))|$base --start truth --freeze-outer 20 --rehearsal-dir $DEPTH_DIR_64"
+        ;;
+    biasd1)
+        if (( MAX_CORES < 6 )); then echo "the biasd1 step needs 6 cores (2 per evaluation); got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        c=$FIRST_CORE
+        base="python 57_reported_quantity_widths_4q.py d1 --gate-set"
+        launch_on "bias_d1_x1|$c|$((c + 1))|$base x1" \
+                  "bias_d1_x2|$((c + 2))|$((c + 3))|$base x2" \
+                  "bias_d1_truth|$((c + 4))|$((c + 5))|$base truth"
+        ;;
+    biasd2)
+        launch_on "bias_d2|$FIRST_CORE|$FIRST_CORE|python 57_reported_quantity_widths_4q.py d2"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
@@ -291,8 +354,10 @@ case "$STEP" in
         echo "budget scan at N $BUDGET_N:"; (cd "$SCRIPTS" && ls "$BUDGET_DIR/fits" "$BUDGET_DIR/points" 2>/dev/null | grep json) || true
         echo "depth test:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_24/fits" "$DEPTH_DIR_64/fits" 2>/dev/null | grep json) || true
         echo "depth-64 bootstrap:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_64/fits/bootstrap" 2>/dev/null | grep json) || true
+        echo "bias avenues A1-A3:"; (cd "$SCRIPTS" && ls "$BIAS_DIR_INC05/fits" "$BIAS_DIR_INC2/fits" "$BIAS_DIR_SEED/fits" 2>/dev/null | grep json; ls "$DEPTH_DIR_64/fits" 2>/dev/null | grep fz20) || true
+        echo "bias avenues D1-D2:"; (cd "$SCRIPTS" && ls "$DESIGN_RUN_DIR/reported_widths" 2>/dev/null | grep json) || true
         ;;
     *)
-        sed -n '2,78p' "$0"; exit 1
+        sed -n '2,97p' "$0"; exit 1
         ;;
 esac
