@@ -1,0 +1,18 @@
+INFO:2026-12-18 19:00:27,414:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-18 19:00:27,414 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-18 19:00:27,420:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-18 19:00:27,420 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+[     10 s, peak   1.1 GB] truth: gauge cost 7.932e+00; 2300 circuits, L_max 64, design seed 0; tau_0 7.7798e-03 from /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/rehearsal_4q/2026-12-10_N2300_L64/tau0_x2.json
+  Fisher information: 256 of 2300 circuits, Jacobian 19 s, accumulation 19 s
+  Fisher information: 512 of 2300 circuits, Jacobian 37 s, accumulation 37 s
+  Fisher information: 768 of 2300 circuits, Jacobian 55 s, accumulation 56 s
+  Fisher information: 1024 of 2300 circuits, Jacobian 73 s, accumulation 74 s
+  Fisher information: 1152 of 2300 circuits, Jacobian 82 s, accumulation 83 s
+  Fisher information: 1408 of 2300 circuits, Jacobian 100 s, accumulation 101 s
+  Fisher information: 1664 of 2300 circuits, Jacobian 118 s, accumulation 119 s
+  Fisher information: 1920 of 2300 circuits, Jacobian 135 s, accumulation 137 s
+  Fisher information: 2176 of 2300 circuits, Jacobian 153 s, accumulation 156 s
+  Fisher information: 2300 of 2300 circuits, Jacobian 162 s, accumulation 165 s
+[   1068 s, peak   5.3 GB] truth: rank 17376 (n_id 17376)
+[   1146 s, peak   5.3 GB] truth: gradients done (dense 66 s, matrix-free 6 s)
+[   1147 s, peak   5.3 GB] truth: cross-check LAN 1.3e-15, vT 1.8e-15; LAN 1.96 sigma(1 - F_e) at m = 4300 (1e-3): 0.554 0.548 0.552 0.542 0.544 0.525 0.526 0.555 0.542; saved /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/design_4q/2026-12-03_provisional/reported_widths/N2300_L64_truth.json

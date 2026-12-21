@@ -1,0 +1,59 @@
+{
+ "backend": "garnet",
+ "source": "resonance REST",
+ "downloaded_at": "2026-11-30T23:09:58+0100",
+ "metric_keys": {
+  "prx_gate_error": [
+   "fidelity_1qb_gates_averaged",
+   "fidelity"
+  ],
+  "assignment_error": [
+   "metrics.ssro.measure.assignment_error",
+   "error"
+  ],
+  "initialization_error": [
+   "characterization.model.init_error:herald=measure:measure=measure_fidelity",
+   "error"
+  ],
+  "cz_gate_error": [
+   "cz_gate_fidelity",
+   "fidelity"
+  ]
+ },
+ "qubits": {
+  "QB1": {
+   "prx_gate_error": 0.00044605533411679055,
+   "assignment_error": 0.010499999999999954,
+   "initialization_error": 0.00225785653056243
+  },
+  "QB2": {
+   "prx_gate_error": 0.00039127011910089493,
+   "assignment_error": 0.01749999999999996,
+   "initialization_error": 0.008937871778425643
+  },
+  "QB4": {
+   "prx_gate_error": 0.0008536835179705493,
+   "assignment_error": 0.008099999999999996,
+   "initialization_error": 0.00042636777711302365
+  },
+  "QB5": {
+   "prx_gate_error": 0.0004387083307050288,
+   "assignment_error": 0.041200000000000014,
+   "initialization_error": 0.006616704264238882
+  }
+ },
+ "pairs": {
+  "QB1-QB2": {
+   "cz_gate_error": 0.0025584638188076436
+  },
+  "QB4-QB5": {
+   "cz_gate_error": 0.005054620065896076
+  }
+ },
+ "calibration_set_ids": [
+  "3dc26f68-137a-464b-9fb4-e835859d472a"
+ ],
+ "calibration_timestamps": [
+  "2026-11-30T02:42:01.601646Z"
+ ]
+}

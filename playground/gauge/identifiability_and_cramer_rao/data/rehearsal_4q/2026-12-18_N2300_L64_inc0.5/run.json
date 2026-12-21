@@ -1,0 +1,89 @@
+{
+ "written_at": "2026-12-19T16:00:09+0200",
+ "gate_set": "4QXYCZ",
+ "qubits": [
+  "QB1",
+  "QB2",
+  "QB4",
+  "QB5"
+ ],
+ "pairs": [
+  "QB1-QB2",
+  "QB4-QB5"
+ ],
+ "kraus_rank": 4,
+ "state_rank": 4,
+ "povm_rank": 4,
+ "noise_seed": 42,
+ "design_seed": 0,
+ "delta": 0.01,
+ "margin": 1.5,
+ "max_total_shots": 1000000.0,
+ "max_shots_per_circuit": 10000.0,
+ "reference": {
+  "N": 2300,
+  "L": 24
+ },
+ "grid": {
+  "N_list": [
+   1750,
+   2300,
+   3500
+  ],
+  "L_list": [
+   24,
+   40,
+   64
+  ]
+ },
+ "calibration_source": "../data/device/2026-11-30_garnet_QB1_QB2/calibration_raw.json",
+ "target_infidelities": {
+  "gates": [
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.003006659720319901,
+   0.008956569276122022
+  ],
+  "state": 0.018137120107779903,
+  "povm": 0.07542047171394994
+ },
+ "design_run_dir": "/home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/design_4q/2026-12-03_provisional",
+ "selection": {
+  "written_at": "2026-12-19T16:00:09+0200",
+  "rule": "given by hand (setup --design), not selected",
+  "N": 2300,
+  "L_max": 64,
+  "m_run": 430,
+  "design_seed": 0,
+  "seq_len_list": [
+   1,
+   33,
+   64
+  ]
+ },
+ "truth_copied_from": "/home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/data/rehearsal_4q/2026-12-10_N2300_L64",
+ "incoherent_scale": 0.5,
+ "incoherent_scale_checks": {
+  "passed": true,
+  "maxima": {
+   "weight_relative": 1.1728578108716192e-08,
+   "trace_preservation": 3.9968028886505635e-15,
+   "eigenvalue_ratio_relative": 2.5233181211170574e-08,
+   "unitary_factor": 1.4885264293793996e-15,
+   "antisymmetric_change_unexplained": 0.0723079477091724
+  },
+  "tolerances": {
+   "weight_relative": 1e-06,
+   "trace_preservation": 1e-12,
+   "eigenvalue_ratio_relative": 0.001,
+   "unitary_factor": 1e-10,
+   "antisymmetric_change_unexplained": 0.15
+  }
+ },
+ "tau0_note": "tau_0 of the unscaled truth (copied)"
+}
