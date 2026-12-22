@@ -94,6 +94,10 @@
 #            Analysis on the laptop after fetch.sh: python 57_reported_quantity_widths_4q.py d1-report
 #   biasd2   D2: relative widths of single Pauli decay rates from the stored design points, 1 core (FIRST_CORE)  ~1 min
 #            -> DESIGN_RUN_DIR/reported_widths/decay_rate_widths.json and figures/4q_decay_rate_widths.png
+#   diamond  diamond distances of the depth-64 reference fit (DEPTH_DIR_64/fits/d0_T3_m10x_fz1), per gate: estimate vs truth,
+#            truth vs target, estimate vs target (27 SDPs, script 58), single-threaded workers on MAX_CORES cores from
+#            FIRST_CORE; an SDP whose output exists is skipped   -> DEPTH_DIR_64/diamond/<pair>_g<gate>.json  ~15-25 min on 8 cores, ~0.4 GB each
+#            Analysis on the laptop after fetch.sh --light: estimate_errors_4q (diamond section of the report)
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -347,6 +351,9 @@ case "$STEP" in
     biasd2)
         launch_on "bias_d2|$FIRST_CORE|$FIRST_CORE|python 57_reported_quantity_widths_4q.py d2"
         ;;
+    diamond)
+        launch_on "diamond_4q|$FIRST_CORE|$((FIRST_CORE + MAX_CORES - 1))|python 58_diamond_distances_4q.py run --fit-dir $DEPTH_DIR_64 --workers $MAX_CORES"
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
@@ -355,6 +362,7 @@ case "$STEP" in
         echo "depth test:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_24/fits" "$DEPTH_DIR_64/fits" 2>/dev/null | grep json) || true
         echo "depth-64 bootstrap:"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_64/fits/bootstrap" 2>/dev/null | grep json) || true
         echo "bias avenues A1-A3:"; (cd "$SCRIPTS" && ls "$BIAS_DIR_INC05/fits" "$BIAS_DIR_INC2/fits" "$BIAS_DIR_SEED/fits" 2>/dev/null | grep json; ls "$DEPTH_DIR_64/fits" 2>/dev/null | grep fz20) || true
+        echo "diamond distances:"; (cd "$SCRIPTS" && "$PYTHON" 58_diamond_distances_4q.py status --fit-dir "$DEPTH_DIR_64") || true
         echo "bias avenues D1-D2:"; (cd "$SCRIPTS" && ls "$DESIGN_RUN_DIR/reported_widths" 2>/dev/null | grep json) || true
         ;;
     *)

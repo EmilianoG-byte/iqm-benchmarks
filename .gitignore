@@ -35,3 +35,6 @@ docs/examples/Outputs/*
 
 # Exceptions
 !logo.png
+
+# estimate_errors_4q report: local caches of gauge-fixed operators (rebuilt from the fit files)
+playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/cache/

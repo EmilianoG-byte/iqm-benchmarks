@@ -1,0 +1,460 @@
+\documentclass[10.5pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm, top=2.0cm, bottom=2.2cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs, tabularx, makecell}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[font=small, labelfont=bf, labelsep=period, skip=4pt]{caption}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true, linkcolor=MidnightBlue, citecolor=MidnightBlue, urlcolor=MidnightBlue]{hyperref}
+
+\newtcolorbox{answer}{colback=gray!6, colframe=gray!45, boxrule=0.4pt, arc=1.5pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt, fontupper=\small, before skip=6pt, after skip=8pt}
+
+\setlist{itemsep=1.5pt, topsep=3pt, parsep=0pt, leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\newcommand{\Lmax}{L_{\max}}
+\newcommand{\evtag}[1]{\textsf{\small[#1]}}
+\input{generated/macros.tex}
+\input{generated/fidelity_macros.tex}
+
+\title{\vspace{-6mm}\textbf{How large are the errors of a four-qubit gate-set estimate?}\\[2pt]
+\large Element-by-element comparison with the true gate set in the simulated rehearsal}
+\author{Emiliano Godinez}
+\date{22 December 2026}
+
+\setcounter{tocdepth}{1}
+\begin{document}
+\maketitle
+\vspace{-4mm}
+
+\begin{answer}
+\textbf{Reference fit.} The rehearsal fit at design $(N,\Lmax)=(2300,64)$ with $\FitShots$ shots per circuit (about $10^7$ shots in total), compared with the true gate set it was simulated from.
+
+\textbf{Absolute errors} (Section~\ref{sec:elements}):
+\begin{itemize}
+  \item \textbf{Typical size.} The off-diagonal element errors have a root mean square of $\OneQubitRmsMin$--$\OneQubitRmsMax\times10^{-3}$ for the one-qubit gates and $\TwoQubitRms\times10^{-3}$ for CZ--CZ. The largest single error is $\FitWorstError\times10^{-3}$ (CZ--CZ), against a design target of $10^{-2}$.
+  \item \textbf{Relative to the predicted widths.} Off the diagonal, the errors are $\OneQubitRmsZMin$--$\OneQubitRmsZMax$ predicted widths (one-qubit gates) and $\TwoQubitRmsZ$ (CZ--CZ), in root mean square. Away from the diagonal there is no visible region where the errors are larger.
+  \item \textbf{The diagonal carries the bias.} In the frame of the target, the survival entries all sit on the diagonal. There the mean error is $\OneQubitMeanDiagonal\times10^{-3}$ for the one-qubit gates on average and $\TwoQubitMeanDiagonal\times10^{-3}$ for CZ--CZ. These are the known decay shifts, and they appear as a visible coloured diagonal on otherwise noise-like maps.
+  \item \textbf{Weak structure off the diagonal.} There are faint stripes parallel to the diagonal. In the one-qubit gates, the antisymmetric part of the errors is a little larger than the symmetric part: it carries $\OneQubitAntisymShareMin$--$\OneQubitAntisymShareMax$ of the variance, where 0.5 is expected for independent entries. Hamiltonian (coherent) errors enter only the antisymmetric part.
+\end{itemize}
+\textbf{Against the truth's own deviation from the target}, $D=R_t^\top R-I$ (Section~\ref{sec:relative}):
+\begin{itemize}
+  \item \textbf{The truth's off-diagonal part is large and structured.} Its RMS is $\OneQubitTruthRmsOffMin$--$\OneQubitTruthRmsOffMax\times10^{-3}$ for the one-qubit gates and $\TwoQubitTruthRmsOff\times10^{-3}$ for CZ--CZ. It is almost purely antisymmetric, as expected if coherent errors dominate.
+  \item \textbf{Measured against it, the error is small in norm.} $\lVert E\rVert/\lVert D\rVert=\OneQubitRatioOffMin$--$\OneQubitRatioOffMax$ off the diagonal for the one-qubit gates and $\TwoQubitRatioOff$ for CZ--CZ.
+  \item \textbf{The error is additive.} It does not grow with the size of the entry. The resolvable entries, $\OneQubitShareResolvedMin$--$\OneQubitShareResolvedMax$\,\% of the off-diagonal ones (CZ--CZ $\TwoQubitShareResolved$\,\%), are known to a median $\OneQubitMedianRelResolvedMin$--$\OneQubitMedianRelResolvedMax$\,\%. The many small entries are not resolved; among them is the one-qubit gates' non-unital column, where the error exceeds the truth ($\lVert E\rVert/\lVert D\rVert=\OneQubitRatioNonunitalMin$--$\OneQubitRatioNonunitalMax$).
+  \item \textbf{The infidelities inherit the diagonal bias.} The relative infidelity error is $+\OneQubitRelInfidelityMin$ to $+\OneQubitRelInfidelityMax$\,\% for the one-qubit gates and $\TwoQubitRelInfidelity$\,\% for CZ--CZ. Within a gate the survival deficits scatter by only $\OneQubitSdRelDiagonalMin$--$\OneQubitSdRelDiagonalMax$\,\% around that shift.
+\end{itemize}
+\textbf{Fidelities} (Section~\ref{sec:fidelities}):
+\begin{itemize}
+  \item \textbf{Gates.} The average gate infidelities are off by $\FidRelOneMin$ to $\FidRelOneMax$\,\% (one-qubit) and $\FidRelTwo$\,\% (CZ--CZ). The predicted LAN widths, about $0.26\times10^{-3}$, cover $\FidCoveredLan$ of 9 gates; the vT widths cover $\FidCoveredVt$; the bootstrap SD covers $\FidCoveredSd$. The bootstrap RMSE covers $\FidCoveredRmse$ because it includes the bootstrap bias. That is preliminary, since it rests on $R=\FidNumReplicates$ replicates.
+  \item \textbf{SPAM.} The estimate's state and measurement look better than the truth's ($\FidStateRelError$\,\% and $\FidPovmRelError$\,\%). The bootstrap reproduces about 70\,\% of that bias.
+\end{itemize}
+Further comparisons, such as diamond distances and error generators split into Hamiltonian and dissipative parts, will be added as new sections.
+\end{answer}
+
+\tableofcontents
+
+%======================================================================
+\section{Setup}
+\label{sec:setup}
+
+\textbf{Terms.}
+\begin{itemize}
+  \item \textbf{PTM}: Pauli transfer matrix, $R_{PQ}=\operatorname{tr}\!\big(P\,\mathcal G(Q)\big)/d$ for $n$-qubit Pauli operators $P,Q$. At four qubits, $d=16$ and the PTM is $256\times256$.
+  \item $R$, $\hat R$, $R_t$: the PTMs of the truth, the estimate and the target.
+  \item \textbf{Gauge-fixed}: brought to the gauge closest to the target. Both the estimate and the truth are gauge-fixed separately before they are compared (\texttt{device\_fit.gauge\_fixed\_elements}).
+  \item \textbf{SPAM}: state preparation and measurement.
+  \item \textbf{RMS}: root mean square.
+  \item \textbf{Survival entries}: the 255 entries per gate where the target PTM is $\pm1$ (identity row excluded).
+  \item \textbf{Weight} of a Pauli operator: the number of qubits on which it acts non-trivially. Its \textbf{support} is the set of those qubits.
+  \item \textbf{vT width} $\sigma$: the per-element van~Trees width at $\FitShots$ shots per circuit, from the design point at the $\times2$ prior (script~52, \texttt{widths\_at}). It is the unit used since FOUR\_QUBIT\_DEVICE.md~7.26. We write $z=(\hat R-R)/\sigma$.
+  \item \textbf{Error generator}: $L$ defined by $R_t^\top R=e^{L}$.
+  \item \textbf{Evidence tags}: \evtag{Derived} computed here, with the steps given; \evtag{Numerical} measured from the fit; \evtag{Inferred} reasoned, not measured.
+\end{itemize}
+
+\textbf{The fit.} \texttt{d0\_T3\_m10x\_fz1} in \texttt{data/rehearsal\_4q/2026-12-10\_N2300\_L64}:
+\begin{itemize}
+  \item design $(N,\Lmax)=(2300,64)$, design seed~0;
+  \item $\FitShots$ shots per circuit, about $9.9\times10^6$ in total;
+  \item truth: the $\times2$ truth, noise seed~42;
+  \item fit settings T3, freeze~1.
+\end{itemize}
+This is the operating point of UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.1.
+
+\textbf{What is computed.} The fit file already stores the gauge-fixed element errors $\hat R-R$ for rows 1--255 of all nine gates. Row~0 is fixed to $(1,0,\dots,0)$ by trace preservation, so its error is zero. No new fit or gauge fixing is run. The figures and tables come from \texttt{estimate\_errors\_4q/make\_figures.py}, which takes a few seconds on the laptop.
+
+%======================================================================
+\section{PTM element errors}
+\label{sec:elements}
+
+\subsection{How the maps are arranged}
+
+\textbf{Error frame} \evtag{Derived}. We plot $E=R_t^\top(\hat R-R)$ rather than $\hat R-R$, for two reasons.
+\begin{enumerate}
+  \item \textbf{$E$ holds the same numbers.} For Clifford targets, $R_t$ is a signed permutation: $R_t[\pi(P),P]=s_P$ with $s_P=\pm1$. Hence $(R_t^\top M)_{PQ}=\sum_K R_t[K,P]\,M_{KQ}=s_P\,M_{\pi(P),Q}$. So $E$ contains exactly the entries of $\hat R-R$, reordered by rows, some with flipped sign. Sizes, RMS values and maxima are unchanged. The script checks that every target PTM is a signed permutation.
+  \item \textbf{The survival entries land on the diagonal.} $E_{PP}=s_P(\hat R-R)_{\pi(P),P}$. A negative diagonal means the estimate decays more than the truth. The mean of the diagonal is minus the ``decay-signed shift per survival entry'' used since FOUR\_QUBIT\_DEVICE.md~7.26. It also gives the infidelity error directly. With $F_e=\operatorname{tr}(R_t^\top R)/d^2$,
+  \[
+    \hat F_e-F_e=\frac{\operatorname{tr}E}{256}
+    \quad\Rightarrow\quad
+    (1-\hat F_e)-(1-F_e)=-\frac{255}{256}\,\overline{E_{PP}},
+  \]
+  using $E_{II}=0$.
+\end{enumerate}
+
+\textbf{First-order meaning of $E$} \evtag{Derived}. By definition $R_t^\top R=e^{L}$ and $R_t^\top\hat R=e^{\hat L}$. So
+\[
+  E=e^{\hat L}-e^{L}=(\hat L-L)+O\big(\lVert L\rVert\,\lVert\hat L-L\rVert\big).
+\]
+$\lVert L\rVert$ is of the order of the infidelities, $10^{-2}$. To about 1\,\%, $E$ is therefore the error of the error generator.
+
+\textbf{Order of the Pauli operators.} Rows and columns are sorted by weight. Within a weight they are sorted by support, in the qubit order QB1, QB2, QB4, QB5, and within a support by the Pauli index (I, X, Y, Z = 0, 1, 2, 3, QB1 the most significant digit). Dark lines separate the weights $w=0,\dots,4$, with 1, 12, 54, 108 and 81 operators. In the enlarged maps, thin lines also separate the supports.
+
+\subsection{Signed errors}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/ptm_error_maps.png}
+  \caption{$E=R_t^\top(\hat R-R)$ for the nine gates, in units of $10^{-3}$, with the colour scale clipped at $\pm1$. The operators are ordered by weight (w1--w4; w0, the identity, is the first row and column). Above each panel: the largest $|E|$, the RMS over all non-constant entries, and the mean of the diagonal.}
+  \label{fig:error-maps}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \input{generated/element_summary.tex}
+  \caption{Per gate, over the $255\times256$ non-constant entries of $E$: RMS and largest $|E|$; mean and RMS of the 255 diagonal (survival) entries; RMS of the other entries; in units of the vT width, the mean $z$ of the diagonal and the RMS $z$ off the diagonal; and the share of all entries with $|z|>2$. For exact Gaussian widths that share would be 4.6\,\%.}
+  \label{tab:elements}
+\end{table}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:error-maps} and Table~\ref{tab:elements}.
+\begin{itemize}
+  \item \textbf{Size.} The one-qubit gates have off-diagonal RMS $\OneQubitRmsMin$--$\OneQubitRmsMax\times10^{-3}$ and maxima of about $2\times10^{-3}$. CZ--CZ has RMS $\TwoQubitRms\times10^{-3}$ and the overall maximum, $\FitWorstError\times10^{-3}$. So CZ--CZ is about 1.4 times as uncertain per element. The fit's median $|\hat R-R|$ is $\FitMedianError\times10^{-3}$.
+  \item \textbf{The diagonal shows wherever the shift is large.} It is clearly visible for Ry QB1, Ry QB5 and Rx QB2 (mean $-1.05$, $-0.78$ and $-0.67\times10^{-3}$). It is hardly visible for Rx QB4 ($-0.10\times10^{-3}$). For CZ--CZ it is positive ($\TwoQubitMeanDiagonal\times10^{-3}$, less decay than the truth), but it is harder to see on the clipped scale because the off-diagonal errors are larger.
+  \item \textbf{These diagonal means are the known infidelity biases.} By the identity above, Ry QB1's mean of $-1.05\times10^{-3}$ is an infidelity estimate higher by $1.04\times10^{-3}$. Against a truth of about $6.2\times10^{-3}$, that is $+17$\,\%: the top of the one-qubit range in UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.2.
+\end{itemize}
+
+\subsection{Errors in units of the predicted width}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/ptm_z_maps.png}
+  \caption{The same maps divided by the per-element vT width, $z=E/\sigma$, with the colour scale clipped at $\pm3$. The width matrix is carried into the error frame with the same signed permutation as the errors. Above each panel: the RMS $z$ off the diagonal and the mean $z$ of the diagonal.}
+  \label{fig:z-maps}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:z-maps}.
+\begin{itemize}
+  \item \textbf{Off the diagonal the maps look uniform.} There is no block, weight or support where the errors are systematically larger relative to their widths.
+  \item \textbf{The one-qubit gates come in under their widths.} Their RMS $z$ is $\OneQubitRmsZMin$--$\OneQubitRmsZMax$, and only 0.7--1.4\,\% of their entries have $|z|>2$. CZ--CZ matches its width: RMS $z$ of $\TwoQubitRmsZ$ and 5.2\,\% of entries beyond 2.
+  \item \textbf{Consistent with FOUR\_QUBIT\_DEVICE.md~7.28.} That section reported an RMS $z$ of 0.80 on the non-survival entries, pooled over the gates. Pooling the rows of Table~\ref{tab:elements} gives $\big[(8\cdot\overline{z^2}_{\text{1q}}+1.02^2)/9\big]^{1/2}=0.80$ \evtag{Derived}.
+  \item \textbf{In these units the diagonal stands out most.} Ry QB1 and CZ--CZ have mean diagonal $z$ of $\mp2.57$, Ry QB5 $-1.90$, Rx QB2 $-1.64$.
+\end{itemize}
+
+\subsection{Where in the matrix: weight blocks}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/ptm_block_rms.png}
+  \caption{RMS of the off-diagonal entries of $E$ in each block of row weight (1--4) and column weight (0--4), in units of $10^{-3}$, on one colour scale for all gates. Column weight~0 is the identity column $E_{P,I}$: the non-unital part.}
+  \label{fig:block-rms}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:block-rms}.
+\begin{itemize}
+  \item \textbf{Most blocks are alike.} For the one-qubit gates, the blocks with column weight $\ge1$ lie between 0.32 and 0.50, mostly lowest in the weight-1 by weight-1 corner. This matches the uniformity seen in the maps.
+  \item \textbf{The non-unital column is usually smaller.} For six of the one-qubit gates it is 0.16--0.37. The exceptions are Ry QB2 and Ry QB5, whose weight-1 rows have 0.47 and 0.45 there.
+  \item \textbf{CZ--CZ is larger in every block.} Its blocks with column weight $\ge1$ are 0.51--0.65, and its non-unital column is 0.40--0.51.
+\end{itemize}
+Which per-element widths explain these differences has not been checked. The vT widths are not shown per block.
+
+\subsection{Structure beyond the diagonal}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/ptm_error_zoom.png}
+  \caption{$E$ for Rx QB1 and CZ--CZ at larger size (same scale as Figure~\ref{fig:error-maps}). Thin lines separate the supports, and the tick labels give the qubits of each support (``1245'' = all four; the twelve weight-1 operators are labelled w1). Faint stripes parallel to the diagonal are visible in both.}
+  \label{fig:zoom}
+\end{figure}
+
+\textbf{Two checks on the stripes} (applied to $z$, with the identity row and column removed):
+\begin{itemize}
+  \item \textbf{Offset diagonals.} For every offset $k$ with at least 64 entries, we take the mean $\bar z$ along $E[i,i+k]$ in the ordered matrix and multiply by $\sqrt n$, where $n$ is the number of entries. For independent entries with exact widths this is about $\mathcal N(0,1)$ for each $k$. Among $\NumOffsetsScreened$ offsets $k\ne0$, about one would exceed 3 by chance: $382\times0.0027\approx1.0$ \evtag{Derived}. The entries of one gate are correlated, so this is a screen, not a test.
+  \item \textbf{Symmetric and antisymmetric parts.} We compare the RMS of $(Z+Z^\top)/2$ and $(Z-Z^\top)/2$ off the diagonal. For independent entries the two are equal, so the antisymmetric share of the variance would be 0.5.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering\small
+  \input{generated/structure_summary.tex}
+  \caption{Per gate: the standardized mean of the diagonal; the RMS of the standardized means over the offsets $k\ne0$ (about 1 without stripes); the three strongest offsets; the RMS of the symmetric and antisymmetric parts of $z$ off the diagonal; and the antisymmetric share of their variance.}
+  \label{tab:structure}
+\end{table}
+
+\textbf{Reading} \evtag{Numerical}, from Table~\ref{tab:structure}.
+\begin{itemize}
+  \item \textbf{The diagonal dominates.} Its standardized mean reaches $\pm41$ for Ry QB1 and CZ--CZ. Even the weakest, Rx QB4, is at $-3.8$.
+  \item \textbf{The stripes are real but much weaker.} The strongest offsets sit at 4--8, against about 3 expected by chance. Several come in pairs $\pm k$ of opposite sign: Rx QB1 at $k=\pm6$, Ry QB1 at $\pm2$, Ry QB5 at $\pm1$. A pair of offsets $+k$ and $-k$ with opposite signs means $E[i,i+k]\approx-E[i+k,i]$ on average, which is an antisymmetric pattern. Rx QB5 and Ry QB4 show no clear stripes (RMS over offsets 0.97 and 1.04).
+  \item \textbf{The one-qubit errors lean antisymmetric.} Their antisymmetric share is $\OneQubitAntisymShareMin$--$\OneQubitAntisymShareMax$. For CZ--CZ it is $\TwoQubitAntisymShare$, no lean.
+\end{itemize}
+
+\textbf{What the antisymmetric part means.}
+\begin{itemize}
+  \item \evtag{Derived} A Hamiltonian term $-i[H,\cdot\,]$ in $L$ has PTM entries $L^H_{PQ}=\operatorname{tr}\!\big(P(-i[H,Q])\big)/d=-i\operatorname{tr}\!\big(H[Q,P]\big)/d$, using the cyclicity of the trace. Swapping $P$ and $Q$ flips the sign of the commutator, so $L^H$ is antisymmetric. It is also real: $[Q,P]$ is anti-Hermitian, so $\operatorname{tr}(H[Q,P])$ is imaginary. Since $E\approx\hat L-L$, an error in the Hamiltonian part of the generator enters only the antisymmetric part of $E$.
+  \item \evtag{Inferred, not checked here} Dissipative terms with off-diagonal Lindblad coefficients can contribute antisymmetric parts too. So the lean says the one-qubit errors carry more coherent-like error than independent noise would, without attributing it to the Hamiltonian part.
+  \item \textbf{Open.} Which Pauli pairs make up the stripes, and how much of the antisymmetric part is Hamiltonian. The error-generator comparison planned below decides this.
+\end{itemize}
+
+%======================================================================
+\section{Errors against the truth's own noise}
+\label{sec:relative}
+
+\textbf{Why not divide by the element itself.}
+\begin{itemize}
+  \item \textbf{Survival entries.} The 255 survival entries per gate are $\pm1$ minus a small deficit. Dividing an error of $10^{-3}$ by about 1 says nothing about how well the deficit, which is the quantity being estimated, is known.
+  \item \textbf{Other entries.} The other entries of the truth are close to zero, so a ratio would be dominated by tiny denominators.
+  \item \textbf{Norm of the PTM.} The PTM is close to an orthogonal matrix: its singular values are near 1 and its Frobenius norm near 16. Dividing by it only rescales the absolute error.
+\end{itemize}
+The target is known exactly. What the experiment estimates is the deviation from it, so that deviation is the reference.
+
+\textbf{Reference} \evtag{Derived}. The truth's deviation from the target, in the same frame and order as $E$, is
+\[
+  D=R_t^\top R-I=e^{L}-I=L+O(\lVert L\rVert^2).
+\]
+It has three uses.
+\begin{itemize}
+  \item \textbf{Survival deficits.} Its diagonal is minus the survival deficits, $D_{PP}=s_P R_{\pi(P),P}-1$.
+  \item \textbf{Infidelity.} $1-F_e=-\sum_P D_{PP}/256$, and by Section~\ref{sec:elements} the infidelity error is $-\sum_P E_{PP}/256$. So
+  \[
+    \frac{(1-\hat F_e)-(1-F_e)}{1-F_e}=\frac{\sum_P E_{PP}}{\sum_P D_{PP}}\quad\text{(exact)},
+  \]
+  and $E_{PP}/D_{PP}$ is the relative error of the deficit of Pauli $P$.
+  \item \textbf{Ratios of norms.} $\lVert E\rVert/\lVert D\rVert$ (Frobenius, over a set of entries) is the relative error of the estimated noise in that set.
+\end{itemize}
+An off-diagonal entry is called \textbf{resolvable} where $|D|>3\sigma$, with $\sigma$ the vT width of that entry.
+
+\textbf{Computation.} This section needs the truth's gauge-fixed PTM: one gauge fixing of the $\times2$ truth, which took 8\,s on the laptop. The result is cached in \texttt{cache/truth\_elements.npz} together with a fingerprint of the truth file, so it is reused only while the truth file is unchanged.
+
+\subsection{The truth's deviation}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/truth_deviation_maps.png}
+  \caption{$D=R_t^\top R-I$ of the truth, in the layout of Figure~\ref{fig:error-maps}, in units of $10^{-3}$. The scale is clipped at $\pm5$: five times the clip of Figure~\ref{fig:error-maps}. The diagonal, about $-6\times10^{-3}$ (one-qubit gates) and $-18\times10^{-3}$ (CZ--CZ), is saturated. Above each panel: the RMS and largest $|D|$ off the diagonal, and the mean of the diagonal.}
+  \label{fig:truth-maps}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:truth-maps} and Table~\ref{tab:relative}.
+\begin{itemize}
+  \item \textbf{Size.} The truth's off-diagonal entries have RMS $\OneQubitTruthRmsOffMin$--$\OneQubitTruthRmsOffMax\times10^{-3}$ for the one-qubit gates and $\TwoQubitTruthRmsOff\times10^{-3}$ for CZ--CZ. That is about eight times the RMS of the estimate's errors in Figure~\ref{fig:error-maps}.
+  \item \textbf{Heavy tail.} The median $|D|$ off the diagonal is only $\OneQubitTruthMedianOffMin$--$\OneQubitTruthMedianOffMax\times10^{-3}$ ($\TwoQubitTruthMedianOff\times10^{-3}$ for CZ--CZ), while the largest entries reach $\OneQubitTruthMaxOffMin$--$\OneQubitTruthMaxOffMax\times10^{-3}$ ($\TwoQubitTruthMaxOff\times10^{-3}$). A minority of large entries carries most of the norm.
+  \item \textbf{Structured, unlike the error maps.} The low weights show checkerboard blocks, and there are bands parallel to the diagonal.
+  \item \textbf{Almost purely antisymmetric off the diagonal.} The antisymmetric share is $\OneQubitTruthAntisymShareMin$--$\OneQubitTruthAntisymShareMax$ for the one-qubit gates and $\TwoQubitTruthAntisymShare$ for CZ--CZ (identity row and column removed). Hamiltonian terms enter only the antisymmetric part (Section~\ref{sec:elements}), so this is what a truth whose off-diagonal part is dominated by coherent errors looks like \evtag{Inferred}. By contrast, the estimate's errors are only $\OneQubitAntisymShareMin$--$\OneQubitAntisymShareMax$ antisymmetric. The error is therefore not a scaled copy of the truth's structure.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{generated/relative_summary.tex}
+  \caption{Per gate: RMS of $D$ off the diagonal; $\lVert E\rVert/\lVert D\rVert$ off and on the diagonal; the relative infidelity error $\sum E_{PP}/\sum D_{PP}$; the median $|E_{PP}/D_{PP}|$; the share of off-diagonal entries that are resolvable ($|D|>3\sigma$) and the median $|E|/|D|$ over them; and the antisymmetric share of the variance of $D$ off the diagonal.}
+  \label{tab:relative}
+\end{table}
+
+\subsection{How the error depends on the size of the truth's entry}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/error_against_truth.png}
+  \caption{$|E|$ against $|D|$ for every entry, with the one-qubit gates pooled (left) and CZ--CZ (right). Blue: 2D histogram of the off-diagonal entries (log colour). Orange: the 255 diagonal entries per gate. Black: median $|E|$ in bins of $|D|$. Grey lines: relative errors of 100, 10 and 1\,\%. Green: the median $3\sigma$ of the off-diagonal entries. Values below $10^{-7}$ are drawn at the edge.}
+  \label{fig:error-against-truth}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:error-against-truth} and Table~\ref{tab:relative}.
+\begin{itemize}
+  \item \textbf{The error is additive.} The median $|E|$ stays at 2--4$\times10^{-4}$ (one-qubit gates) and 3.5--5$\times10^{-4}$ (CZ--CZ) while $|D|$ runs over four decades. So the error does not scale with the size of the entry, and the relative error falls as $1/|D|$:
+  \begin{itemize}
+    \item entries with $|D|\gtrsim3\times10^{-3}$ are known to about 10\,\% or better;
+    \item entries with $|D|\lesssim3\times10^{-4}$ are at or below the error.
+  \end{itemize}
+  \item \textbf{How many entries are resolvable.} $|D|>|E|$ holds for $\OneQubitShareTruthExceedsMin$--$\OneQubitShareTruthExceedsMax$\,\% of the off-diagonal entries ($\TwoQubitShareTruthExceeds$\,\% for CZ--CZ). By the $3\sigma$ criterion, which does not depend on this particular dataset's error, $\OneQubitShareResolvedMin$--$\OneQubitShareResolvedMax$\,\% are resolvable ($\TwoQubitShareResolved$\,\%). Over those, the median relative error is $\OneQubitMedianRelResolvedMin$--$\OneQubitMedianRelResolvedMax$\,\% ($\TwoQubitMedianRelResolved$\,\%).
+  \item \textbf{Norm ratios.} Over all off-diagonal entries, $\lVert E\rVert/\lVert D\rVert=\OneQubitRatioOffMin$--$\OneQubitRatioOffMax$ (one-qubit gates) and $\TwoQubitRatioOff$ (CZ--CZ). In norm, the off-diagonal noise is known to 12--14\,\%. That norm is carried by the large, resolvable entries.
+  \item \textbf{The diagonal is always resolvable.} Every $|D_{PP}|$ is near the gate's mean deficit, far above $3\sigma$. Its errors are discussed in Section~\ref{sec:diagonal-relative}.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/relative_error_maps.png}
+  \caption{$|E|/|D|$ on a log scale from 1\,\% to 100\,\%, shown only where $|D|>3\sigma$ (diagonal included); other entries are left blank. Above each panel: the share of off-diagonal entries shown and their median relative error.}
+  \label{fig:relative-maps}
+\end{figure}
+
+\textbf{Where the resolvable entries sit} (Figure~\ref{fig:relative-maps}).
+\begin{itemize}
+  \item They follow the truth's structure: the blank regions are where the truth is small.
+  \item Where shown, the median relative error is $\OneQubitMedianRelResolvedMin$--$\OneQubitMedianRelResolvedMax$\,\% and no region is systematically worse.
+  \item On the diagonal, the shading follows the per-gate shift of Section~\ref{sec:diagonal-relative}. The median $|E_{PP}/D_{PP}|$ runs from 2.8\,\% (Rx QB4) to 16\,\% (Ry QB1); see Table~\ref{tab:relative}.
+\end{itemize}
+
+\subsection{Relative error by weight block}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\textwidth]{figures/relative_block_ratio.png}
+  \caption{$\lVert E\rVert/\lVert D\rVert$ of the off-diagonal entries in each block of row weight (1--4) and column weight (0--4). The colour scale is capped at 0.3, so blocks above it are drawn darkest and their numbers are printed. Column weight~0 is the non-unital column $E_{P,I}$ against $D_{P,I}$.}
+  \label{fig:relative-blocks}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:relative-blocks}.
+\begin{itemize}
+  \item \textbf{Unital blocks} (column weight $\ge1$). The ratio is 0.10--0.26, mostly 0.11--0.16, with little dependence on weight. It is largest in the weight-1 by weight-1 corner for several gates: 0.17--0.26 for Rx QB2, Rx QB4, Rx QB5, Ry QB1, Ry QB2, Ry QB5 and CZ--CZ.
+  \item \textbf{The non-unital column is not resolved for the one-qubit gates.} Over the whole column, $\lVert E\rVert/\lVert D\rVert=\OneQubitRatioNonunitalMin$--$\OneQubitRatioNonunitalMax$. The column of the truth has RMS of only $\OneQubitTruthRmsNonunitalMin$--$\OneQubitTruthRmsNonunitalMax\times10^{-3}$, against an error RMS of $\OneQubitErrorRmsNonunitalMin$--$\OneQubitErrorRmsNonunitalMax\times10^{-3}$. Element by element, the estimate does not see the one-qubit gates' non-unital part, for example amplitude damping.
+  \item \textbf{CZ--CZ.} Its non-unital part is larger (RMS $\TwoQubitTruthRmsNonunital\times10^{-3}$) and is estimated with ratio $\TwoQubitRatioNonunital$.
+\end{itemize}
+
+\subsection{Diagonal: the survival deficits}
+\label{sec:diagonal-relative}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/diagonal_relative_errors.png}
+  \caption{Relative error $E_{PP}/D_{PP}$ of the survival deficit of each Pauli operator $P$ (dots, 255 per gate, jittered sideways), and the relative error of the gate's entanglement infidelity, $\sum E_{PP}/\sum D_{PP}$ (diamonds). Positive means that the estimate decays more than the truth.}
+  \label{fig:diagonal-relative}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:diagonal-relative} and Table~\ref{tab:relative}.
+\begin{itemize}
+  \item \textbf{Infidelities.} The relative infidelity error is $+\OneQubitRelInfidelityMin$ to $+\OneQubitRelInfidelityMax$\,\% for the one-qubit gates and $\TwoQubitRelInfidelity$\,\% for CZ--CZ. This is the range reported in UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.2 ($+1.5$ to $+17$\,\% and $-7$\,\%), now read off one figure.
+  \item \textbf{The per-gate shift dominates the diagonal.} Within a gate, the individual deficits scatter about the gate's shift with an SD of $\OneQubitSdRelDiagonalMin$--$\OneQubitSdRelDiagonalMax$\,\% ($\TwoQubitSdRelDiagonal$\,\% for CZ--CZ). For Ry QB1, Ry QB5, Rx QB2 and CZ--CZ the shift is more than twice that scatter, so nearly every deficit of those gates is off in the same direction.
+  \item \textbf{Norm ratio.} In norm, $\lVert E\rVert/\lVert D\rVert$ on the diagonal is $\OneQubitRatioDiagMin$--$\OneQubitRatioDiagMax$ ($\TwoQubitRatioDiag$ for CZ--CZ). For the gates with a large shift, this is mostly the shift.
+\end{itemize}
+
+\textbf{What this adds to Section~\ref{sec:elements}.}
+\begin{itemize}
+  \item \textbf{Off the diagonal.} The errors of about $0.4\times10^{-3}$ are small against the truth's large, structured entries, which are coherent-dominated and known to about 10\,\%. They are comparable to or larger than the truth's many small entries. Those include the one-qubit gates' non-unital column.
+  \item \textbf{On the diagonal.} All deficits are resolvable. Their relative error is set by the per-gate bias more than by noise, and that bias is what the infidelities inherit.
+\end{itemize}
+
+%======================================================================
+\section{Gate and SPAM fidelities}
+\label{sec:fidelities}
+
+\subsection{Definitions}
+
+Every quantity is measured against the target. It is computed for the truth, the estimate and each of the $\FidNumReplicates$ bootstrap replicates, all gauge-fixed to the target in the same way.
+
+\textbf{Gates.} The average gate infidelity is
+\[
+  r=1-F_{\rm avg}=\frac{d}{d+1}\,(1-F_e),\qquad F_e=\operatorname{tr}(R_t^\top R)/d^2,\quad d=16 .
+\]
+Its relative error $(\hat r-r)/r$ equals that of the entanglement infidelity, because the factor $d/(d+1)$ cancels \evtag{Derived}. These are therefore the diamonds of Figure~\ref{fig:diagonal-relative}, now reported as gate infidelities.
+
+\textbf{SPAM.}
+\begin{itemize}
+  \item State: $1-\langle0000|\rho|0000\rangle$.
+  \item Measurement: the assignment infidelity $\tfrac1{16}\sum_i\big(1-\langle i|E_i|i\rangle\big)$, where $E_i$ is the effect of outcome $i$. It is the usual readout infidelity.
+  \item Estimate against truth, for the state only: the Uhlmann infidelity $1-\big(\operatorname{tr}\sqrt{\sqrt\rho\,\hat\rho\sqrt\rho}\big)^2$.
+\end{itemize}
+
+\textbf{Gauge.} The gauge-fixing applies one unitary to gates and SPAM alike, and that unitary is chosen to bring the gates close to the target. Single-gate and SPAM fidelities are not gauge-invariant. SPAM is the most sensitive part, because gauge freedom moves error between state, measurement and gates. All numbers here are in the target-fixed gauge used throughout this note.
+
+\textbf{Why compare against a width.} A relative error alone does not say whether it is expected at this number of shots or whether it is a bias. On the device there is no truth: the infidelity with its error bar is what gets reported. The rehearsal is where we can check whether those error bars cover the truth.
+
+\textbf{Widths of the gate infidelities.} All are at the truth and $\FitShots$ shots per circuit, converted to the average infidelity.
+\begin{itemize}
+  \item \textbf{LAN and vT} (vT at prior width $2\tau_0$), from script~57, mode d1. These are predicted widths and do not depend on this dataset.
+  \item \textbf{Bootstrap SD} about the replicates' mean, and \textbf{bootstrap RMSE} about the estimate. With $R=\FidNumReplicates$ the SD has 3 degrees of freedom, so its 95\,\% interval for the true SD is $\FidSdFactorLow\,s$ to $\FidSdFactorHigh\,s$ \evtag{Derived: $\sqrt{3/\chi^2_{0.975,3}}$, $\sqrt{3/\chi^2_{0.025,3}}$}. A $z$-score from one gate's SD is uncertain by that factor, and the table shows the resulting range. These widths are \emph{preliminary}.
+  \item \textbf{Pooled one-qubit bootstrap SD}: $\big[\tfrac18\sum_g s_g^2\big]^{1/2}$ over the eight one-qubit gates. It has 24 degrees of freedom, giving a 95\,\% factor of $\FidPooledFactorLow$--$\FidPooledFactorHigh$. It is meaningful if the one-qubit gates share one width, and their LAN widths agree within 6\,\%.
+\end{itemize}
+In every case $z=(\hat r-r)/\text{width}$. The SPAM quantities have no LAN or vT width yet, only the bootstrap ones.
+
+\subsection{Gates}
+
+\begin{table}[htbp]
+  \centering\small\setlength{\tabcolsep}{3pt}
+  \input{generated/fidelity_gates.tex}
+  \caption{Average gate infidelity of truth and estimate, its relative error, three widths, and $z$ for each width. In brackets: the 95\,\% range of $z$ that follows from the uncertainty of an SD estimated from $R=\FidNumReplicates$ replicates. The bootstrap RMSE is shown in Figure~\ref{fig:fidelity-gates}.}
+  \label{tab:fidelity-gates}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fidelity_gates.png}
+  \caption{(a) Relative error of the average gate infidelity, with $\pm1.96$ bars of each kind of width; a bar that crosses zero covers the truth. (b) The same errors in units of each width; black bars: the pooled one-qubit bootstrap SD.}
+  \label{fig:fidelity-gates}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Table~\ref{tab:fidelity-gates} and Figure~\ref{fig:fidelity-gates}.
+\begin{itemize}
+  \item \textbf{Values.} The truth's average infidelities are $\FidTruthOneMin$--$\FidTruthOneMax\times10^{-3}$ (one-qubit gates) and $\FidTruthTwo\times10^{-3}$ (CZ--CZ). The estimate is off by $\FidRelOneMin$ to $\FidRelOneMax$\,\% and $\FidRelTwo$\,\% respectively.
+  \item \textbf{Predicted widths.} The LAN width is about $0.26\times10^{-3}$ for every gate: $\FidLanOneMin$--$\FidLanOneMax\times10^{-3}$ for the one-qubit gates and $\FidLanTwo\times10^{-3}$ for CZ--CZ. That is about 4.4\,\% of a one-qubit infidelity and 1.5\,\% of CZ--CZ's.
+    \begin{itemize}
+      \item With LAN widths, $z$ is $\FidZLanOneMin$ to $\FidZLanOneMax$ (one-qubit) and $\FidZLanTwo$ (CZ--CZ). They cover the truth for $\FidCoveredLan$ of 9 gates.
+      \item The vT widths are smaller ($\FidVtOneMin$--$\FidVtOneMax$ and $\FidVtTwo\times10^{-3}$) and cover $\FidCoveredVt$ of 9.
+    \end{itemize}
+    The infidelity errors are larger than the noise the design predicts: they are bias-dominated, as Section~\ref{sec:diagonal-relative} found from the survival entries.
+  \item \textbf{Bootstrap SD.}
+    \begin{itemize}
+      \item Per gate it ranges over $\FidSdOneMin$--$\FidSdOneMax\times10^{-3}$ for the one-qubit gates. That factor-of-five spread is about what 3 degrees of freedom allow around a common width.
+      \item The pooled value, $\FidSdPooled\times10^{-3}$, has a 95\,\% interval that ends below the LAN width. So the replicates scatter less than LAN predicts, by about a factor 0.6. This matches the element-level finding of FOUR\_QUBIT\_DEVICE.md~7.28, where the bootstrap width of the survival entries is about $0.5\sigma$.
+      \item For CZ--CZ the SD is $\FidSdTwo\times10^{-3}$, five times below LAN and outside the $R=4$ interval.
+      \item With the SD as the width, only $\FidCoveredSd$ of 9 gates is covered, and CZ--CZ sits at $z=\FidZSdTwo$.
+    \end{itemize}
+  \item \textbf{Bootstrap RMSE covers $\FidCoveredRmse$ of 9}, with $z$ of $\FidZRmseOneMin$ to $\FidZRmseOneMax$ (one-qubit) and $\FidZRmseTwo$ (CZ--CZ). It covers because it includes the bootstrap bias, the mean of the replicates minus the estimate. That bias reproduces $\FidOneBiasShare$\,\% of the one-qubit gates' mean actual error and $\FidTwoBiasShare$\,\% of CZ--CZ's. Ry QB1 is the one gate it misses.
+\end{itemize}
+This is the picture of UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.2, now with every kind of width side by side. Since it rests on $R=4$ replicates, one truth and one dataset, the bootstrap columns are preliminary.
+
+\subsection{SPAM}
+
+\begin{table}[htbp]
+  \centering\small\setlength{\tabcolsep}{4pt}
+  \input{generated/fidelity_spam.tex}
+  \caption{State and measurement infidelities of truth and estimate, the relative error, the bootstrap SD and bias (mean of the replicates minus the estimate), and $z$ with the bootstrap SD (95\,\% range in brackets) and with the bootstrap RMSE.}
+  \label{tab:fidelity-spam}
+\end{table}
+
+\textbf{Reading} \evtag{Numerical}, from Table~\ref{tab:fidelity-spam}.
+\begin{itemize}
+  \item \textbf{The estimate's SPAM looks better than the truth's.} The state infidelity is off by $\FidStateRelError$\,\% and the assignment infidelity by $\FidPovmRelError$\,\%. CZ--CZ is also estimated as better than it is ($\FidRelTwo$\,\%), while the one-qubit gates are estimated as worse. Whether part of the CZ--CZ deficit is traded with SPAM in this gauge is open here.
+  \item \textbf{The bootstrap sees most of this SPAM bias.} The replicates' mean lies below the estimate by $\FidStateBias\times10^{-3}$ (state) and $\FidPovmBias\times10^{-3}$ (measurement). The actual errors are $\FidStateError\times10^{-3}$ and $\FidPovmError\times10^{-3}$, so the bootstrap reproduces $\FidStateBiasShare$\,\% and $\FidPovmBiasShare$\,\% of them.
+    \begin{itemize}
+      \item With the SD alone, $z$ is about $-6$ to $-7$.
+      \item With the RMSE, which includes the bias, $z\approx-1.4$ for both.
+    \end{itemize}
+  \item \textbf{Estimate against truth.} The state's Uhlmann infidelity between estimate and truth is $\FidStateUhlmann\times10^{-3}$. The replicates are $\FidStateUhlmannRepMin$--$\FidStateUhlmannRepMax\times10^{-3}$ from the estimate on the same measure.
+\end{itemize}
+
+%======================================================================
+\section{Further comparisons (to be added)}
+\label{sec:next}
+
+Candidates, each against the truth on the same fit:
+\begin{itemize}
+  \item diamond distances, estimate against truth and each against the target (a timing test on one gate comes first);
+  \item error generators split into Hamiltonian and dissipative parts, which would settle the open point of Section~\ref{sec:elements} and check the coherent reading of the truth in Section~\ref{sec:relative};
+  \item Pauli decay rates per weight and support;
+  \item SPAM errors.
+\end{itemize}
+
+%======================================================================
+\section{Reproduction}
+\sloppy
+\begin{itemize}
+  \item \textbf{Command.} From the repository root, with the project environment:
+\begin{verbatim}
+~/.pyenv/versions/qcvv-env/bin/python \
+  playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/make_figures.py
+~/.pyenv/versions/qcvv-env/bin/python \
+  playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/fidelities.py
+\end{verbatim}
+  \texttt{make\_figures.py} produces Sections~\ref{sec:elements}--\ref{sec:relative}; \texttt{fidelities.py} produces Section~\ref{sec:fidelities}. The latter gauge-fixes truth, estimate and the four replicates once (about 25\,s), caches them in \texttt{cache/gauge\_fixed\_operators.npz}, and checks that they reproduce the stored element errors (they agree to $2\times10^{-15}$).
+  \item \textbf{Outputs.} The figures go to \texttt{estimate\_errors\_4q/figures/}. Tables, macros, \texttt{element\_summary.json} (Section~\ref{sec:elements} and the Pauli order) and \texttt{relative\_summary.json} (Section~\ref{sec:relative}) go to \texttt{estimate\_errors\_4q/generated/}.
+  \item \textbf{Cache.} The gauge-fixed truth is cached in \texttt{estimate\_errors\_4q/cache/truth\_elements.npz}. It is recomputed automatically, in about 10\,s, if the truth file changes.
+  \item \textbf{No hand-copied values.} The numbers in the summary box and in the tables are read from \texttt{generated/}. The numbers in the reading paragraphs were checked against the script's output on 22 December 2026.
+  \item \textbf{Compile} this document in \texttt{estimate\_errors\_4q/} with \texttt{pdflatex estimate\_errors\_4q.tex}, run twice.
+\end{itemize}
+
+\end{document}

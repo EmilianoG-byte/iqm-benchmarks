@@ -1,0 +1,370 @@
+"""Gate and SPAM fidelities of the reference fit against the truth (estimate_errors_4q.tex, section "Gate and SPAM
+fidelities").
+
+Terms. SPAM: state preparation and measurement. POVM: positive operator-valued measure (the measurement model).
+SD: standard deviation. RMSE: root-mean-square error. LAN: local asymptotic normality. vT: van Trees.
+Reference fit as in make_figures.py: d0_T3_m10x_fz1 of data/rehearsal_4q/2026-12-10_N2300_L64, (N, L_max) = (2300, 64),
+4300 shots per circuit; truth = the x2 truth (noise seed 42); bootstrap replicates r0..r3 of the same fit (script 35,
+mode bootstrap).
+
+Quantities, every one against the target, for truth, estimate and each replicate, all gauge-fixed to the target with
+the same procedure (`device_fit.gauge_fixed_elements`, one unitary gauge transformation fixed by the gates and applied
+to gates and SPAM alike):
+- gate average infidelity r = 1 - F_avg = d / (d + 1) (1 - F_e), F_e = tr(R_t^T R) / d^2, d = 16
+  (`device_prior.average_gate_infidelities`); the relative error (r_hat - r) / r equals that of the entanglement
+  infidelity, the factor d / (d + 1) cancels;
+- state infidelity 1 - <0000|rho|0000> (`device_prior.state_infidelity`);
+- POVM assignment infidelity, the mean over outcomes i of 1 - <i|E_i|i> (`device_prior.povm_infidelity`);
+- estimate against truth for the state: Uhlmann infidelity 1 - (tr sqrt(sqrt(rho) rho_hat sqrt(rho)))^2.
+
+Widths of the gate infidelities (all at the truth and 4300 shots per circuit, converted to the average infidelity
+by the factor d / (d + 1)):
+- LAN width sqrt(d_f^T F^+ d_f / m) and vT width at prior width 2 tau_0, from script 57 mode d1
+  (data/design_4q/2026-12-03_provisional/reported_widths/N2300_L64_truth.json);
+- bootstrap SD (about the replicates' mean, ddof = 1) and bootstrap RMSE (about the estimate). With R replicates the SD
+  has R - 1 degrees of freedom; its 95 % interval for the true SD is s sqrt((R - 1) / chi2_{0.975, R-1}) to
+  s sqrt((R - 1) / chi2_{0.025, R-1}), so a z-score from it lies within z / upper factor .. z / lower factor;
+- bootstrap bias: mean of the replicates minus the estimate (what the bootstrap sees of the estimator's bias; the
+  RMSE^2 is SD^2 (R - 1) / R plus its square);
+- pooled one-qubit bootstrap SD: sqrt of the mean of the eight one-qubit variances, 8 (R - 1) degrees of freedom,
+  meaningful if the one-qubit gates share a width (the LAN widths agree within a few percent).
+z = (r_hat - r) / width. SPAM quantities have no LAN or vT width here; only the bootstrap SD and RMSE.
+
+Gauge fixing: about 8 s per gate set on the laptop; truth, estimate and the four replicates are cached in
+cache/gauge_fixed_operators.npz with a fingerprint of their source arrays. The script checks that its gauge-fixed
+estimate and replicates reproduce the stored element errors of the fit files.
+
+Outputs (in estimate_errors_4q/): figures/fidelity_gates.png, generated/fidelity_gates.tex, generated/fidelity_spam.tex,
+generated/fidelity_macros.tex, generated/fidelity_summary.json.
+
+Usage:
+    ~/.pyenv/versions/qcvv-env/bin/python playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/fidelities.py
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import json
+import sys
+import time
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import scipy.linalg
+import scipy.stats
+
+REPORT_DIRECTORY = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPORT_DIRECTORY))
+figures = importlib.import_module("make_figures")
+accuracy = figures.accuracy
+
+FIT_DIRECTORY = figures.REHEARSAL_DIRECTORY / "fits"
+REPLICATE_DIRECTORY = FIT_DIRECTORY / "bootstrap"
+WIDTHS_PATH = figures.STUDY_DIRECTORY / "data" / "design_4q" / "2026-12-03_provisional" / "reported_widths" / "N2300_L64_truth.json"
+CACHE_PATH = REPORT_DIRECTORY / "cache" / "gauge_fixed_operators.npz"
+DIMENSION = 16
+AVERAGE_FACTOR = DIMENSION / (DIMENSION + 1)       # 1 - F_avg = d / (d + 1) (1 - F_e)
+SHOTS_PER_CIRCUIT = 4300
+PRIOR_WIDTH_INDEX = 0                              # prior widths stored as (2 tau_0, tau_0): the design recipe 2 tau_0
+NUM_ONE_QUBIT_GATES = 8
+ELEMENT_CHECK_TOLERANCE = 1e-6                     # gauge fixing reproduces the stored element errors to this level
+WIDTH_KINDS = ("LAN", "vT", "bootstrap SD", "bootstrap RMSE")
+WIDTH_COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600")   # categorical slots 1-4 of the dataviz reference palette
+WIDTH_MARKERS = ("o", "s", "D", "^")
+INK, SECONDARY_INK, GRID_INK = "#191919", "#666666", "#e7e7e7"
+
+
+# ---------------------------------------------------------------- gauge-fixed operators
+
+def source_arrays():
+    """Raw (kraus, povm, state) of truth, estimate and replicates, in a fixed order of names."""
+    truth = np.load(figures.REHEARSAL_DIRECTORY / "priors" / "x2.npz")
+    estimate = np.load(FIT_DIRECTORY / f"{figures.FIT_STEM}.npz")
+    sources = {"truth": (truth["kraus"], truth["povm"], truth["state"]),
+               "estimate": (estimate["estimate_kraus"], estimate["estimate_povm"], estimate["estimate_state"])}
+    replicate_paths = sorted(REPLICATE_DIRECTORY.glob(f"{figures.FIT_STEM}_r*.npz"), key=lambda path: int(path.stem.rsplit("_r", 1)[1]))
+    for path in replicate_paths:
+        replicate = np.load(path)
+        sources[path.stem.rsplit("_", 1)[1]] = (replicate["estimate_kraus"], replicate["estimate_povm"], replicate["estimate_state"])
+    return sources
+
+
+def fingerprint(operators) -> str:
+    """SHA-256 of the raw arrays of one gate set."""
+    digest = hashlib.sha256()
+    for array in operators:
+        digest.update(np.ascontiguousarray(array).tobytes())
+    return digest.hexdigest()
+
+
+def gauge_fixed_operators():
+    """{name: (kraus, povm, state, elements)} gauge-fixed to the target; cached per name and fingerprint."""
+    target_kraus = accuracy.device_prior.target_gate_set(figures.GATE_SET_NAME)["kraus"]
+    cached = dict(np.load(CACHE_PATH, allow_pickle=False)) if CACHE_PATH.exists() else {}
+    result, changed = {}, False
+    for name, operators in source_arrays().items():
+        key = fingerprint(operators)
+        if cached.get(f"{name}_fingerprint") is not None and str(cached[f"{name}_fingerprint"]) == key:
+            result[name] = tuple(cached[f"{name}_{part}"] for part in ("kraus", "povm", "state", "elements"))
+            continue
+        start = time.perf_counter()
+        (kraus, povm, state), elements, info = accuracy.device_fit.gauge_fixed_elements(operators, target_kraus)
+        print(f"gauge-fixed {name} in {time.perf_counter() - start:.1f} s (cost {info['cost']:.4e})", flush=True)
+        result[name] = tuple(np.asarray(array) for array in (kraus, povm, state, elements))
+        for part, array in zip(("kraus", "povm", "state", "elements"), result[name]):
+            cached[f"{name}_{part}"] = array
+        cached[f"{name}_fingerprint"] = np.array(key)
+        changed = True
+    if changed:
+        CACHE_PATH.parent.mkdir(exist_ok=True)
+        np.savez(CACHE_PATH, **cached)
+    return result
+
+
+def check_against_stored_errors(operators) -> dict:
+    """Largest difference between this script's gauge-fixed element errors and those stored in the fit files."""
+    stored = np.load(FIT_DIRECTORY / f"{figures.FIT_STEM}.npz")["errors"]
+    checks = {"estimate - truth": float(np.abs(operators["estimate"][3] - operators["truth"][3] - stored).max())}
+    for name in replicate_names(operators):
+        stored_replicate = np.load(REPLICATE_DIRECTORY / f"{figures.FIT_STEM}_{name}.npz")["errors_from_source"]
+        checks[f"{name} - estimate"] = float(np.abs(operators[name][3] - operators["estimate"][3] - stored_replicate).max())
+    return checks
+
+
+def replicate_names(operators):
+    return [name for name in operators if name.startswith("r")]
+
+
+# ---------------------------------------------------------------- quantities
+
+def uhlmann_infidelity(rho: np.ndarray, sigma: np.ndarray) -> float:
+    """1 - (tr sqrt(sqrt(rho) sigma sqrt(rho)))^2 for density matrices rho, sigma."""
+    root = scipy.linalg.sqrtm(rho)
+    inner = scipy.linalg.sqrtm(root @ sigma @ root)
+    return float(1 - np.real(np.trace(inner)) ** 2)
+
+
+def quantities_of(operators, target_kraus) -> dict:
+    """Average gate infidelities (9,), state infidelity, POVM assignment infidelity of one gauge-fixed gate set."""
+    kraus, povm, state, _ = operators
+    return dict(gates=np.asarray(accuracy.device_prior.average_gate_infidelities(kraus, target_kraus)),
+                state=accuracy.device_prior.state_infidelity(state), povm=accuracy.device_prior.povm_infidelity(povm))
+
+
+def stored_widths() -> dict:
+    """LAN and vT widths of the average gate infidelity at the truth and 4300 shots (script 57, mode d1)."""
+    result = json.loads(WIDTHS_PATH.read_text())
+    shot_index = result["shots"].index(SHOTS_PER_CIRCUIT)
+    lan = np.asarray(result["lan_sigma_one_shot"]["infidelity"]) / np.sqrt(SHOTS_PER_CIRCUIT)
+    van_trees = np.asarray(result["van_trees_sigma"]["infidelity"])[PRIOR_WIDTH_INDEX, :, shot_index]
+    return dict(LAN=AVERAGE_FACTOR * lan, vT=AVERAGE_FACTOR * van_trees,
+                truth_entanglement_infidelity=np.asarray(result["infidelity"]), prior_width=result["prior_widths"][PRIOR_WIDTH_INDEX])
+
+
+def sd_interval_factors(degrees_of_freedom: int, level: float = 0.95):
+    """(lower, upper) factors f with the true SD in [f_lower s, f_upper s] at the given level (chi-square, normal data)."""
+    tail = (1 - level) / 2
+    return (float(np.sqrt(degrees_of_freedom / scipy.stats.chi2.ppf(1 - tail, degrees_of_freedom))),
+            float(np.sqrt(degrees_of_freedom / scipy.stats.chi2.ppf(tail, degrees_of_freedom))))
+
+
+def analyse():
+    """Every number of the module docstring; returns a dict for the table, figure and JSON."""
+    target_kraus = accuracy.device_prior.target_gate_set(figures.GATE_SET_NAME)["kraus"]
+    operators = gauge_fixed_operators()
+    checks = check_against_stored_errors(operators)
+    values = {name: quantities_of(operators[name], target_kraus) for name in operators}
+    names = replicate_names(operators)
+    num_replicates = len(names)
+
+    truth, estimate = values["truth"], values["estimate"]
+    replicate_gates = np.array([values[name]["gates"] for name in names])
+    widths = stored_widths()
+    bootstrap_sd = replicate_gates.std(axis=0, ddof=1)
+    bootstrap_rmse = np.sqrt(np.mean((replicate_gates - estimate["gates"]) ** 2, axis=0))
+    pooled_one_qubit_sd = float(np.sqrt(np.mean(bootstrap_sd[:NUM_ONE_QUBIT_GATES] ** 2)))
+    lower_factor, upper_factor = sd_interval_factors(num_replicates - 1)
+    pooled_lower, pooled_upper = sd_interval_factors(NUM_ONE_QUBIT_GATES * (num_replicates - 1))
+    error = estimate["gates"] - truth["gates"]
+    gate_widths = {"LAN": widths["LAN"], "vT": widths["vT"], "bootstrap SD": bootstrap_sd, "bootstrap RMSE": bootstrap_rmse}
+    gates = dict(truth=truth["gates"], estimate=estimate["gates"], error=error, relative_error=error / truth["gates"],
+                 bootstrap_bias=replicate_gates.mean(axis=0) - estimate["gates"],
+                 widths=gate_widths, z={kind: error / width for kind, width in gate_widths.items()},
+                 z_pooled_one_qubit_sd=error[:NUM_ONE_QUBIT_GATES] / pooled_one_qubit_sd,
+                 pooled_one_qubit_sd=pooled_one_qubit_sd,
+                 sd_interval_factors=(lower_factor, upper_factor), pooled_sd_interval_factors=(pooled_lower, pooled_upper),
+                 truth_check=float(np.abs(AVERAGE_FACTOR * widths["truth_entanglement_infidelity"] - truth["gates"]).max()))
+
+    spam = {}
+    for part in ("state", "povm"):
+        replicate_values = np.array([values[name][part] for name in names])
+        sd = float(replicate_values.std(ddof=1))
+        rmse = float(np.sqrt(np.mean((replicate_values - estimate[part]) ** 2)))
+        spam[part] = dict(truth=truth[part], estimate=estimate[part], error=estimate[part] - truth[part],
+                          relative_error=(estimate[part] - truth[part]) / truth[part], bootstrap_sd=sd, bootstrap_rmse=rmse,
+                          bootstrap_bias=float(replicate_values.mean() - estimate[part]),
+                          z_sd=(estimate[part] - truth[part]) / sd, z_rmse=(estimate[part] - truth[part]) / rmse)
+    rho = lambda name: operators[name][2] @ operators[name][2].conj().T
+    spam["state"]["estimate_against_truth"] = uhlmann_infidelity(rho("truth"), rho("estimate"))
+    spam["state"]["replicates_against_estimate"] = [uhlmann_infidelity(rho("estimate"), rho(name)) for name in names]
+    return dict(gates=gates, spam=spam, checks=checks, num_replicates=num_replicates, prior_width=widths["prior_width"])
+
+
+# ---------------------------------------------------------------- outputs
+
+def plot_gates(result, path: Path):
+    """(a) relative error of the average gate infidelity with 1.96-width bars per kind of width; (b) z per kind."""
+    gates = result["gates"]
+    labels = figures.GATE_LABELS
+    positions = np.arange(len(labels))
+    offsets = np.linspace(-0.27, 0.27, len(WIDTH_KINDS))
+    plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
+                         "axes.edgecolor": "#c2c2c2", "xtick.color": SECONDARY_INK, "ytick.color": SECONDARY_INK})
+    figure, (relative_axis, z_axis) = plt.subplots(2, 1, figsize=(9, 6.4), gridspec_kw=dict(hspace=0.35))
+    for kind, offset, colour, marker in zip(WIDTH_KINDS, offsets, WIDTH_COLOURS, WIDTH_MARKERS):
+        relative = 100 * gates["relative_error"]
+        half_width = 100 * 1.96 * gates["widths"][kind] / gates["truth"]
+        relative_axis.errorbar(positions + offset, relative, yerr=half_width, linestyle="none", marker=marker, markersize=4.5,
+                               color=colour, elinewidth=1.4, capsize=0, label=f"±1.96 × {kind}")
+        z_axis.plot(positions + offset, gates["z"][kind], linestyle="none", marker=marker, markersize=5.5, color=colour,
+                    markeredgecolor="white", markeredgewidth=0.6, label=kind)
+    z_axis.plot(positions[:NUM_ONE_QUBIT_GATES], gates["z_pooled_one_qubit_sd"], linestyle="none", marker="_", markersize=12,
+                color=INK, markeredgewidth=1.6, label="pooled one-qubit bootstrap SD")
+    relative_axis.axhline(0, color=INK, lw=0.9)
+    relative_axis.set_ylabel("(r̂ − r) / r  (%)")
+    relative_axis.set_title("(a) relative error of the average gate infidelity, with 95 % bars of each width")
+    relative_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=4, frameon=False, fontsize=7)
+    z_axis.axhspan(-1.96, 1.96, color=GRID_INK, zorder=0)
+    z_axis.axhline(0, color=INK, lw=0.9)
+    z_axis.set_ylabel("z = (r̂ − r) / width")
+    z_axis.set_title("(b) error in units of each width (grey band: |z| < 1.96)")
+    z_axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=5, frameon=False, fontsize=7)
+    for axis in (relative_axis, z_axis):
+        axis.set_xticks(positions, labels, fontsize=7)
+        axis.grid(axis="y", color=GRID_INK, lw=0.6)
+        axis.spines[["top", "right"]].set_visible(False)
+    figure.savefig(path, dpi=300, bbox_inches="tight")
+    plt.close(figure)
+
+
+def write_gate_table(result, path: Path):
+    gates = result["gates"]
+    lower, upper = gates["sd_interval_factors"]
+    lines = [r"\begin{tabular}{lrrrrrrrrrr}", r"\toprule",
+             r"gate & \makecell{$r$\\truth} & \makecell{$\hat r$\\estimate} & \makecell{rel.\\error (\%)} & "
+             r"\makecell{$\sigma$\\LAN} & \makecell{$\sigma$\\vT} & \makecell{$\sigma$\\boot.\ SD} & "
+             r"\makecell{$z$\\LAN} & \makecell{$z$\\vT} & \makecell{$z$ boot.\ SD\\(95\,\% range)} & \makecell{$z$\\pooled SD} \\",
+             r" & \multicolumn{2}{c}{($10^{-3}$)} & & \multicolumn{3}{c}{($10^{-3}$)} & & & & \\", r"\midrule"]
+    for gate, label in enumerate(figures.GATE_LABELS):
+        z_sd = gates["z"]["bootstrap SD"][gate]
+        z_range = sorted((z_sd / upper, z_sd / lower), key=abs)
+        pooled = f"${gates['z_pooled_one_qubit_sd'][gate]:+.1f}$" if gate < NUM_ONE_QUBIT_GATES else "--"
+        lines.append(f"{label.replace('–', '--')} & {1e3 * gates['truth'][gate]:.3f} & {1e3 * gates['estimate'][gate]:.3f} & "
+                     f"${100 * gates['relative_error'][gate]:+.1f}$ & {1e3 * gates['widths']['LAN'][gate]:.3f} & "
+                     f"{1e3 * gates['widths']['vT'][gate]:.3f} & {1e3 * gates['widths']['bootstrap SD'][gate]:.3f} & "
+                     f"${gates['z']['LAN'][gate]:+.1f}$ & ${gates['z']['vT'][gate]:+.1f}$ & "
+                     f"${z_sd:+.1f}$ (${z_range[0]:+.1f}$ to ${z_range[1]:+.1f}$) & {pooled} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    path.write_text("\n".join(lines) + "\n")
+
+
+def write_spam_table(result, path: Path):
+    spam = result["spam"]
+    lower, upper = result["gates"]["sd_interval_factors"]
+    names = {"state": "state, $1-\\langle 0000|\\rho|0000\\rangle$", "povm": "POVM, assignment infidelity"}
+    lines = [r"\begin{tabular}{lrrrrrrr}", r"\toprule",
+             r"quantity & \makecell{truth\\($10^{-3}$)} & \makecell{estimate\\($10^{-3}$)} & \makecell{rel.\\error (\%)} & "
+             r"\makecell{boot.\ SD\\($10^{-3}$)} & \makecell{boot.\ bias\\($10^{-3}$)} & \makecell{$z$ boot.\ SD\\(95\,\% range)} & \makecell{$z$ boot.\\RMSE} \\", r"\midrule"]
+    for part in ("state", "povm"):
+        row = spam[part]
+        z_range = sorted((row["z_sd"] / upper, row["z_sd"] / lower), key=abs)
+        lines.append(f"{names[part]} & {1e3 * row['truth']:.3f} & {1e3 * row['estimate']:.3f} & ${100 * row['relative_error']:+.1f}$ & "
+                     f"{1e3 * row['bootstrap_sd']:.3f} & ${1e3 * row['bootstrap_bias']:+.2f}$ & ${row['z_sd']:+.1f}$ (${z_range[0]:+.1f}$ to ${z_range[1]:+.1f}$) & ${row['z_rmse']:+.1f}$ \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    path.write_text("\n".join(lines) + "\n")
+
+
+def write_macros(result, path: Path):
+    gates, spam = result["gates"], result["spam"]
+    one = slice(0, NUM_ONE_QUBIT_GATES)
+    lower, upper = gates["sd_interval_factors"]
+    pooled_lower, pooled_upper = gates["pooled_sd_interval_factors"]
+    covered = lambda kind: int(np.sum(np.abs(gates["z"][kind]) <= 1.96))
+    macros = {
+        "FidTruthOneMin": f"{1e3 * gates['truth'][one].min():.2f}", "FidTruthOneMax": f"{1e3 * gates['truth'][one].max():.2f}",
+        "FidTruthTwo": f"{1e3 * gates['truth'][8]:.2f}",
+        "FidLanOneMin": f"{1e3 * gates['widths']['LAN'][one].min():.3f}", "FidLanOneMax": f"{1e3 * gates['widths']['LAN'][one].max():.3f}",
+        "FidLanTwo": f"{1e3 * gates['widths']['LAN'][8]:.3f}",
+        "FidVtOneMin": f"{1e3 * gates['widths']['vT'][one].min():.3f}", "FidVtOneMax": f"{1e3 * gates['widths']['vT'][one].max():.3f}",
+        "FidVtTwo": f"{1e3 * gates['widths']['vT'][8]:.3f}",
+        "FidSdOneMin": f"{1e3 * gates['widths']['bootstrap SD'][one].min():.3f}", "FidSdOneMax": f"{1e3 * gates['widths']['bootstrap SD'][one].max():.3f}",
+        "FidSdTwo": f"{1e3 * gates['widths']['bootstrap SD'][8]:.3f}", "FidSdPooled": f"{1e3 * gates['pooled_one_qubit_sd']:.3f}",
+        "FidZLanOneMin": f"{gates['z']['LAN'][one].min():+.1f}", "FidZLanOneMax": f"{gates['z']['LAN'][one].max():+.1f}",
+        "FidZLanTwo": f"{gates['z']['LAN'][8]:+.1f}",
+        "FidCoveredLan": f"{covered('LAN')}", "FidCoveredVt": f"{covered('vT')}", "FidCoveredSd": f"{covered('bootstrap SD')}",
+        "FidCoveredRmse": f"{covered('bootstrap RMSE')}",
+        "FidSdFactorLow": f"{lower:.2f}", "FidSdFactorHigh": f"{upper:.2f}",
+        "FidPooledFactorLow": f"{pooled_lower:.2f}", "FidPooledFactorHigh": f"{pooled_upper:.2f}",
+        "FidNumReplicates": f"{result['num_replicates']}",
+        "FidStateUhlmann": f"{1e3 * spam['state']['estimate_against_truth']:.3f}",
+        "FidStateRelError": f"{100 * spam['state']['relative_error']:+.1f}", "FidPovmRelError": f"{100 * spam['povm']['relative_error']:+.1f}",
+        "FidPriorWidth": f"{1e3 * result['prior_width']:.2f}",
+        "FidStateBias": f"{1e3 * spam['state']['bootstrap_bias']:+.2f}", "FidStateError": f"{1e3 * spam['state']['error']:+.2f}",
+        "FidPovmBias": f"{1e3 * spam['povm']['bootstrap_bias']:+.2f}", "FidPovmError": f"{1e3 * spam['povm']['error']:+.2f}",
+        "FidStateBiasShare": f"{100 * spam['state']['bootstrap_bias'] / spam['state']['error']:.0f}",
+        "FidPovmBiasShare": f"{100 * spam['povm']['bootstrap_bias'] / spam['povm']['error']:.0f}",
+        "FidOneBiasShare": f"{100 * gates['bootstrap_bias'][one].mean() / gates['error'][one].mean():.0f}",
+        "FidTwoBiasShare": f"{100 * gates['bootstrap_bias'][8] / gates['error'][8]:.0f}",
+        "FidStateUhlmannRepMin": f"{1e3 * min(spam['state']['replicates_against_estimate']):.2f}",
+        "FidStateUhlmannRepMax": f"{1e3 * max(spam['state']['replicates_against_estimate']):.2f}",
+        "FidZRmseOneMin": f"{gates['z']['bootstrap RMSE'][one].min():+.1f}", "FidZRmseOneMax": f"{gates['z']['bootstrap RMSE'][one].max():+.1f}",
+        "FidZRmseTwo": f"{gates['z']['bootstrap RMSE'][8]:+.1f}", "FidZSdTwo": f"{gates['z']['bootstrap SD'][8]:+.1f}",
+        "FidZVtOneMin": f"{gates['z']['vT'][one].min():+.1f}", "FidZVtOneMax": f"{gates['z']['vT'][one].max():+.1f}",
+        "FidZVtTwo": f"{gates['z']['vT'][8]:+.1f}",
+        "FidRelOneMin": f"{100 * gates['relative_error'][one].min():+.1f}", "FidRelOneMax": f"{100 * gates['relative_error'][one].max():+.1f}",
+        "FidRelTwo": f"{100 * gates['relative_error'][8]:+.1f}",
+    }
+    path.write_text("".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items()))
+
+
+def to_json(value):
+    if isinstance(value, dict):
+        return {key: to_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [to_json(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
+
+
+def main():
+    result = analyse()
+    print("checks against the stored element errors (largest |difference|):", {key: f"{value:.1e}" for key, value in result["checks"].items()})
+    if max(result["checks"].values()) > ELEMENT_CHECK_TOLERANCE:
+        raise SystemExit(f"gauge fixing does not reproduce the stored errors (tolerance {ELEMENT_CHECK_TOLERANCE:.0e})")
+    print(f"truth infidelities from the width file agree with this script to {result['gates']['truth_check']:.1e}")
+    figures.FIGURE_DIRECTORY.mkdir(exist_ok=True)
+    figures.GENERATED_DIRECTORY.mkdir(exist_ok=True)
+    plot_gates(result, figures.FIGURE_DIRECTORY / "fidelity_gates.png")
+    write_gate_table(result, figures.GENERATED_DIRECTORY / "fidelity_gates.tex")
+    write_spam_table(result, figures.GENERATED_DIRECTORY / "fidelity_spam.tex")
+    write_macros(result, figures.GENERATED_DIRECTORY / "fidelity_macros.tex")
+    (figures.GENERATED_DIRECTORY / "fidelity_summary.json").write_text(json.dumps(to_json(result), indent=1))
+    gates = result["gates"]
+    print(f"{'gate':8s} {'r truth':>8s} {'r est':>8s} {'rel %':>7s} " + " ".join(f"{'z ' + kind:>18s}" for kind in WIDTH_KINDS))
+    for gate, label in enumerate(figures.GATE_LABELS):
+        print(f"{label:8s} {1e3 * gates['truth'][gate]:8.3f} {1e3 * gates['estimate'][gate]:8.3f} {100 * gates['relative_error'][gate]:+7.1f} "
+              + " ".join(f"{gates['z'][kind][gate]:+18.2f}" for kind in WIDTH_KINDS))
+    for part, row in result["spam"].items():
+        print(part, {key: (round(value, 6) if isinstance(value, float) else value) for key, value in row.items()})
+
+
+if __name__ == "__main__":
+    main()
