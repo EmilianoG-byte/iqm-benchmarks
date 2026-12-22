@@ -32,6 +32,8 @@ The planned Section 7.29 of FOUR_QUBIT_DEVICE.md moves here.
 - **LAN**: local asymptotic normality. The LAN width, $\sqrt{d_f^\top F^+ d_f}$, uses the data alone.
 - **SD**: standard deviation. **RMSE**: root-mean-square error. The bootstrap RMSE about the estimate is $\sqrt{\tfrac1R\sum_r(\theta^*_r-\hat\theta)^2}$.
 - **N**: number of circuits. **$L_{\max}$**: maximal sequence length ("depth"). **m**: shots per circuit. **M**: total shots. **R**: number of bootstrap replicates.
+- **D**: deviance, $2\sum n\log(n/m\hat p)$ over all circuits and outcomes. **$n_{\rm id}$** = 17 376: number of identifiable parameters. **Λ** = D(truth) − D(fit): how much more likely the fit is than the truth. Wilks' theorem: for a regular model at its maximum, Λ is χ² with $n_{\rm id}$ degrees of freedom, so $\Lambda/n_{\rm id}\approx1\pm0.011$.
+- **k** (A1): scale of the rehearsal truth's incoherent part. k = 1 is the rehearsal truth; the device's calibration level is about k = 0.5.
 - **×1, ×2**: design priors with 1 and 2 times the device's calibration infidelities. The rehearsal truth is the ×2 prior drawn with noise seed 42; the design priors use noise seed 7.
 - **Evidence tags**: [Derived] (computed here, steps given), [Inferred] (reasoned, not measured), [Numerical] (measured).
 
@@ -146,14 +148,14 @@ The planned Section 7.29 of FOUR_QUBIT_DEVICE.md moves here.
 
 ## 3. The avenues at a glance
 
-| ID | avenue | question it answers | cost | status (2026-12-18) |
+| ID | avenue | question it answers | cost | status (2026-12-21) |
 |---|---|---|---|---|
-| **A1** | truths with the incoherent part ×0.5 and ×2 | proportional or floor bias? | 2 fits, about 7.5 h each, 2 cores, 8.7 GB | **prepared** (Section 8) |
-| **A2** | refit with design seed 1, same truth | per-gate pattern: gates or draw? | 1 fit, about 7.5 h | **prepared**; design seed 3 |
-| **A3** | SPAM held at the truth for the whole fit | is the CZ–CZ deficit a SPAM trade? | 1 fit, about 7.5 h, no new fit code | **prepared** |
+| **A1** | truths with the incoherent part ×0.5 and ×2 | proportional or floor bias? | 2 fits, about 7.5 h each, 2 cores, 8.7 GB | **done: floor** (9.1) |
+| **A2** | refit with design seed 1, same truth | per-gate pattern: gates or draw? | 1 fit, about 7.5 h | **done: mixed**; post hoc mostly noise (9.1) |
+| **A3** | SPAM held at the truth for the whole fit | is the CZ–CZ deficit a SPAM trade? | 1 fit, about 7.5 h, no new fit code | **done: not a SPAM trade** (9.1) |
 | **A4** | depth 96 | does the one-qubit bias keep falling? | 1 fit, about 10–11 h, 12–13 GB [Inferred, 7.25] | **deferred**: hardware check of the depth (Section 7) |
-| **D1** | per-gate infidelity widths, dense route, (2300, 64) | noise of the infidelity per gate; can the prediction replace the bootstrap SD? | 3 evaluations, about 20–30 min and 7 GB each | **prepared**; Baldur |
-| **D2** | relative widths of single Pauli decay rates, first order | what a relative target would ask of the design | seconds, from stored design files | **prepared**; Baldur (test run on the laptop) |
+| **D1** | per-gate infidelity widths, dense route, (2300, 64) | noise of the infidelity per gate; can the prediction replace the bootstrap SD? | 3 evaluations, about 20–30 min and 7 GB each | **done**: LAN 1.8× the bootstrap SD (9.1) |
+| **D2** | relative widths of single Pauli decay rates, first order | what a relative target would ask of the design | seconds, from stored design files | **done**: no design meets 10 % or 20 % (9.1) |
 | B1 | balanced design: per-gate criterion or equal gate counts | removes the per-gate offsets | new design + 1 fit | if A2 says "draw" |
 | B2 | deeper design | lowers the one-qubit shift | new design + 1 fit | if A4 runs and the bias falls |
 | B3 | SPAM-side remedy: more SPAM information, or a SPAM constraint | removes the CZ–CZ deficit | design and/or fit change | if A3 says "SPAM trade" |
@@ -452,10 +454,225 @@ Prepared 2026-12-18. Part is in commit 6ec9a41 (made during the preparation); th
 - [x] D1: `device_design_dense.ptm_combination_gradients`, `reported_quantity_gradients`, `infidelity_gradients_matrix_free`; runner `57 … d1 --gate-set x1|x2|truth`, report `57 … d1-report`. Gradients tested at four qubits on the laptop; runner and report tested with a stand-in spectrum.
 - [x] Analysis of A1–A3: `56_bias_causes_4q.py analyse` (tables, readings, figure `figures/4q_bias_causes.png`); tested on the source fit, and the readings code with the source in place of the missing fits.
 - [x] Revised A1 check accepted (Section 7).
-- [ ] Commit, push, then run on Baldur: D1 and D2 first, then the four fits.
+- [x] Commit, push, then run on Baldur: D1 and D2 first, then the four fits (ran 2026-12-18 to 12-19; results in 9.1).
 
 ---
 
 ## 9. Results
 
-*To be filled as the runs come back.*
+### 9.1 First batch: A1–A3 and D1–D2 (runs 2026-12-18 to 12-19 on Baldur, analysed 2026-12-21)
+
+**What ran.**
+- D1: 3 evaluations, 18–19 min and 5.3 GB each.
+- D2: 1 min.
+- The four fits: 4.5–7.2 h and 8.5–8.7 GB each. All ran to the cap of 20 outer iterations except A1 ×0.5, which stopped on the tolerance after 18.
+
+**Scripts and data.**
+- Readings: `56_bias_causes_4q.py analyse` and `57_reported_quantity_widths_4q.py d1-report`, with the rules exactly as pre-registered.
+- Post-hoc checks: `56_bias_causes_4q.py checkpoint`, saved in `data/rehearsal_4q/2026-12-21_bias_checkpoint.json`.
+
+**In one paragraph.**
+- The one-qubit bias behaves mostly as a floor: its absolute size barely grows with the noise (exponent 0.34). On the device, at about half the rehearsal truth's incoherent noise, it would therefore be about 1.7× the rehearsal's in relative terms.
+- The CZ–CZ deficit is not a SPAM trade.
+- The per-gate pattern does not belong to the gates. Post hoc, it looks like the noise of the one dataset. The noise per gate is about the size of the LAN width, 1.8× the bootstrap SD.
+- Single Pauli decay rates cannot meet a relative target of 10 % or 20 % within $10^7$ shots, on any design of the grid. Per-gate infidelities can: about 9–12 % at 1.96 σ.
+- Post hoc: Λ stays at 0.47–0.88 $n_{\rm id}$ in every rehearsal fit and rises with shots and noise. The fits are therefore not in the regime where the asymptotic formulas hold. This may be the common cause.
+
+![A1-A3 readings](figures/4q_bias_causes.png)
+
+*Figure (script 56, `analyse`).*
+- *(a) A1: one-qubit mean and CZ–CZ weight ratio against k, with the two pre-registered pictures.*
+- *(b) A2: per-gate infidelity ratio at design seed 3 against seed 0.*
+- *(c) A3: weight ratio per gate, with SPAM fitted (source) and held at the truth.*
+
+#### A1: floor (pre-registered reading)
+
+| k | one-qubit mean weight ratio | proportional picture | floor picture | one-qubit mean infidelity ratio | CZ–CZ weight ratio | CZ–CZ infidelity ratio |
+|---|---|---|---|---|---|---|
+| 0.5 | **1.173** | 1.101 | 1.203 | 1.104 | 0.879 | 0.921 |
+| 1 (source) | 1.101 | — | — | 1.079 | 0.906 | 0.928 |
+| 2 | **1.064** | 1.101 | 1.051 | 1.058 | 0.925 | 0.936 |
+
+**The verdict is "floor"** [Numerical]: 1.173 at ×0.5 lies in the band 1.17–1.25.
+- The margin is thin. The noise of a class mean is ±0.013–0.019 [Derived: between-gate SD 0.037–0.055 / √8], not the ±0.01 assumed in Section 4, so 1.173 is also compatible with "between".
+- ×2 settles it. 1.064 is 0.013 from the floor picture and 0.037 from the proportional one.
+
+**In absolute terms** (post hoc, figure below, panel a). The decay-signed shift per survival entry, in $10^{-3}$, at k = 0.5, 1 and 2:
+- **One-qubit:** +0.400, +0.495, +0.642. It grows as $k^{0.34}$ (floor: $k^0$, proportional: $k^1$). The relative excess falls as $k^{-0.72}$.
+- **CZ–CZ:** −0.86, −1.30, −2.08, as $k^{0.63}$. This lies between the two pictures. CZ–CZ's deficit is closer to proportional than the one-qubit excess.
+
+**What this changes (pre-registered).**
+- The device's bias would be larger than the rehearsal's in relative terms:
+  - one-qubit: about +17 % in weight and +10 % in infidelity;
+  - CZ–CZ: −12 % in weight and −8 % in infidelity.
+- Reducing the bias (B) becomes necessary before the device run.
+- A relative-precision criterion on the small Choi eigenvalues comes back into consideration.
+
+#### A2: mixed (pre-registered reading); post hoc, mostly noise
+
+- **Seed 3 against seed 0:**
+  - $r_{\rm gates} = -0.01$, against 0.75 expected if the pattern belonged to the gates;
+  - $r_{\rm counts} = -0.23$;
+  - $s = 0.045$ (seed 0: 0.051).
+- **Rule:** neither "gates" ($r_{\rm gates}\ge0.5$) nor "draw" ($r_{\rm counts}\le-0.5$ or $s\le0.035$), so **mixed**. The plan's rule for "mixed" says to decide B1 on the size of $s$. It equals seed 0's.
+- **The class means agree:** one-qubit weight ratio 1.119 at seed 3 against 1.101, and infidelity ratio 1.092 against 1.079, both within the ±0.018 noise of a class mean. **The class shift belongs to the estimator, not to the draw.**
+- **The count mechanism is not confirmed.** At seed 0 the offsets anti-correlated with the gate counts (−0.74 to −0.94, 1.3 item 9). At seed 3 the correlation is −0.23. With eight gates whose counts differ by 1–2 %, the seed-0 correlation was most likely chance.
+- **Post hoc: the expectation of 0.75 assumed a noise of 0.025 per gate (the bootstrap's).**
+  - D1 below puts the noise at 0.044–0.048 relative.
+  - With that noise, a pattern fully owned by the gates would give only $r_{\rm gates}\approx0.26$ [Derived: $(0.051^2-0.044^2)/0.051^2$]. So the observed −0.01 is what noise alone gives.
+- **The pattern follows the dataset** [Numerical, checkpoint (d); correlations over the 8 one-qubit gates, each ±0.38 for pure noise]:
+
+  | pair of fits | what differs | correlation of the per-gate infidelity ratios |
+  |---|---|---|
+  | source and A3 | same data, SPAM held | +0.97 |
+  | source and A1 ×0.5 / ×2 | same design and dataset seed, other truth | +0.27 / +0.28 |
+  | source and A2 seed 3 | other circuits, same truth | −0.01 |
+
+  The between-gate SD scales with the noise level: 0.055 at ×0.5, 0.043–0.051 at ×1 and 0.037 at ×2.
+- **Not explained:** the +0.92 between depths 40 and 64 at $10^7$ shots (7.24). Both share design seed 0 and dataset seed 0; whether the shot noise is shared through the random streams was not checked.
+
+**What this changes.** B1, a balanced design, is not supported [Inferred]. The per-gate offsets behave as noise of the single dataset, about ±4.5 % per gate at 1σ. The error bars must cover them (C). Neither the gates nor the circuits explain them.
+
+#### A3: not a SPAM trade (pre-registered reading)
+
+- **CZ–CZ weight ratio 0.909** with SPAM held at the truth for all 20 iterations, against 0.906 in the source. That is ≤ 0.93, so **not a SPAM trade**. The deficit comes from the gate model itself.
+  - State and POVM stayed exactly at the truth (largest change 0).
+  - The fit used the same frequencies as the source.
+- **One-qubit mean 1.079**, against 1.101: the excess stays, as expected (above 1.05).
+- **Deviance cost of holding SPAM: +1180** (recorded, not a criterion).
+- The per-gate pattern is the source's (correlation +0.97): it comes from the data, not from SPAM.
+
+**What this changes.** B3 is dropped. In the 7.20 truth-start test, CZ–CZ dropped in the first iteration in which SPAM moved. Here it reaches the same deficit without SPAM ever moving. So the timing in 7.20 was a coincidence of the path, not the cause [Inferred].
+
+#### D1: widths of the per-gate infidelity
+
+![Checkpoint cross-checks](figures/4q_bias_checkpoint.png)
+
+*Figure (script 56, `checkpoint`; panels (a) and (c) are post hoc).*
+- *(a) A1 in absolute terms: |shift per survival entry| against k on log–log axes. The lines through k = 1 show the floor (dotted) and proportional (dashed) pictures.*
+- *(b) D1: per-gate SD of $1-F_e$ at the truth and 4300 shots. Shown: LAN, vT, and the bootstrap SD (R = 4) with its 95 % χ² interval. The dashed line is the one-qubit SD per run from the two design seeds.*
+- *(c) Λ / $n_{\rm id}$ of every rehearsal fit with the truth inside the model and SPAM fitted, against the shots per circuit. The line at 1 is Wilks' value.*
+
+**Readings (pre-registered).**
+1. **Cross-check:** the two gradient routes agree to $1.8\times10^{-15}$ in the widths and $2.7\times10^{-14}$ in the gradients, against a tolerance of $10^{-6}$. All three evaluations have full rank (17 376).
+2. **LAN against the bootstrap: no agreement.** Only 1 of 9 gates is within ±35 %. LAN is 0.27–0.28 × $10^{-3}$ for every gate; the bootstrap gives 0.05–0.27 × $10^{-3}$.
+3. **Balance:** the one-qubit LAN widths differ by 5.6–8.5 % (max/min; SD/mean 2.2–2.6 %). They correlate +0.20 to +0.42 with the bias pattern. The rule (widths < 5 % apart) does not formally apply. Either way, nearly equal widths cannot explain offsets of 1.5–17 %.
+4. **Relative widths** $1.96\sigma/(1-F_e)$ at 4300 shots:
+
+   | gate set | one-qubit LAN | one-qubit vT | CZ–CZ LAN | CZ–CZ vT |
+   |---|---|---|---|---|
+   | ×1 prior | 0.118–0.128 | 0.073–0.077 | 0.044 | 0.030 |
+   | ×2 prior | 0.083–0.090 | 0.060–0.064 | 0.031 | 0.024 |
+   | truth | 0.083–0.090 | 0.060–0.064 | 0.030 | 0.023 |
+
+   - Not "a few percent" as Section 5 expected. That expectation assumed independent survival entries.
+   - The LAN SD is 5.6 times the independent-entries value of $0.05\times10^{-3}$. Under LAN, the survival entries' errors therefore correlate at about 0.12 on average [Derived: $5.6^2 = 1 + 254\bar\rho$].
+   - An ε = 10 % criterion on the per-gate infidelity (LAN) would bind at ×1 (12–13 %) and be met at ×2.
+   - The total decay $-\operatorname{tr}L/256$ has the infidelity's LAN width to within 0.3–2 %. Relative to its value it is about 1.3 times as wide, since $-\operatorname{tr}L/256 \approx 0.78\,(1-F_e)$.
+
+**Post hoc: the rule had little power, and the pooled comparison says LAN is wider than the bootstrap** [Derived and Numerical, checkpoint (b)].
+- **Power:** even if LAN were exact, a sample SD from R = 4 lands in the ±35 % band with probability 0.58 [Derived: $3s^2/\sigma^2\sim\chi^2_3$]. Seven of nine gates in the band then has probability 0.20. *The rule was under-powered (my design of 2026-12-18); "no agreement" alone says little.*
+- **Pooled over the 8 one-qubit gates (24 degrees of freedom):**
+  - the bootstrap SD is $0.158\times10^{-3}$, 95 % interval [0.123, 0.219];
+  - LAN is $0.268$–$0.283\times10^{-3}$, outside that interval, at 1.76 times the bootstrap;
+  - vT, 0.19–0.21, lies between the two.
+- **Between independent experiments, LAN fits.**
+  - Seed 0 and seed 3 differ per gate by an SD that gives $0.300\times10^{-3}$ per run, 95 % interval [0.198, 0.610] [Derived: SD of the differences of the ratios / √2 × mean infidelity]. That is 0.048 relative, against LAN's 0.044.
+  - This scatter includes whatever differs between draws. It is one pair of runs and 8 gates, so it is a hint, not a validation.
+- **Reading** [Inferred]:
+  - The bootstrap SD understates the per-gate noise of the infidelity by about 1.8×.
+  - LAN is a candidate for the noise part of per-gate error bars.
+  - Why the bootstrap is narrower is open. Its replicates share the start, the cap and the design, and its truth is the estimate.
+
+#### D2: single Pauli decay rates cannot carry a relative target
+
+![Decay-rate widths](figures/4q_decay_rate_widths.png)
+
+*Figure (script 57, `d2`): the 90th percentile over Pauli rates of $1.96\sigma(\gamma_P)/\gamma_P$, worst gate, at 10 × $m_{\rm run}$. (a) Against depth at N = 2300. (b) Against N at depth 40. Both at the ×1 prior.*
+
+1. **Per gate at (2300, 64), 4300 shots, LAN:**
+   - one-qubit: median 0.45–0.49 and 90th percentile 0.48–0.51 at ×1; 0.32–0.34 and 0.33–0.35 at ×2;
+   - CZ–CZ: 0.17 / 0.18 at ×1 and 0.12 / 0.12 at ×2.
+   - The rates are nearly uniform in these priors. The 90th percentile is only about 5 % above the median, and no rate is below $10^{-3}$.
+2. **Mean rates** are 2.40 / 7.00 × $10^{-3}$ (one-qubit / CZ–CZ) at ×1 and 4.81 / 14.06 at ×2.
+   - That is 0.78 × the infidelity, as D1's $-\operatorname{tr}L$ check gives, not 1.0 as Section 5 assumed.
+   - With that correction, Section 5's expectation (about 33 % at 1.96σ, ×2) matches the measured 0.34.
+3. **The design a relative target would choose: none.**
+   - No design on the grid meets ε = 10 % or 20 % on LAN at either prior.
+   - The LAN curve flattens with depth: 0.41 at (2300, 128), ×1.
+   - On vT, ε = 20 % is met only by (1400, 40), at 0.177. That is the prior speaking: vT stays at 0.17–0.21 for every design.
+4. **Prior reliance:** vT / LAN is 0.14–0.60. This confirms limit 2 of Section 2 for the decay rates.
+
+**What D1 and D2 change together** [Inferred].
+- Relative criteria are possible for the per-gate infidelities (about 9–13 % at 1.96σ), not for single decay rates (33–51 %).
+- An infidelity criterion at ε = 10 % would bind at ×1 and not at ×2. It would not move the design far from (2300, 64).
+- None of this addresses the bias (Section 2, limit 1). At ×0.5 the one-qubit infidelity bias of +10 % is as large as the 1.96σ width.
+
+#### Post hoc: Λ / $n_{\rm id}$ in every rehearsal fit
+
+[Numerical, checkpoint (c): every stored fit with the truth inside the model and SPAM fitted.]
+
+| shots per circuit | fits | Λ / $n_{\rm id}$ |
+|---|---|---|
+| 430 | 11 fits: depths 24, 40, 64; datasets 0 and 1; target and truth starts; T3 and the 10× stricter rule; all stopped on the tolerance | 0.47–0.49 |
+| 1720 / 2150 | (2300, 40), dataset 0 | 0.62 / 0.64 |
+| 2800 | (3500, 40) | 0.77 |
+| 4300, k = 1 | (2300, 40) and (2300, 64); design seeds 0 and 3 | 0.74–0.77 |
+| 4300, k = 0.5 / 2 | A1 | 0.63 / 0.88 |
+
+- **Comparison:** Wilks' value is 1 ± 0.011. The bootstrap replicates at (2300, 64) give 0.73–0.74 (their truth is the source estimate).
+- **This bears on the question 7.3 left open.** 7.3 found Λ = 0.48 $n_{\rm id}$ and named two explanations: a maximum on another path, or Λ ≈ $n_{\rm id}$ not holding here.
+  - Λ / $n_{\rm id}$ is the same across starts, stopping rules, depths and datasets.
+  - It rises smoothly with the shots and with the size of the incoherent noise.
+  - Both point to the second explanation: the model is not locally quadratic at this information level [Inferred].
+- **A candidate mechanism** [Inferred, hypothesis]:
+  - In the rank-4 Kraus model, the directions that move the small Kraus operators carry Fisher information proportional to the small Choi eigenvalues.
+  - When those eigenvalues are only a few widths from zero, such directions contribute less than 1 each to Λ.
+  - The same non-regularity would explain four observations: a bias set by the noise rather than by the eigenvalues (A1: floor); its fall as $M^{-0.40}$ rather than $1/M$ (1.3 item 4); LAN widths wider than the actual scatter (D1); and Λ rising with m and k.
+- **A cheap test, no fits:** Λ / $n_{\rm id}$ against $\bar u$ (the small eigenvalues over their widths, 7.25) for the fits above. A single curve would support the mechanism. Done below.
+
+#### Post hoc: Λ / $n_{\rm id}$ against $\bar u$ (2026-12-21)
+
+![Lambda against resolution](figures/4q_lambda_against_resolution.png)
+
+*Figure (script 56, `resolution`). Λ / $n_{\rm id}$ of the same 20 fits as above. (a) Against the one-qubit $\bar u$ at each fit's shots. (b) Against the total shots M.*
+- *Filled markers: widths evaluated at the truth. Hollow: widths from a design-prior stand-in, as follows.*
+  - *k = 1 at depths 24 and 64: the ×2 prior. Where both exist, at (2300, 40) and (3500, 40), it gives $\bar u$ within 2–4 % of the truth's.*
+  - *k = 0.5: the ×1 prior.*
+  - *k = 2: the ×4 prior at depth 40, carried to depth 64 with the ×2 prior's depth factor. That factor predicts the ×1 prior's $\bar u$ at depth 64 to 3 %.*
+  - *The seed-3 fit uses seed 0's point.*
+
+[Numerical: `data/rehearsal_4q/2026-12-21_lambda_against_resolution.json`; $\bar u = \overline{\mu_k/\sigma_k}$ over the 8 one-qubit gates and $\mu_2$–$\mu_4$, with $\sigma_k$ the LAN width at the fit's m, as in script 48.]
+
+| fits | $\bar u$ | Λ / $n_{\rm id}$ |
+|---|---|---|
+| depths 24 / 40 / 64 at 430 shots (11 fits) | 1.18 / 1.57 / 1.84 | 0.48 / 0.47–0.48 / 0.49 |
+| (2300, 40) at m = 1720, 2150, 4300 | 3.14, 3.51, 4.96 | 0.62, 0.64, 0.74 |
+| (2300, 64) at m = 4300, k = 0.5 / 1 / 2 | 4.02 / 5.81 / 7.67 | 0.63 / 0.76–0.77 / 0.88 |
+| (3500, 40) at m = 2800 | 6.13 | 0.77 |
+
+**Within one design, shots and noise size act alike through $\bar u$** [Numerical].
+- At (2300, 40), raising the shots moves Λ / $n_{\rm id}$ along a line of slope 0.065 per unit of $\bar u$.
+- At (2300, 64), raising the noise size from k = 0.5 to 2 at fixed shots moves it with slope 0.069.
+- All three depth-64 points lie 0.04–0.05 below the depth-40 line: −0.052, −0.039 and −0.040 at k = 0.5, 1 and 2.
+- So the noise scan is the shot scan, shifted. This is the behaviour the non-regularity hypothesis predicts: what matters is how far the small eigenvalues are from zero in units of their widths, not how that distance was reached.
+- The A1 points use stand-in widths. They have the same offset as the depth-64 point at k = 1, whose widths are good to 2–4 %, so the stand-ins do not seem to distort them [Inferred].
+
+**Across designs, $\bar u$ is not the whole story.**
+- At 430 shots, depths 24 to 64 raise $\bar u$ from 1.18 to 1.84 with no change in Λ / $n_{\rm id}$ (0.47–0.49). At 4300 shots, depth 64 sits 0.04 below depth 40 at equal $\bar u$.
+- Two readings fit this. Λ / $n_{\rm id}$ may flatten below $\bar u\approx2$. Or the resolution that depth buys counts less for regularity than the resolution that shots buy. These data cannot tell the two apart.
+- **A tension worth keeping:** for the bias itself, depth helped *more* than $\bar u$ predicted (1.3 item 5). Here it helps less.
+
+**Rank correlation over all 20 fits:** Spearman 0.91 with $\bar u$ against 0.86 with M. $\bar u$ separates the three noise sizes at $M = 10^7$, which M cannot.
+
+**Reading** [Inferred]: the test partly supports the mechanism. The distance of the small eigenvalues from zero, in units of their widths, controls Λ / $n_{\rm id}$ within a design, and so plausibly the non-regularity. It is not a single curve across designs.
+
+#### Checkpoint: to decide together
+
+1. **Reducing the bias (B) is needed** (A1: floor). B1 is not supported (A2) and B3 is dropped (A3). What remains:
+   - B2, deeper, which waits on the hardware check of A4;
+   - B4, a different estimator, which moves up from "last resort".
+   - The non-regularity hypothesis suggests B4 options that target the small eigenvalues, for example a parametrization in which the incoherent part enters linearly [Inferred].
+2. **Test the non-regularity hypothesis first:** Λ / $n_{\rm id}$ against $\bar u$, on the laptop, no fits. *Done 2026-12-21 (above): partial support. Within a design, shots and noise size act alike through $\bar u$; across designs they do not.*
+3. **Error bars:** take LAN as the candidate noise part of the per-gate infidelity error bars, instead of the bootstrap SD, and validate it in C.
+4. **Design criteria:** drop the relative target on single decay rates. Keep δ on the elements and consider ε on the per-gate infidelity (LAN).
