@@ -1,0 +1,36 @@
+INFO:2026-12-22 16:45:16,503:jax._src.xla_bridge:927: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+2026-12-22 16:45:16,503 - jax._src.xla_bridge - INFO - Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-12-22 16:45:16,504:jax._src.xla_bridge:927: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+2026-12-22 16:45:16,504 - jax._src.xla_bridge - INFO - Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+/home/qemigod/venvs/qcvv-env/lib/python3.11/site-packages/jax/_src/lax/lax.py:3480: ComplexWarning: Casting complex values to real discards the imaginary part
+  x_bar = _convert_element_type(x_bar, x.aval.dtype, x.aval.weak_type)
+gauge fixing 10 s (costs 7.9319e+00, 7.9902e+00); largest difference from the stored element errors 0.0e+00
+27 SDPs on 8 single-threaded workers
+[   188 s] estimate_truth   Rx QB4  value 1.443647e-02 (dual 1.443648e-02, certificate 1.443648e-02, Jamiolkowski 8.458016e-03) solved, 750 iterations, 187 s
+[   202 s] estimate_truth   Ry QB2  value 1.552580e-02 (dual 1.552580e-02, certificate 1.552580e-02, Jamiolkowski 9.212654e-03) solved, 800 iterations, 201 s
+[   216 s] estimate_truth   Ry QB1  value 1.407450e-02 (dual 1.407450e-02, certificate 1.407450e-02, Jamiolkowski 9.042100e-03) solved, 850 iterations, 215 s
+[   369 s] estimate_truth   Rx QB1  value 1.419548e-02 (dual 1.419548e-02, certificate 1.419548e-02, Jamiolkowski 9.039101e-03) solved, 1500 iterations, 369 s
+[   374 s] estimate_truth   Rx QB5  value 1.317545e-02 (dual 1.317545e-02, certificate 1.317545e-02, Jamiolkowski 8.451472e-03) solved, 1475 iterations, 373 s
+[   426 s] estimate_truth   Ry QB4  value 1.491366e-02 (dual 1.491366e-02, certificate 1.491366e-02, Jamiolkowski 8.822241e-03) solved, 1750 iterations, 425 s
+[   439 s] estimate_truth   Ry QB5  value 1.460021e-02 (dual 1.460021e-02, certificate 1.460021e-02, Jamiolkowski 9.291003e-03) solved, 1750 iterations, 438 s
+[   509 s] truth_target     Rx QB2  value 6.741864e-02 (dual 6.741864e-02, certificate 6.741863e-02, Jamiolkowski 4.206714e-02) solved, 1525 iterations, 293 s
+[   555 s] estimate_truth   Rx QB2  value 1.425857e-02 (dual 1.425857e-02, certificate 1.425857e-02, Jamiolkowski 8.630229e-03) solved, 2175 iterations, 555 s
+[   654 s] estimate_truth   CZ–CZ   value 2.325076e-02 (dual 2.325076e-02, certificate 2.325076e-02, Jamiolkowski 1.414702e-02) solved, 1925 iterations, 466 s
+[   684 s] truth_target     Rx QB1  value 6.528170e-02 (dual 6.528170e-02, certificate 6.528173e-02, Jamiolkowski 3.907923e-02) solved, 2175 iterations, 482 s
+[   787 s] truth_target     Rx QB4  value 6.776981e-02 (dual 6.776982e-02, certificate 6.776982e-02, Jamiolkowski 4.172135e-02) solved, 1975 iterations, 418 s
+[   887 s] truth_target     Rx QB5  value 6.674516e-02 (dual 6.674516e-02, certificate 6.674516e-02, Jamiolkowski 4.116102e-02) solved, 2725 iterations, 513 s
+[   938 s] truth_target     Ry QB1  value 7.077029e-02 (dual 7.077029e-02, certificate 7.077030e-02, Jamiolkowski 4.237949e-02) solved, 2350 iterations, 513 s
+[   961 s] truth_target     CZ–CZ   value 1.099393e-01 (dual 1.099393e-01, certificate 1.099393e-01, Jamiolkowski 6.830768e-02) solved, 1450 iterations, 307 s
+[   998 s] truth_target     Ry QB2  value 6.452785e-02 (dual 6.452786e-02, certificate 6.452786e-02, Jamiolkowski 3.767811e-02) solved, 2800 iterations, 560 s
+[  1035 s] truth_target     Ry QB4  value 6.344174e-02 (dual 6.344174e-02, certificate 6.344174e-02, Jamiolkowski 3.952282e-02) solved, 2600 iterations, 526 s
+[  1051 s] estimate_target  Rx QB1  value 6.562570e-02 (dual 6.562569e-02, certificate 6.562570e-02, Jamiolkowski 3.943048e-02) solved, 1700 iterations, 367 s
+[  1108 s] truth_target     Ry QB5  value 6.616687e-02 (dual 6.616687e-02, certificate 6.616687e-02, Jamiolkowski 3.962734e-02) solved, 2750 iterations, 552 s
+[  1278 s] estimate_target  Ry QB5  value 6.814427e-02 (dual 6.814427e-02, certificate 6.814427e-02, Jamiolkowski 4.043674e-02) solved, 975 iterations, 227 s
+[  1302 s] estimate_target  Rx QB2  value 6.776682e-02 (dual 6.776682e-02, certificate 6.776685e-02, Jamiolkowski 4.247940e-02) solved, 2825 iterations, 515 s
+[  1379 s] estimate_target  Ry QB1  value 7.161817e-02 (dual 7.161818e-02, certificate 7.161818e-02, Jamiolkowski 4.319313e-02) solved, 2225 iterations, 419 s
+[  1397 s] estimate_target  Rx QB5  value 6.742263e-02 (dual 6.742264e-02, certificate 6.742263e-02, Jamiolkowski 4.130461e-02) solved, 2150 iterations, 458 s
+[  1420 s] estimate_target  CZ–CZ   value 1.107099e-01 (dual 1.107099e-01, certificate 1.107099e-01, Jamiolkowski 6.784594e-02) solved, 1700 iterations, 312 s
+[  1583 s] estimate_target  Rx QB4  value 6.756416e-02 (dual 6.756416e-02, certificate 6.756416e-02, Jamiolkowski 4.148719e-02) solved, 3775 iterations, 697 s
+[  1692 s] estimate_target  Ry QB2  value 6.481153e-02 (dual 6.481153e-02, certificate 6.481153e-02, Jamiolkowski 3.824616e-02) solved, 3750 iterations, 693 s
+[  1817 s] estimate_target  Ry QB4  value 6.362726e-02 (dual 6.362725e-02, certificate 6.362725e-02, Jamiolkowski 3.982017e-02) solved, 3550 iterations, 782 s
+done in 1817 s
