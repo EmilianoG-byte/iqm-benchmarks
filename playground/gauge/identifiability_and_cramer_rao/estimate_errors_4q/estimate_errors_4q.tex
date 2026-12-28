@@ -24,11 +24,12 @@
 \newcommand{\evtag}[1]{\textsf{\small[#1]}}
 \input{generated/macros.tex}
 \input{generated/fidelity_macros.tex}
+\input{generated/diamond_macros.tex}
 
 \title{\vspace{-6mm}\textbf{How large are the errors of a four-qubit gate-set estimate?}\\[2pt]
 \large Element-by-element comparison with the true gate set in the simulated rehearsal}
 \author{Emiliano Godinez}
-\date{22 December 2026}
+\date{23 December 2026}
 
 \setcounter{tocdepth}{1}
 \begin{document}
@@ -57,7 +58,13 @@
   \item \textbf{Gates.} The average gate infidelities are off by $\FidRelOneMin$ to $\FidRelOneMax$\,\% (one-qubit) and $\FidRelTwo$\,\% (CZ--CZ). The predicted LAN widths, about $0.26\times10^{-3}$, cover $\FidCoveredLan$ of 9 gates; the vT widths cover $\FidCoveredVt$; the bootstrap SD covers $\FidCoveredSd$. The bootstrap RMSE covers $\FidCoveredRmse$ because it includes the bootstrap bias. That is preliminary, since it rests on $R=\FidNumReplicates$ replicates.
   \item \textbf{SPAM.} The estimate's state and measurement look better than the truth's ($\FidStateRelError$\,\% and $\FidPovmRelError$\,\%). The bootstrap reproduces about 70\,\% of that bias.
 \end{itemize}
-Further comparisons, such as diamond distances and error generators split into Hamiltonian and dissipative parts, will be added as new sections.
+\textbf{Diamond distances} (Section~\ref{sec:diamond}):
+\begin{itemize}
+  \item \textbf{Estimate against truth.} $\DiaEstTruthOneMin$--$\DiaEstTruthOneMax\times10^{-3}$ for the one-qubit gates and $\DiaEstTruthTwo\times10^{-3}$ for CZ--CZ. That is $\DiaRatioMin$--$\DiaRatioMax$ of the truth's own distance from the target.
+  \item \textbf{This is the statistical scale, and the bootstrap sees it.} On the Jamiołkowski distance, the replicates are as far from the estimate as the estimate is from the truth (ratio $\DiaBootRatioMin$--$\DiaBootRatioMax$).
+  \item \textbf{The reported distance to the target is nevertheless accurate.} It is off by $\DiaRelShiftOneMin$ to $\DiaRelShiftOneMax$\,\% (one-qubit) and $\DiaRelShiftTwo$\,\% (CZ--CZ), against $\FidRelOneMin$ to $\FidRelOneMax$\,\% and $\FidRelTwo$\,\% for the infidelities. The error is spread over many directions, and hardly any of it lies along the truth's own deviation.
+\end{itemize}
+Error generators split into Hamiltonian and dissipative parts will be added as a new section.
 \end{answer}
 
 \tableofcontents
@@ -428,12 +435,117 @@ This is the picture of UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section
 \end{itemize}
 
 %======================================================================
+\section{Diamond distances}
+\label{sec:diamond}
+
+\subsection{Definitions and computation}
+
+\textbf{Diamond distance.} For two channels on $d=16$ dimensions,
+\[
+  d_\diamond(\Phi_0,\Phi_1)=\tfrac12\lVert\Phi_0-\Phi_1\rVert_\diamond=\max_{\rho}\tfrac12\big\lVert(\Phi_0\otimes\mathrm{id})(\rho)-(\Phi_1\otimes\mathrm{id})(\rho)\big\rVert_1 ,
+\]
+maximized over states $\rho$ of the system and a $16$-dimensional reference. It lies in $[0,1]$, and it is the largest bias with which one use of the gate tells the two channels apart. We compute it for each gate, three times: estimate against truth, truth against target, and estimate against target. All are in the target-fixed gauge used throughout this note.
+
+\textbf{Jamiołkowski distance.} The same trace distance at one fixed input, the maximally entangled state, is the trace distance of the two normalized Choi states, $d_J$. It needs one eigendecomposition of a $256\times256$ matrix. Since $d_\diamond$ is the maximum over inputs, $d_J\le d_\diamond$ \evtag{Derived}.
+
+\textbf{Computation} (script~58 on Baldur; \texttt{diamond\_test.py} for the method).
+\begin{itemize}
+  \item Each $d_\diamond$ is one semidefinite program (SDP), solved with the splitting conic solver SCS to a tolerance of $10^{-8}$. It has 65{,}792 variables and two $512\times512$ positive-semidefinite constraints.
+  \item The method was validated at one to three qubits. It reproduces the exact value for pairs of unitaries, and it agrees with an independent cvxpy formulation on random channel pairs.
+  \item Each value is checked twice \evtag{Derived}.
+    \begin{itemize}
+      \item The SDP's dual value bounds $d_\diamond$ from above, to the solver's tolerance.
+      \item The \emph{certificate} bounds it from below: the output trace distance, computed directly from the Kraus operators, at the input the SDP found.
+    \end{itemize}
+  \item The 27 SDPs ran on 8 cores in 30 minutes. Each took $\DiaSecondsMin$--$\DiaSecondsMax$ minutes and $\DiaIterationsMin$--$\DiaIterationsMax$ iterations, with at most $\DiaPeakMemory$\,GB per process.
+  \item The $d_J$ of the bootstrap replicates are computed on the laptop. No replicate needs an SDP.
+\end{itemize}
+
+\textbf{Three facts used in the reading} \evtag{Derived}.
+\begin{enumerate}
+  \item \emph{Triangle inequality.} $|d_\diamond(\hat\Phi,T)-d_\diamond(\Phi,T)|\le d_\diamond(\hat\Phi,\Phi)$. The error of the reported distance to the target $T$ is at most the distance between estimate and truth.
+  \item \emph{Unbiased noise still raises the distance to the target.} $\Phi\mapsto d_\diamond(\Phi,T)$ is convex, as a norm of an affine function of $\Phi$. By Jensen's inequality, $\mathbb E\,d_\diamond(\hat\Phi,T)\ge d_\diamond(\mathbb E\hat\Phi,T)$. If the estimator were unbiased, $\mathbb E\hat\Phi=\Phi$, so the reported distance would still be too large on average. The same holds for $d_J$.
+  \item \emph{How coherent the truth is, from $d_J$ and $F_e$.} Let $\psi_T$ be the (pure) Choi state of the target and $J$ that of the truth, so that $1-F_e=1-\langle\psi_T|J|\psi_T\rangle$.
+    \begin{itemize}
+      \item \emph{Lower bound.} $d_J=\max_{0\le P\le 1}\operatorname{tr}P(\psi_T-J)$. Taking $P=|\psi_T\rangle\langle\psi_T|$ gives $d_J\ge1-F_e$.
+      \item \emph{Stochastic Pauli errors after the target.} $J=\sum_k p_k|\psi_k\rangle\langle\psi_k|$ with orthonormal $\psi_k$ and $\psi_0=\psi_T$. Then $d_J=\sum_{k\ne0}p_k=1-F_e$: the ratio $d_J/(1-F_e)$ is 1.
+      \item \emph{A purely unitary error.} $J$ is pure, and the trace distance of two pure states gives $d_J=\sqrt{1-F_e}$. The ratio is $1/\sqrt{1-F_e}$.
+    \end{itemize}
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering\small\setlength{\tabcolsep}{3.5pt}
+  \input{generated/diamond_table.tex}
+  \caption{Diamond distances $d_\diamond$ per gate, and the Jamiołkowski distances $d_J$ used for the bootstrap comparison.
+  \emph{shift rel.}: $(d_\diamond(\hat\Phi,T)-d_\diamond(\Phi,T))/d_\diamond(\Phi,T)$.
+  \emph{rel.\ err.\ $r$}: relative error of the average gate infidelity (Table~\ref{tab:fidelity-gates}), for comparison.
+  \emph{ratio to truth--target}: $d_\diamond(\hat\Phi,\Phi)/d_\diamond(\Phi,T)$.
+  Last three columns: $d_J$ between estimate and truth, the root mean square of $d_J$ between each of the $R=\DiaNumReplicates$ replicates and the estimate, and their ratio.}
+  \label{tab:diamond}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/diamond_distances.png}
+  \caption{(a) Distance of the estimate from the truth (diamond and Jamiołkowski) and the Jamiołkowski distance of each bootstrap replicate from the estimate. (b) Error of the reported distance to the target, $d(\hat\Phi,T)-d(\Phi,T)$, for both measures. Its bootstrap analogue is $d(\Phi_r,T)-d(\hat\Phi,T)$ for each replicate $r$; the bar is their mean.}
+  \label{fig:diamond}
+\end{figure}
+
+\subsection{Reading}
+
+\textbf{The solutions are tight} \evtag{Numerical}.
+\begin{itemize}
+  \item All 27 SDPs ended with status \emph{solved}.
+  \item Primal and dual values agree to $\DiaPrimalDualGap$. The certificate agrees with the value to $\DiaCertificateGap$, so every $d_\diamond$ is bracketed far more tightly than the digits shown.
+  \item The one gate first solved on the laptop (Rx QB1, estimate against truth) gives the same value on Baldur to all seven digits printed.
+  \item Over all 27 pairs, $d_\diamond/d_J=\DiaOverJamiolkowskiMin$--$\DiaOverJamiolkowskiMax$.
+\end{itemize}
+
+\textbf{The estimate is about a fifth of the truth's deviation away from the truth} \evtag{Numerical}, from Table~\ref{tab:diamond}.
+\begin{itemize}
+  \item $d_\diamond(\hat\Phi,\Phi)$ is $\DiaEstTruthOneMin$--$\DiaEstTruthOneMax\times10^{-3}$ for the one-qubit gates and $\DiaEstTruthTwo\times10^{-3}$ for CZ--CZ.
+  \item The truth is $\DiaTruthTargetOneMin$--$\DiaTruthTargetOneMax\times10^{-3}$ and $\DiaTruthTargetTwo\times10^{-3}$ from the target, so the ratio is $\DiaRatioMin$--$\DiaRatioMax$ for every gate.
+  \item This worst-case ratio is larger than the element-level ratio $\lVert E\rVert/\lVert D\rVert=\OneQubitRatioOffMin$--$\OneQubitRatioOffMax$ off the diagonal (Section~\ref{sec:relative}).
+\end{itemize}
+
+\textbf{That distance is the statistical scale, and the bootstrap reproduces it} \evtag{Numerical}, from Figure~\ref{fig:diamond}a.
+\begin{itemize}
+  \item On the Jamiołkowski distance, the estimate is $\DiaBootRatioMin$--$\DiaBootRatioMax$ times as far from the truth as the replicates are, in root mean square, from the estimate.
+  \item The four replicates scatter by only a few percent around that value.
+  \item So the distance between estimate and truth is the size of the noise that $\FitShots$ shots per circuit leave in each gate, spread over its $65{,}280$ PTM entries. The bootstrap would report it correctly on the device \evtag{Inferred}.
+  \item The diamond distances of the replicates were not computed. With $d_\diamond/d_J$ in the narrow range above, the same conclusion is expected for them \evtag{Inferred, not checked}.
+\end{itemize}
+
+\textbf{The reported distance to the target is accurate to about 1\,\%} \evtag{Numerical}, from Table~\ref{tab:diamond} and Figure~\ref{fig:diamond}b.
+\begin{itemize}
+  \item $d_\diamond(\hat\Phi,T)$ is off by $\DiaRelShiftOneMin$ to $\DiaRelShiftOneMax$\,\% for the one-qubit gates and $\DiaRelShiftTwo$\,\% for CZ--CZ.
+  \item In absolute terms the shifts are $\DiaShiftAbsMin$--$\DiaShiftAbsMax\times10^{-3}$. That is the same order as the absolute infidelity errors, $\DiaInfErrAbsOneMin$--$\DiaInfErrAbsOneMax\times10^{-3}$ (one-qubit) and $\DiaInfErrTwo\times10^{-3}$ (CZ--CZ).
+  \item But the distance to the target is a much larger number: $\DiaOverInfidelityOneMin$--$\DiaOverInfidelityOneMax$ times the average infidelity for the one-qubit gates and $\DiaOverInfidelityTwo$ times for CZ--CZ. Hence the relative errors are far below those of the infidelities.
+  \item The triangle inequality (fact~1) would allow shifts as large as $d_\diamond(\hat\Phi,\Phi)$. The actual shifts use only $\DiaTriangleShareMin$--$\DiaTriangleShareMax$\,\% of that. So the error is nearly orthogonal to the truth's deviation from the target \evtag{Inferred}. This agrees with the different symmetry of the two in Section~\ref{sec:relative}: off the diagonal, the antisymmetric share is $\OneQubitTruthAntisymShareMin$--$\OneQubitTruthAntisymShareMax$ for the truth's one-qubit gates but only $\OneQubitAntisymShareMin$--$\OneQubitAntisymShareMax$ for their errors.
+\end{itemize}
+
+\textbf{The shifts are mostly upward, and the bootstrap sees their sign} \evtag{Numerical}.
+\begin{itemize}
+  \item $\DiaNumPositiveShifts$ of the 9 diamond shifts are positive. That is the direction that fact~2 predicts even for unbiased noise \evtag{Inferred}.
+  \item On the Jamiołkowski distance, the bootstrap bias has the same sign as the actual shift for $\DiaBootSameSign$ of 9 gates. That includes CZ--CZ, whose shift is negative ($\DiaJShiftTwo$ actual, $\DiaBootJShiftTwo$ bootstrap, $\times10^{-3}$). A negative shift is a systematic error that Jensen's inequality alone does not produce, consistent with CZ--CZ's underestimated infidelity.
+  \item For CZ--CZ the two measures disagree on the sign: the diamond shift is $\DiaShiftTwo\times10^{-3}$. The worst-case input and the maximally entangled input weigh the error differently. So the Jamiołkowski bootstrap is not a stand-in for the diamond shift.
+  \item With $R=\DiaNumReplicates$ replicates these statements are preliminary.
+\end{itemize}
+
+\textbf{The truth's distance to the target is dominated by coherent error} \evtag{Numerical, with fact~3}.
+\begin{itemize}
+  \item For the truth, $d_J/(1-F_e)=\DiaTruthJOverInfOneMin$--$\DiaTruthJOverInfOneMax$ for the one-qubit gates. Stochastic Pauli errors would give 1, and a purely unitary error $1/\sqrt{1-F_e}=\DiaUnitaryLimitOneMin$--$\DiaUnitaryLimitOneMax$.
+  \item For CZ--CZ the ratio is $\DiaTruthJOverInfTwo$, against $\DiaUnitaryLimitTwo$ for a purely unitary error.
+  \item Both sit about halfway, on this scale, toward the coherent limit. This is why $d_\diamond$ is about ten times the infidelity here. It agrees with the almost purely antisymmetric truth of Section~\ref{sec:relative}.
+\end{itemize}
+
+%======================================================================
 \section{Further comparisons (to be added)}
 \label{sec:next}
 
 Candidates, each against the truth on the same fit:
 \begin{itemize}
-  \item diamond distances, estimate against truth and each against the target (a timing test on one gate comes first);
+  \item diamond distances of the bootstrap replicates (36 SDPs on Baldur, about 40 minutes): the direct check of the Jamiołkowski proxy of Section~\ref{sec:diamond};
   \item error generators split into Hamiltonian and dissipative parts, which would settle the open point of Section~\ref{sec:elements} and check the coherent reading of the truth in Section~\ref{sec:relative};
   \item Pauli decay rates per weight and support;
   \item SPAM errors.
@@ -449,11 +561,14 @@ Candidates, each against the truth on the same fit:
   playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/make_figures.py
 ~/.pyenv/versions/qcvv-env/bin/python \
   playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/fidelities.py
+~/.pyenv/versions/qcvv-env/bin/python \
+  playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/diamonds.py
 \end{verbatim}
-  \texttt{make\_figures.py} produces Sections~\ref{sec:elements}--\ref{sec:relative}; \texttt{fidelities.py} produces Section~\ref{sec:fidelities}. The latter gauge-fixes truth, estimate and the four replicates once (about 25\,s), caches them in \texttt{cache/gauge\_fixed\_operators.npz}, and checks that they reproduce the stored element errors (they agree to $2\times10^{-15}$).
+  \texttt{make\_figures.py} produces Sections~\ref{sec:elements}--\ref{sec:relative}; \texttt{fidelities.py} produces Section~\ref{sec:fidelities}; \texttt{diamonds.py} produces Section~\ref{sec:diamond} and needs \texttt{fidelities.py} to have run. The latter gauge-fixes truth, estimate and the four replicates once (about 25\,s), caches them in \texttt{cache/gauge\_fixed\_operators.npz}, and checks that they reproduce the stored element errors (they agree to $2\times10^{-15}$).
   \item \textbf{Outputs.} The figures go to \texttt{estimate\_errors\_4q/figures/}. Tables, macros, \texttt{element\_summary.json} (Section~\ref{sec:elements} and the Pauli order) and \texttt{relative\_summary.json} (Section~\ref{sec:relative}) go to \texttt{estimate\_errors\_4q/generated/}.
+  \item \textbf{Diamond SDPs.} On Baldur: \texttt{MAX\_CORES=8 playground/baldur/stage3\_rehearsal.sh diamond} (script~58), then on the laptop \texttt{BALDUR=qemigod@baldur playground/baldur/fetch.sh --light}. The 27 results are in \texttt{data/rehearsal\_4q/2026-12-10\_N2300\_L64/diamond/}. \texttt{diamonds.py} checks that its laptop Jamiołkowski distances match Baldur's; they agree to $10^{-16}$.
   \item \textbf{Cache.} The gauge-fixed truth is cached in \texttt{estimate\_errors\_4q/cache/truth\_elements.npz}. It is recomputed automatically, in about 10\,s, if the truth file changes.
-  \item \textbf{No hand-copied values.} The numbers in the summary box and in the tables are read from \texttt{generated/}. The numbers in the reading paragraphs were checked against the script's output on 22 December 2026.
+  \item \textbf{No hand-copied values.} The numbers in the summary box and in the tables are read from \texttt{generated/}. The numbers in the reading paragraphs were checked against the scripts' output on 23 December 2026.
   \item \textbf{Compile} this document in \texttt{estimate\_errors\_4q/} with \texttt{pdflatex estimate\_errors\_4q.tex}, run twice.
 \end{itemize}
 

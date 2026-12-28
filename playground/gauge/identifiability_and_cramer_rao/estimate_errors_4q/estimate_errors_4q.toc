@@ -1,0 +1,21 @@
+\contentsline {section}{\numberline {1}Setup}{2}{section.1}%
+\contentsline {section}{\numberline {2}PTM element errors}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}How the maps are arranged}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Signed errors}{3}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Errors in units of the predicted width}{3}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Where in the matrix: weight blocks}{6}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Structure beyond the diagonal}{6}{subsection.2.5}%
+\contentsline {section}{\numberline {3}Errors against the truth's own noise}{8}{section.3}%
+\contentsline {subsection}{\numberline {3.1}The truth's deviation}{8}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}How the error depends on the size of the truth's entry}{10}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Relative error by weight block}{12}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Diagonal: the survival deficits}{12}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Gate and SPAM fidelities}{13}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Definitions}{13}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Gates}{14}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}SPAM}{16}{subsection.4.3}%
+\contentsline {section}{\numberline {5}Diamond distances}{16}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Definitions and computation}{16}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Reading}{17}{subsection.5.2}%
+\contentsline {section}{\numberline {6}Further comparisons (to be added)}{19}{section.6}%
+\contentsline {section}{\numberline {7}Reproduction}{19}{section.7}%
