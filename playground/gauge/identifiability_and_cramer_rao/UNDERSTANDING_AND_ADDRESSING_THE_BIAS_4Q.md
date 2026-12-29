@@ -160,7 +160,7 @@ The planned Section 7.29 of FOUR_QUBIT_DEVICE.md moves here.
 | B2 | deeper design | lowers the one-qubit shift | new design + 1 fit | if A4 runs and the bias falls |
 | B3 | SPAM-side remedy: more SPAM information, or a SPAM constraint | removes the CZ–CZ deficit | design and/or fit change | if A3 says "SPAM trade" |
 | B4 | different estimator (prior, regularization) | last resort | open | not planned |
-| **C** | validate the RMSE recipe at the final design | can the error bars be trusted? | 52 fits (about 4 days) or 100 (about 8 days) on Baldur | after B; R to decide |
+| **C** | validate the RMSE recipe at (2300, 64): new datasets of the ×2 truth and of a ×1 truth | can the error bars be trusted? | 27 fits (about 2.2 days), then x + y at ×1 (52 in all for x + y = 25) | **prepared 2026-12-29**; runs before B (Section 7) |
 
 **Running order.** A1, A2 and A3 make exactly four fits: one wave on Baldur's 8 cores, about 7.5 h and about 35 GB in total [Derived from the boot64 wave: 7.44–7.53 h and 8.6–8.7 GB per fit]. D1 and D2 run on Baldur first (about 30 min, 6 + 1 cores), since the wave fills the cores. Commands: [`../../baldur/README.md`](../../baldur/README.md), section "The cause of the bias and the widths of the reported quantities".
 
@@ -401,27 +401,64 @@ None of this addresses the bias directly (Section 2, limit 1).
 
 **Note on per-gate corrections.** A correction after the fit cannot fix single gates. Telling each gate's offset apart takes the information the data lack, as the bootstrap's failure per gate shows (7.28). A per-element bootstrap bias correction made the errors worse (rms 0.80 → 1.16; 7.28).
 
-### C. Validating the RMSE recipe (after B, at the final design)
+### C. Validating the RMSE recipe (before B, at (2300, 64): decision of 2026-12-28)
 
 **Why it is needed regardless of B.** Even if B removes most of the bias, only a validation can tell how much is left and whether the error bars cover it.
 
-**Pre-registered before it runs:**
-- the recipe: centre, width, × 1.96, R;
-- the quantities: per-gate infidelity and total decay, Pauli rates, elements, the coherent part;
+**Pre-registered before the analysis** (to write before the results of steps 1–2 are looked at):
+- the recipe: centre, width, multiplier (× 1.96 or a t-type value for finite R), R;
+- the quantities: per-gate infidelity and total decay, incoherent weight and coherent part, Pauli rates grouped by qubit and weight, elements, diamond distances;
 - the pass criteria.
 
-**Design of the validation.**
-- **Different truths, not more datasets of one truth.** The per-gate offsets are tied to the truth (or the draw), so more datasets of the same truth retest the same nine offsets. The second random truth (seed 43) is the first source.
-- **Enough gates to count.** Five truths give 40 one-qubit cases. The criterion "at most 4 outside ±1.96" [Derived: binomial, n = 40]:
-  - fails a truly 95 % recipe with probability 0.048;
-  - passes an 80 % recipe with probability 0.076;
-  - passes an 85 % recipe with probability 0.263, so it cannot tell 95 % from 85 %.
+**Design of the validation (revised 2026-12-29; the plan of 2026-12-18 is below it).**
+- **Many datasets of few truths.**
+  - The plan of 2026-12-18 asked for different truths, because it took the per-gate offsets to belong to the truth or to the draw of circuits.
+  - A2 (9.1) showed that they follow the dataset. The correlation of the per-gate offsets is +0.97 for the same dataset, +0.27 for the same dataset seed on another truth, and −0.01 for other circuits on the same truth. They are noise of the single dataset, about ±4.5 % per gate.
+  - What stays fixed is the class shift: the one-qubit infidelity reads +8–9 % high at design seeds 0 and 3.
+  - New datasets of the same truth are therefore independent cases. Together they give the distribution of estimate − truth: its mean is the bias and its spread the statistical uncertainty, the two things the error bar must cover.
+- **Dataset seeds, not design seeds.**
+  - The hardware runs the circuits of design seed 0, so its error bars are claims over shot noise at those circuits.
+  - At fixed circuits, one bootstrap width per truth serves all its datasets, so each new dataset costs one fit. A new design seed would need a width of its own (a source fit and replicates).
+  - A2 found the class shift equal at design seeds 0 and 3. The A2 fit (design seed 3) can be scored against the design-0 width at no cost.
+- **Two truths, for the noise level.**
+  - A1 found a floor: the relative bias grows as the noise falls. A recipe validated only at ×2 could be optimistic for the device.
+  - The truths are the current one (×2, noise seed 42) and the same seed at ×1, which has the calibration infidelities, the same noise directions and a smaller size (`35 setup --truth-scale 1`).
+  - One noise structure only. A second seed at a single scale would add one anecdotal structure, confounded with the scale [Inferred].
+- **No shared shot noise between the truths.**
+  - The ×2 datasets are k = 1–10 (sampling seeds 1001–1010). The ×1 source is k = 20 and its datasets k = 21 onward (seeds 1020 onward). A1's +0.27 shows that the same dataset seed on another truth correlates the offsets.
+  - The replicate seeds, 5000 + 10000 (F − 1) + 100 k + r, are apart from all of these: for F = 10, 95 000 + 100 k + r.
+- **One width per truth.**
+  - Each dataset is scored against the bootstrap width of its truth's source fit (R = 20 at ×2). On hardware the width comes from the dataset's own replicates.
+  - The shortcut holds if the width barely changes between datasets. The check is the LAN widths at each dataset's estimate, with no fit [to do].
+- **Finite R.** The RMSE width from R replicates is uncertain by about $1/\sqrt{2R}$: ±16 % at R = 20, ±20 % at R = 12. The multiplier must allow for it (pre-registration).
+- **Enough cases.**
+  - With 10 datasets, each truth gives 80 one-qubit cases (8 gates × 10). For example, the rule "at most 7 outside" [Derived: binomial, n = 80]:
+    - fails a truly 95 % recipe with probability 0.047;
+    - passes an 85 % recipe with probability 0.073;
+    - passes a 90 % recipe with probability 0.45.
+  - The plan of 2026-12-18 had 40 cases and passed an 85 % recipe with probability 0.263.
+  - The direct readings are sharper than the count: each gate's bias is known to ±SD/√10 ≈ 0.3 SD, and the spread across datasets can be compared with the bootstrap SD.
+  - CZ–CZ gets 10 cases per truth, enough only for a gross failure.
 
-  CZ–CZ gets five cases, enough to catch only a gross failure.
-- **Enough replicates.** The per-gate RMSE is uncertain by about $1/\sqrt{2R}$: ±35 % at R = 4, ±16 % at R = 20.
+**Plan and order (2026-12-29)** [Derived: 4 fits per wave of about 7.5 h; Baldur queue `stage3_rehearsal.sh cqueue`, README section "The validation of the error bars"]:
 
-**Options** [Derived: 4 fits per 7.5 h wave].
-- **(a) Cheaper:** finish the current truth to R = 20 (16 fits), which also measures how coverage depends on R by subsampling. Then 4 new truths with a source and R = 8 each (36 fits). Total 52 fits, about 4 days.
+| order | what | fits | when |
+|---|---|---|---|
+| 1 | ×2: replicates r4–r19 of `d0_T3_m10x_fz1` (R = 20) | 16 | queued first |
+| 2 | ×2: datasets k = 1–10 | 10 | right after 1 |
+| — | ×1: the truth (about 10–20 min) and the source fit k = 20 | 1 | in the free slots of the last wave of 2 |
+| 3 | ×1: x replicates of the source | x | after 1–2; x decided then |
+| 4 | ×1: y datasets k = 21 … 20 + y | y | after 1–2; y decided then |
+
+- **Time:**
+  - Steps 1–2 and the ×1 source: 27 fits, 7 waves, about 52 h, about 2.2 days.
+  - With x + y = 25, the total is 52 fits, about 4 days.
+- **Step 2 does not wait for step 1.** The new datasets are fitted exactly like the source fit. Nothing in the replicates changes how they run; only their analysis waits for the pre-registration.
+- **The ×1 source runs early** to measure the fit time at ×1, which x and y depend on.
+
+**The plan of 2026-12-18 (superseded on 2026-12-29).**
+- It asked for different truths, not more datasets of one truth: 5 truths (seed 43 as the first new one) gave 40 one-qubit cases.
+- **(a)** finish the current truth to R = 20 (16 fits), then 4 new truths with a source and R = 8 each (36 fits): 52 fits, about 4 days.
 - **(b)** R = 20 everywhere: 100 fits, about 8 days.
 
 ---
@@ -438,7 +475,9 @@ None of this addresses the bias directly (Section 2, limit 1).
 | 2026-12-18 | A2 uses design seed 3 (pre-check: seeds 1 and 2 have count correlations +0.57 and −0.58). | rule of Section 4 |
 | 2026-12-18 | A1: the 1 % check on the antisymmetric part of $L$ is replaced by "$U_0$ unchanged" and "the change is the small operators' own part" (Section 4, A1). The coherent part of $L$ changes by 1.6–6.2 %, through the incoherent operators' own antisymmetric part; accepted. | user |
 | 2026-12-18 | Order on Baldur: D1 and D2 first, then `biassetup` and the four fits. | user |
-| open | C: option (a), R = 8 per new truth, or (b), R = 20. | — |
+| 2026-12-28 | C runs first, before B, at the current design (2300, 64) and estimator. The hardware run (about 1 h of QPU time) comes after. If B or A4 later changes the estimator or the design, C is redone. | user |
+| 2026-12-29 | C revised (Section 6, C): two truths, noise seed 42 at ×2 and at ×1, and new dataset seeds at design seed 0 instead of new truths (A2: the per-gate offsets follow the dataset). Order: the 16 remaining replicates of the ×2 source, then 10 new ×2 datasets, then x replicates and y datasets at ×1, with x and y decided after the first two. The 16 replicates are no longer on hold (row of 2026-12-17). | user; seed 42 at ×1 proposed by Claude |
+| open | C: x and y (×1 replicates and datasets), after steps 1–2. The pre-registration (recipe, quantities, pass rule), before their analysis. | — |
 
 ---
 
@@ -455,6 +494,14 @@ Prepared 2026-12-18. Part is in commit 6ec9a41 (made during the preparation); th
 - [x] Analysis of A1–A3: `56_bias_causes_4q.py analyse` (tables, readings, figure `figures/4q_bias_causes.png`); tested on the source fit, and the readings code with the source in place of the missing fits.
 - [x] Revised A1 check accepted (Section 7).
 - [x] Commit, push, then run on Baldur: D1 and D2 first, then the four fits (ran 2026-12-18 to 12-19; results in 9.1).
+
+**C, prepared 2026-12-29** (not yet committed; nothing has run):
+- [x] `35 setup --truth-scale s`: run.json records `truth_scale`; the fit and bootstrap modes read `priors/x<s>.npz` (`truth_path`); x2 folders are unchanged. Tested in a scratch folder: the run.json differs from the depth-64 folder's only in `truth_scale`.
+- [x] `playground/baldur/queue.sh`: keeps MAX_CORES / 2 jobs running, skips finished outputs, lets a job wait for a required file, picks up appended jobs. Tested on the laptop with stand-in jobs.
+- [x] Launcher steps `cx1setup` and `cqueue` (groups `cboot`, `cdata`, `cx1truth`, `cx1source`, `cx1boot`, `cx1data`); dry runs checked. Commands in the Baldur README.
+- [ ] Pre-registration of C (above), before the analysis of steps 1–2.
+- [ ] Check of the ×1 truth once built: per-gate infidelity against the calibration, incoherent and coherent shares.
+- [ ] Analysis script for C.
 
 ---
 

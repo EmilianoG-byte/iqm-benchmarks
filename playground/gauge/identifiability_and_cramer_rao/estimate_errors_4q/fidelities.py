@@ -15,7 +15,14 @@ to gates and SPAM alike):
   infidelity, the factor d / (d + 1) cancels;
 - state infidelity 1 - <0000|rho|0000> (`device_prior.state_infidelity`);
 - POVM assignment infidelity, the mean over outcomes i of 1 - <i|E_i|i> (`device_prior.povm_infidelity`);
-- estimate against truth for the state: Uhlmann infidelity 1 - (tr sqrt(sqrt(rho) rho_hat sqrt(rho)))^2.
+- estimate against truth for the state: Uhlmann infidelity 1 - (tr sqrt(sqrt(rho) rho_hat sqrt(rho)))^2;
+- coherent and incoherent parts of each gate's entanglement infidelity. With J the normalized Choi state,
+  J = sum_k mu_k |v_k><v_k| (mu_1 the largest eigenvalue) and psi_T the target's Choi state:
+  incoherent weight w = 1 - mu_1 (the weight outside the dominant Kraus operator), coherent part c = (1 - F_e) - w,
+  and eps = 1 - |<psi_T|v_1>|^2, the infidelity of the dominant Kraus direction. Since
+  <psi_T|J|psi_T> = sum_k mu_k |<psi_T|v_k>|^2, c = mu_1 eps - sum_{k>=2} mu_k |<psi_T|v_k>|^2, and the last sum lies in
+  [0, w eps]; so (1 - 2w) eps <= c <= (1 - w) eps: c is the dominant direction's infidelity to within a relative 2w.
+  The script checks this bound for every gate set.
 
 Widths of the gate infidelities (all at the truth and 4300 shots per circuit, converted to the average infidelity
 by the factor d / (d + 1)):
@@ -34,8 +41,8 @@ Gauge fixing: about 8 s per gate set on the laptop; truth, estimate and the four
 cache/gauge_fixed_operators.npz with a fingerprint of their source arrays. The script checks that its gauge-fixed
 estimate and replicates reproduce the stored element errors of the fit files.
 
-Outputs (in estimate_errors_4q/): figures/fidelity_gates.png, generated/fidelity_gates.tex, generated/fidelity_spam.tex,
-generated/fidelity_macros.tex, generated/fidelity_summary.json.
+Outputs (in estimate_errors_4q/): figures/fidelity_gates.png, figures/infidelity_split.png, generated/fidelity_gates.tex,
+generated/fidelity_spam.tex, generated/infidelity_split.tex, generated/fidelity_macros.tex, generated/fidelity_summary.json.
 
 Usage:
     ~/.pyenv/versions/qcvv-env/bin/python playground/gauge/identifiability_and_cramer_rao/estimate_errors_4q/fidelities.py
@@ -77,6 +84,10 @@ WIDTH_KINDS = ("LAN", "vT", "bootstrap SD", "bootstrap RMSE")
 WIDTH_COLOURS = ("#257de0", "#f47230", "#00b894", "#f2a600")   # categorical slots 1-4 of the dataviz reference palette
 WIDTH_MARKERS = ("o", "s", "D", "^")
 INK, SECONDARY_INK, GRID_INK = "#191919", "#666666", "#e7e7e7"
+SPLIT_PARTS = ("coherent_part", "incoherent_weight", "entanglement_infidelity")
+SPLIT_NAMES = {"coherent_part": "coherent part $c$", "incoherent_weight": "incoherent weight $w$", "entanglement_infidelity": "total $1-F_e$"}
+SPLIT_COLOURS = {"coherent_part": "#257de0", "incoherent_weight": "#f47230", "entanglement_infidelity": INK}
+SPLIT_MARKERS = {"coherent_part": "o", "incoherent_weight": "s", "entanglement_infidelity": "D"}
 
 
 # ---------------------------------------------------------------- gauge-fixed operators
@@ -156,6 +167,49 @@ def quantities_of(operators, target_kraus) -> dict:
                 state=accuracy.device_prior.state_infidelity(state), povm=accuracy.device_prior.povm_infidelity(povm))
 
 
+def infidelity_split(kraus, target_kraus) -> dict:
+    """Per gate (arrays of 9): entanglement infidelity 1 - F_e, incoherent weight w = 1 - mu_1, coherent part
+    c = (1 - F_e) - w, and the infidelity eps = 1 - |<psi_T|v_1>|^2 of the dominant Kraus direction (module docstring)."""
+    result = {key: [] for key in ("entanglement_infidelity", "incoherent_weight", "coherent_part", "dominant_direction_infidelity")}
+    for gate_kraus, gate_target in zip(np.asarray(kraus), np.asarray(target_kraus)):
+        vectors = gate_kraus.reshape(gate_kraus.shape[0], -1)                  # row k: vec(K_k), row-major
+        choi_state = vectors.T @ vectors.conj() / DIMENSION                    # trace 1
+        target_vector = gate_target[0].reshape(-1) / np.sqrt(DIMENSION)        # Choi state of the target unitary
+        eigenvalues, eigenvectors = np.linalg.eigh(choi_state)
+        entanglement_fidelity = float(np.real(target_vector.conj() @ choi_state @ target_vector))
+        incoherent_weight = 1 - float(eigenvalues[-1])
+        result["entanglement_infidelity"].append(1 - entanglement_fidelity)
+        result["incoherent_weight"].append(incoherent_weight)
+        result["coherent_part"].append(1 - entanglement_fidelity - incoherent_weight)
+        result["dominant_direction_infidelity"].append(1 - float(np.abs(target_vector.conj() @ eigenvectors[:, -1]) ** 2))
+    return {key: np.array(values) for key, values in result.items()}
+
+
+def split_summary(operators, target_kraus, average_infidelity_truth) -> dict:
+    """Truth, estimate, relative errors, bootstrap spread and checks of the coherent / incoherent split."""
+    names = replicate_names(operators)
+    parts = {name: infidelity_split(operators[name][0], target_kraus) for name in ["truth", "estimate", *names]}
+    truth, estimate = parts["truth"], parts["estimate"]
+    error = {key: estimate[key] - truth[key] for key in SPLIT_PARTS}
+    replicate_values = {key: np.array([parts[name][key] for name in names]) for key in SPLIT_PARTS}
+    one = slice(0, NUM_ONE_QUBIT_GATES)
+    bound_ok = all(np.all((1 - 2 * p["incoherent_weight"]) * p["dominant_direction_infidelity"] - 1e-12 <= p["coherent_part"])
+                   and np.all(p["coherent_part"] <= (1 - p["incoherent_weight"]) * p["dominant_direction_infidelity"] + 1e-12)
+                   for p in parts.values())
+    return dict(
+        truth=truth, estimate=estimate, error=error,
+        relative_error={key: error[key] / truth[key] for key in SPLIT_PARTS},
+        bootstrap_sd_relative={key: replicate_values[key].std(axis=0, ddof=1) / truth[key] for key in SPLIT_PARTS},
+        bootstrap_bias_relative={key: (replicate_values[key].mean(axis=0) - estimate[key]) / truth[key] for key in SPLIT_PARTS},
+        incoherent_share_truth=truth["incoherent_weight"] / truth["entanglement_infidelity"],
+        incoherent_share_of_error_one_qubit=float(error["incoherent_weight"][one].sum() / error["entanglement_infidelity"][one].sum()),
+        incoherent_share_of_error_two_qubit=float(error["incoherent_weight"][NUM_ONE_QUBIT_GATES] / error["entanglement_infidelity"][NUM_ONE_QUBIT_GATES]),
+        bound_holds=bool(bound_ok),
+        max_relative_difference_coherent_and_dominant=float(max(np.abs(p["coherent_part"] / p["dominant_direction_infidelity"] - 1).max() for p in parts.values())),
+        check_against_average_infidelity=float(np.abs(AVERAGE_FACTOR * truth["entanglement_infidelity"] - average_infidelity_truth).max()),
+    )
+
+
 def stored_widths() -> dict:
     """LAN and vT widths of the average gate infidelity at the truth and 4300 shots (script 57, mode d1)."""
     result = json.loads(WIDTHS_PATH.read_text())
@@ -212,7 +266,8 @@ def analyse():
     rho = lambda name: operators[name][2] @ operators[name][2].conj().T
     spam["state"]["estimate_against_truth"] = uhlmann_infidelity(rho("truth"), rho("estimate"))
     spam["state"]["replicates_against_estimate"] = [uhlmann_infidelity(rho("estimate"), rho(name)) for name in names]
-    return dict(gates=gates, spam=spam, checks=checks, num_replicates=num_replicates, prior_width=widths["prior_width"])
+    split = split_summary(operators, target_kraus, truth["gates"])
+    return dict(gates=gates, spam=spam, split=split, checks=checks, num_replicates=num_replicates, prior_width=widths["prior_width"])
 
 
 # ---------------------------------------------------------------- outputs
@@ -250,6 +305,46 @@ def plot_gates(result, path: Path):
         axis.spines[["top", "right"]].set_visible(False)
     figure.savefig(path, dpi=300, bbox_inches="tight")
     plt.close(figure)
+
+
+def plot_split(result, path: Path):
+    """Relative error of the coherent part, the incoherent weight and the total, per gate, with 1.96 bootstrap-SD bars."""
+    split = result["split"]
+    labels = figures.GATE_LABELS
+    positions = np.arange(len(labels))
+    plt.rcParams.update({"font.size": 8, "axes.titlesize": 8.5, "axes.titleweight": "bold", "axes.titlelocation": "left",
+                         "axes.edgecolor": "#c2c2c2", "xtick.color": SECONDARY_INK, "ytick.color": SECONDARY_INK})
+    figure, axis = plt.subplots(figsize=(9, 3.4))
+    for part, offset in zip(SPLIT_PARTS, (-0.2, 0.0, 0.2)):
+        axis.errorbar(positions + offset, 100 * split["relative_error"][part], yerr=100 * 1.96 * split["bootstrap_sd_relative"][part],
+                      linestyle="none", marker=SPLIT_MARKERS[part], markersize=5, color=SPLIT_COLOURS[part], elinewidth=1.3,
+                      capsize=0, markeredgecolor="white", markeredgewidth=0.6, label=SPLIT_NAMES[part])
+    axis.axhline(0, color=INK, lw=0.9)
+    axis.set_ylabel("(estimate − truth) / truth  (%)")
+    axis.set_title("relative error of the coherent and incoherent parts of the infidelity (bars: ±1.96 bootstrap SD, R = 4)")
+    axis.set_xticks(positions, labels, fontsize=7)
+    axis.grid(axis="y", color=GRID_INK, lw=0.6)
+    axis.spines[["top", "right"]].set_visible(False)
+    axis.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, frameon=False, fontsize=7)
+    figure.savefig(path, dpi=300, bbox_inches="tight")
+    plt.close(figure)
+
+
+def write_split_table(result, path: Path):
+    split = result["split"]
+    lines = [r"\begin{tabular}{lrrrrrrrrr}", r"\toprule",
+             r"gate & \makecell{$1-F_e$\\truth} & \makecell{$w$\\truth} & \makecell{$c$\\truth} & \makecell{$w$ share\\of $1-F_e$} & "
+             r"\makecell{rel.\ err.\\$1-F_e$} & \makecell{rel.\ err.\\$w$} & \makecell{rel.\ err.\\$c$} & "
+             r"\makecell{boot.\ SD\\$w$} & \makecell{boot.\ SD\\$c$} \\",
+             r" & \multicolumn{3}{c}{($10^{-3}$)} & & \multicolumn{3}{c}{(\%)} & \multicolumn{2}{c}{(\% of truth)} \\", r"\midrule"]
+    for gate, label in enumerate(figures.GATE_LABELS):
+        lines.append(f"{label.replace('–', '--')} & {1e3 * split['truth']['entanglement_infidelity'][gate]:.3f} & "
+                     f"{1e3 * split['truth']['incoherent_weight'][gate]:.3f} & {1e3 * split['truth']['coherent_part'][gate]:.3f} & "
+                     f"{split['incoherent_share_truth'][gate]:.2f} & "
+                     + " & ".join(f"${100 * split['relative_error'][part][gate]:+.1f}$" for part in ("entanglement_infidelity", "incoherent_weight", "coherent_part"))
+                     + f" & {100 * split['bootstrap_sd_relative']['incoherent_weight'][gate]:.1f} & {100 * split['bootstrap_sd_relative']['coherent_part'][gate]:.1f} \\\\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    path.write_text("\n".join(lines) + "\n")
 
 
 def write_gate_table(result, path: Path):
@@ -290,7 +385,7 @@ def write_spam_table(result, path: Path):
 
 
 def write_macros(result, path: Path):
-    gates, spam = result["gates"], result["spam"]
+    gates, spam, split = result["gates"], result["spam"], result["split"]
     one = slice(0, NUM_ONE_QUBIT_GATES)
     lower, upper = gates["sd_interval_factors"]
     pooled_lower, pooled_upper = gates["pooled_sd_interval_factors"]
@@ -328,6 +423,26 @@ def write_macros(result, path: Path):
         "FidZVtTwo": f"{gates['z']['vT'][8]:+.1f}",
         "FidRelOneMin": f"{100 * gates['relative_error'][one].min():+.1f}", "FidRelOneMax": f"{100 * gates['relative_error'][one].max():+.1f}",
         "FidRelTwo": f"{100 * gates['relative_error'][8]:+.1f}",
+        "FidSplitIncShareMin": f"{100 * split['incoherent_share_truth'].min():.0f}",
+        "FidSplitIncShareMax": f"{100 * split['incoherent_share_truth'].max():.0f}",
+        "FidSplitCohRelOneMin": f"{100 * split['relative_error']['coherent_part'][one].min():+.1f}",
+        "FidSplitCohRelOneMax": f"{100 * split['relative_error']['coherent_part'][one].max():+.1f}",
+        "FidSplitCohRelTwo": f"{100 * split['relative_error']['coherent_part'][8]:+.1f}",
+        "FidSplitIncRelOneMin": f"{100 * split['relative_error']['incoherent_weight'][one].min():+.1f}",
+        "FidSplitIncRelOneMax": f"{100 * split['relative_error']['incoherent_weight'][one].max():+.1f}",
+        "FidSplitIncRelOneMean": f"{100 * split['relative_error']['incoherent_weight'][one].mean():+.1f}",
+        "FidSplitIncRelTwo": f"{100 * split['relative_error']['incoherent_weight'][8]:+.1f}",
+        "FidSplitIncErrorShareOne": f"{100 * split['incoherent_share_of_error_one_qubit']:.0f}",
+        "FidSplitIncErrorShareTwo": f"{100 * split['incoherent_share_of_error_two_qubit']:.0f}",
+        "FidSplitCohSdOneMin": f"{100 * split['bootstrap_sd_relative']['coherent_part'][one].min():.1f}",
+        "FidSplitCohSdOneMax": f"{100 * split['bootstrap_sd_relative']['coherent_part'][one].max():.1f}",
+        "FidSplitIncSdOneMin": f"{100 * split['bootstrap_sd_relative']['incoherent_weight'][one].min():.1f}",
+        "FidSplitIncSdOneMax": f"{100 * split['bootstrap_sd_relative']['incoherent_weight'][one].max():.1f}",
+        "FidSplitCohDominantGap": f"{100 * split['max_relative_difference_coherent_and_dominant']:.1f}",
+        "FidSplitCohTruthOneMin": f"{1e3 * split['truth']['coherent_part'][one].min():.2f}",
+        "FidSplitCohTruthOneMax": f"{1e3 * split['truth']['coherent_part'][one].max():.2f}",
+        "FidSplitIncTruthOneMin": f"{1e3 * split['truth']['incoherent_weight'][one].min():.2f}",
+        "FidSplitIncTruthOneMax": f"{1e3 * split['truth']['incoherent_weight'][one].max():.2f}",
     }
     path.write_text("".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items()))
 
@@ -354,6 +469,13 @@ def main():
     figures.GENERATED_DIRECTORY.mkdir(exist_ok=True)
     plot_gates(result, figures.FIGURE_DIRECTORY / "fidelity_gates.png")
     write_gate_table(result, figures.GENERATED_DIRECTORY / "fidelity_gates.tex")
+    split = result["split"]
+    if not split["bound_holds"]:
+        raise SystemExit("the bound (1 - 2w) eps <= c <= (1 - w) eps fails for some gate: check the split")
+    print(f"split: bound holds; |c / eps - 1| <= {split['max_relative_difference_coherent_and_dominant']:.1e}; "
+          f"(16/17)(1 - F_e) matches the average infidelity to {split['check_against_average_infidelity']:.1e}")
+    plot_split(result, figures.FIGURE_DIRECTORY / "infidelity_split.png")
+    write_split_table(result, figures.GENERATED_DIRECTORY / "infidelity_split.tex")
     write_spam_table(result, figures.GENERATED_DIRECTORY / "fidelity_spam.tex")
     write_macros(result, figures.GENERATED_DIRECTORY / "fidelity_macros.tex")
     (figures.GENERATED_DIRECTORY / "fidelity_summary.json").write_text(json.dumps(to_json(result), indent=1))

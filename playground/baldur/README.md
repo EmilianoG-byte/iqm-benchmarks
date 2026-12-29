@@ -593,6 +593,67 @@ python 57_reported_quantity_widths_4q.py d1-report
 python 56_bias_causes_4q.py analyse
 ```
 
+## The validation of the error bars, C (steps 1–2 about 2.2 days; steps 3–4 after a decision)
+
+Why ([UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md](../gauge/identifiability_and_cramer_rao/UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md),
+Section 6, C): repeat the simulated experiment with fresh shot noise, so that the actual errors (estimate − truth) can be
+compared with the bootstrap error bars. Every fit is like the reference fit `d0_T3_m10x_fz1`: (2300, 64), design seed 0,
+4300 shots per circuit, perturbed-target start, T3, freeze 1, cap 20, trajectory kept, 2 cores and about 8.7 GB.
+
+The fits run through a **queue** (`queue.sh`, started by the `cqueue` step in its own tmux session `c_queue`). It keeps
+four fits running on cores 0–7 and starts the next one as soon as one ends, so no wave waits for its slowest fit or for
+a manual relaunch.
+
+| order | group | jobs (tmux sessions) | output |
+|---|---|---|---|
+| 1 | `cboot` | `boot64_r4` … `boot64_r19`: replicates of the ×2 source | `rehearsal_4q/2026-12-10_N2300_L64/fits/bootstrap/d0_T3_m10x_fz1_r<r>` |
+| 2 | `cdata` | `c_x2_d1` … `c_x2_d10`: new datasets of the ×2 truth (seeds 1001–1010) | `rehearsal_4q/2026-12-10_N2300_L64/fits/d<k>_T3_m10x_fz1` |
+| — | `cx1truth` | `c_x1_truth`: the ×1 truth, noise seed 42 (about 10–20 min) | `rehearsal_4q/2026-12-29_N2300_L64_x1/priors/x1.npz` |
+| — | `cx1source` | `c_x1_d20`: the ×1 source fit, dataset 20 (starts when the truth exists) | `rehearsal_4q/2026-12-29_N2300_L64_x1/fits/d20_T3_m10x_fz1` |
+| 3 | `cx1boot` | `c_x1_boot_r<r>`: replicates of the ×1 source, indices in `C_X1_REPLICATES` | `…_x1/fits/bootstrap/d20_T3_m10x_fz1_r<r>` |
+| 4 | `cx1data` | `c_x1_d<k>`: new datasets of the ×1 truth, indices in `C_X1_DATASETS` (21 onward) | `…_x1/fits/d<k>_T3_m10x_fz1` |
+
+**Now: steps 1 and 2, plus the ×1 truth and source fit** (these fill the two free slots of the last wave):
+
+```bash
+git pull                                                                    # script 35 --truth-scale, queue.sh, steps cx1setup/cqueue
+playground/baldur/stage3_rehearsal.sh cx1setup                             # the x1 folder, seconds
+DRY_RUN=1 MAX_CORES=8 playground/baldur/stage3_rehearsal.sh cqueue         # lists the 28 jobs (16 + 10 + truth + source)
+MAX_CORES=8 playground/baldur/stage3_rehearsal.sh cqueue                   # starts the queue in tmux session c_queue
+```
+
+To run only step 1 first: `MAX_CORES=8 C_STEPS="cboot" playground/baldur/stage3_rehearsal.sh cqueue`. Further groups
+can be added later with another `cqueue` call: while the queue runs they are appended, and once it has ended a new
+queue starts.
+
+**Later: steps 3 and 4**, once x and y are decided (for example x = 12 replicates and y = 8 datasets):
+
+```bash
+MAX_CORES=8 C_STEPS="cx1boot cx1data" C_X1_REPLICATES="$(seq 0 11)" C_X1_DATASETS="$(seq 21 28)" \
+    playground/baldur/stage3_rehearsal.sh cqueue
+```
+
+- **Time** [Inferred: 7.44–7.53 h per fit in the boot64 wave]: about 7.5 h per wave of four.
+  - Steps 1–2 with the ×1 truth and source: 28 jobs in 7 waves, about 52 h.
+  - Steps 3–4: (x + y) / 4 waves more.
+  - The ×1 fit time is not known yet; the ×1 source measures it.
+- **Memory:** about 35 GB for four fits.
+- **Progress:**
+  - `tail -f playground/gauge/identifiability_and_cramer_rao/logs/c_queue.log` shows each start, skip, wait and end, with the exit code.
+  - `tail -f …/logs/boot64_r4.log` shows one fit.
+  - `playground/baldur/stage3_rehearsal.sh status` lists the finished outputs and the end of the queue log.
+- **Stopping and restarting:**
+  - `tmux kill-session -t c_queue` stops the queue from starting new jobs. The running fits continue in their own sessions.
+  - Restart with the same `cqueue` command only **after those fits have ended**. A new queue does not know which cores they hold and would start four more on the same cores. Finished outputs are skipped.
+- **A failed job** is reported in the queue log with its exit code and is not retried. A job that needs its output (for example the ×1 replicates need the ×1 source) waits. If nothing else is running, the queue stops with a message.
+
+Then on the laptop, **without** `--light`. The analysis script for C is written after the pre-registration.
+
+```bash
+BALDUR=qemigod@baldur playground/baldur/fetch.sh
+cd playground/gauge/identifiability_and_cramer_rao/scripts && python 54_bootstrap_depth64_4q.py   # the R = 20 bootstrap
+```
+
 ## Connecting the laptop to Baldur (once)
 
 Needed for `fetch.sh` and plain `ssh`/`rsync` from the laptop. Working in the VS Code window connected to Baldur does not
@@ -632,7 +693,8 @@ Host baldur
 |---|---|
 | `stage0_check.sh` | Stage 0: read-only check of the machine, tools, Python environment, and eigendecomposition speed |
 | `stage2_design.sh` | Stages 1 and 2: `setup`, `priors`, `round1`, `select`, `round2`, `round3`, `deep`, `status` |
-| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `depth`, `strict`, `depth64`, `status` |
+| `stage3_rehearsal.sh` | Stage 3: `setup`, `truth`, `run` (fits on 2 and 4 cores, truth widths on 1 each), `rank`, `freeze`, `diagnostic`, `bootcheck`, `budgetsetup`, `budget`, `budget10x`, `truthstart`, `depth`, `strict`, `depth64`, `boot64`, `biassetup`, `bias`, `biasd1`, `biasd2`, `diamond`, `cx1setup`, `cqueue`, `status` |
+| `queue.sh` | keeps MAX_CORES / 2 jobs of a list running, each through `run.sh` (used by `stage3_rehearsal.sh cqueue`) |
 | `run.sh` | starts one process in its own tmux session, pinned to its cores, with a log (used by the launchers) |
 | `fetch.sh` | on the laptop: copies the results and logs back from Baldur with rsync |
 | `qcvv-requirements*.txt` | the Python environment `~/venvs/qcvv-env` |

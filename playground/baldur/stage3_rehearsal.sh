@@ -98,6 +98,28 @@
 #            truth vs target, estimate vs target (27 SDPs, script 58), single-threaded workers on MAX_CORES cores from
 #            FIRST_CORE; an SDP whose output exists is skipped   -> DEPTH_DIR_64/diamond/<pair>_g<gate>.json  ~15-25 min on 8 cores, ~0.4 GB each
 #            Analysis on the laptop after fetch.sh --light: estimate_errors_4q (diamond section of the report)
+#   C, the validation of the error bars (UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md, section C; plan of 2026-12-29).
+#            Every fit as the reference fit d0_T3_m10x_fz1: (2300, 64), design seed 0, 10 x 430 = 4300 shots per circuit,
+#            perturbed-target start, T3, freeze 1, cap 20, trajectory kept; 2 cores and ~8.7 GB each, ~7.5 h.
+#   cx1setup the rehearsal folder C_X1_DIR of the x1 truth: the depth-64 settings with --truth-scale 1 (same noise seed 42,
+#            so the same noise directions at the calibration infidelities), seconds; skipped if its run.json exists
+#   cqueue   runs the jobs of the groups in C_STEPS through queue.sh, in that order, keeping MAX_CORES / 2 jobs running
+#            (2 cores each): the next job starts as soon as a job ends. The queue runs in the tmux session C_QUEUE
+#            (default c_queue; log logs/<C_QUEUE>.log, job list logs/<C_QUEUE>.jobs). If that queue is still running,
+#            the jobs are appended to it instead. A job whose output exists is skipped, so a group can be queued again.
+#            DRY_RUN=1 prints the job list only. Groups (default C_STEPS="cboot cdata cx1truth cx1source"):
+#              cboot      replicates C_BOOT_REPLICATES (default 4..19) of DEPTH_DIR_64's d0_T3_m10x_fz1 (sessions
+#                         boot64_r<r>, as the boot64 step)          -> DEPTH_DIR_64/fits/bootstrap/d0_T3_m10x_fz1_r<r>
+#              cdata      new datasets C_DATASETS (default 1..10) of the x2 truth, sampling seeds 1000 + k
+#                                                                   -> DEPTH_DIR_64/fits/d<k>_T3_m10x_fz1
+#              cx1truth   the x1 truth (script 34 prior --scale 1)  -> C_X1_DIR/priors/x1.npz       ~10-20 min
+#              cx1source  the x1 source fit, dataset C_X1_SOURCE (default 20: seeds apart from the x2 truth's datasets
+#                         and replicates)                           -> C_X1_DIR/fits/d20_T3_m10x_fz1
+#              cx1boot    replicates C_X1_REPLICATES of the x1 source (no default: give the indices, e.g. "0 1 ... 11")
+#                                                                   -> C_X1_DIR/fits/bootstrap/d20_T3_m10x_fz1_r<r>
+#              cx1data    new datasets C_X1_DATASETS of the x1 truth (no default, e.g. "21 22 ... 28")
+#                                                                   -> C_X1_DIR/fits/d<k>_T3_m10x_fz1
+#            A job that needs the output of an earlier one (x1 truth -> x1 fits, x1 source -> its replicates) waits for it.
 #   status   running sessions and finished fits
 set -euo pipefail
 
@@ -116,6 +138,9 @@ BIAS_DESIGN_SEED="${BIAS_DESIGN_SEED:-3}"
 BIAS_DIR_INC05="${BIAS_DIR_INC05:-../data/rehearsal_4q/2026-12-18_N2300_L64_inc0.5}"
 BIAS_DIR_INC2="${BIAS_DIR_INC2:-../data/rehearsal_4q/2026-12-18_N2300_L64_inc2}"
 BIAS_DIR_SEED="${BIAS_DIR_SEED:-../data/rehearsal_4q/2026-12-18_N2300_L64_seed${BIAS_DESIGN_SEED}}"
+C_X1_DIR="${C_X1_DIR:-../data/rehearsal_4q/2026-12-29_N2300_L64_x1}"
+C_QUEUE="${C_QUEUE:-c_queue}"
+C_X1_SOURCE="${C_X1_SOURCE:-20}"
 TOTAL_CORES="$(nproc)"
 PYTHON="${VENV:-$HOME/venvs/qcvv-env}/bin/python"
 
@@ -161,6 +186,41 @@ launch_on() {
             CORES="$first-$last" "$HERE/run.sh" "$name" $command
         fi
     done
+}
+
+# c_jobs <group>: the queue lines "name|output|requires|command" of one group of the validation C (header).
+c_jobs() {
+    local fit="python 35_rehearsal_4q.py fit --shot-factor 10 --freeze-outer 1 --keep-trajectory"
+    local boot="python 35_rehearsal_4q.py bootstrap --keep-trajectory"
+    local x1_source="d${C_X1_SOURCE}_T3_m10x_fz1" index
+    case "$1" in
+        cboot)
+            for index in ${C_BOOT_REPLICATES:-$(seq 4 19)}; do
+                echo "boot64_r$index|$DEPTH_DIR_64/fits/bootstrap/d0_T3_m10x_fz1_r$index.npz|$DEPTH_DIR_64/fits/d0_T3_m10x_fz1.npz|$boot --rehearsal-dir $DEPTH_DIR_64 --source d0_T3_m10x_fz1 --replicate $index"
+            done ;;
+        cdata)
+            for index in ${C_DATASETS:-$(seq 1 10)}; do
+                if (( index == 0 )); then echo "cdata: dataset 0 is the source fit" >&2; return 1; fi
+                echo "c_x2_d$index|$DEPTH_DIR_64/fits/d${index}_T3_m10x_fz1.npz|-|$fit --rehearsal-dir $DEPTH_DIR_64 --dataset $index"
+            done ;;
+        cx1truth)
+            echo "c_x1_truth|$C_X1_DIR/priors/x1.npz|$C_X1_DIR/run.json|python 34_device_design_4q.py prior --run-dir $C_X1_DIR --scale 1" ;;
+        cx1source)
+            echo "c_x1_d$C_X1_SOURCE|$C_X1_DIR/fits/$x1_source.npz|$C_X1_DIR/priors/x1.npz|$fit --rehearsal-dir $C_X1_DIR --dataset $C_X1_SOURCE" ;;
+        cx1boot)
+            if [[ -z "${C_X1_REPLICATES:-}" ]]; then echo "cx1boot: give the replicate indices, e.g. C_X1_REPLICATES=\"\$(seq 0 11)\"" >&2; return 1; fi
+            for index in $C_X1_REPLICATES; do
+                echo "c_x1_boot_r$index|$C_X1_DIR/fits/bootstrap/${x1_source}_r$index.npz|$C_X1_DIR/fits/$x1_source.npz|$boot --rehearsal-dir $C_X1_DIR --source $x1_source --replicate $index"
+            done ;;
+        cx1data)
+            if [[ -z "${C_X1_DATASETS:-}" ]]; then echo "cx1data: give the dataset indices, e.g. C_X1_DATASETS=\"\$(seq 21 28)\"" >&2; return 1; fi
+            for index in $C_X1_DATASETS; do
+                if (( index == C_X1_SOURCE )); then echo "cx1data: dataset $index is the x1 source fit" >&2; return 1; fi
+                echo "c_x1_d$index|$C_X1_DIR/fits/d${index}_T3_m10x_fz1.npz|$C_X1_DIR/priors/x1.npz|$fit --rehearsal-dir $C_X1_DIR --dataset $index"
+            done ;;
+        *)
+            echo "unknown group $1 in C_STEPS (cboot cdata cx1truth cx1source cx1boot cx1data)" >&2; return 1 ;;
+    esac
 }
 
 field() {   # field <python expression on run.json as r>
@@ -354,6 +414,45 @@ case "$STEP" in
     diamond)
         launch_on "diamond_4q|$FIRST_CORE|$((FIRST_CORE + MAX_CORES - 1))|python 58_diamond_distances_4q.py run --fit-dir $DEPTH_DIR_64 --workers $MAX_CORES"
         ;;
+    cx1setup)
+        if (cd "$SCRIPTS" && test -f "$C_X1_DIR/run.json"); then
+            echo "$C_X1_DIR/run.json exists; setup skipped"
+        elif [[ "${DRY_RUN:-0}" == "1" ]]; then
+            echo "would set up $C_X1_DIR: 35_rehearsal_4q.py setup --design-run-dir $DESIGN_RUN_DIR --design 2300 64 --rehearsal-dir $C_X1_DIR --truth-scale 1"
+        else
+            (cd "$SCRIPTS" && "$PYTHON" 35_rehearsal_4q.py setup --design-run-dir "$DESIGN_RUN_DIR" --design 2300 64 --rehearsal-dir "$C_X1_DIR" --truth-scale 1)
+        fi
+        ;;
+    cqueue)
+        lines=()
+        for group in ${C_STEPS:-cboot cdata cx1truth cx1source}; do
+            output="$(c_jobs "$group")" || exit 1
+            while IFS= read -r line; do lines+=("$line"); done <<< "$output"
+            if [[ "$group" == cx1* ]]; then needs_x1_folder=1; fi
+        done
+        if [[ -n "${needs_x1_folder:-}" ]] && ! (cd "$SCRIPTS" && test -f "$C_X1_DIR/run.json"); then
+            if [[ "${DRY_RUN:-0}" == "1" ]]; then echo "(dry run) no $C_X1_DIR/run.json yet: run the cx1setup step first"
+            else echo "no $C_X1_DIR/run.json: run the cx1setup step first" >&2; exit 1; fi
+        fi
+        if (( MAX_CORES < 2 )); then echo "the queue needs at least 2 cores; got MAX_CORES=$MAX_CORES" >&2; exit 1; fi
+        LOGS="$REPO/playground/gauge/identifiability_and_cramer_rao/logs"
+        jobs_file="$LOGS/$C_QUEUE.jobs"
+        if [[ "${DRY_RUN:-0}" == "1" ]]; then
+            echo "would queue ${#lines[@]} jobs in $C_QUEUE, $(( MAX_CORES / 2 )) at a time on cores $FIRST_CORE-$(( FIRST_CORE + MAX_CORES / 2 * 2 - 1 )) (2 each):"
+            printf '  %s\n' "${lines[@]}"
+            exit 0
+        fi
+        mkdir -p "$LOGS"
+        if tmux has-session -t "$C_QUEUE" 2>/dev/null; then
+            printf '%s\n' "${lines[@]}" >> "$jobs_file"
+            echo "queue $C_QUEUE is running: ${#lines[@]} jobs appended to $jobs_file"
+        else
+            { echo "# queue $C_QUEUE, written $(date -Iseconds) by stage3_rehearsal.sh cqueue (C_STEPS=${C_STEPS:-cboot cdata cx1truth cx1source})"
+              printf '%s\n' "${lines[@]}"; } > "$jobs_file"
+            tmux new-session -d -s "$C_QUEUE" "MAX_CORES=$MAX_CORES FIRST_CORE=$FIRST_CORE CORES_PER_JOB=2 bash $(printf %q "$HERE/queue.sh") $C_QUEUE $(printf %q "$jobs_file") >> $(printf %q "$LOGS/$C_QUEUE.log") 2>&1"
+            echo "started queue $C_QUEUE (${#lines[@]} jobs, $(( MAX_CORES / 2 )) at a time); log: $LOGS/$C_QUEUE.log"
+        fi
+        ;;
     status)
         tmux ls 2>/dev/null || echo "no tmux sessions running"
         echo "finished fits:"; ls "$SCRIPTS/$REHEARSAL_DIR/fits" 2>/dev/null | grep json || true
@@ -364,8 +463,11 @@ case "$STEP" in
         echo "bias avenues A1-A3:"; (cd "$SCRIPTS" && ls "$BIAS_DIR_INC05/fits" "$BIAS_DIR_INC2/fits" "$BIAS_DIR_SEED/fits" 2>/dev/null | grep json; ls "$DEPTH_DIR_64/fits" 2>/dev/null | grep fz20) || true
         echo "diamond distances:"; (cd "$SCRIPTS" && "$PYTHON" 58_diamond_distances_4q.py status --fit-dir "$DEPTH_DIR_64") || true
         echo "bias avenues D1-D2:"; (cd "$SCRIPTS" && ls "$DESIGN_RUN_DIR/reported_widths" 2>/dev/null | grep json) || true
+        echo "validation C, x2 truth (datasets d1..):"; (cd "$SCRIPTS" && ls "$DEPTH_DIR_64/fits" 2>/dev/null | grep -E '^d([1-9]|[1-9][0-9])_T3_m10x_fz1.json') || true
+        echo "validation C, x1 truth:"; (cd "$SCRIPTS" && ls "$C_X1_DIR/priors" "$C_X1_DIR/fits" "$C_X1_DIR/fits/bootstrap" 2>/dev/null | grep -E 'json$') || true
+        echo "queue $C_QUEUE:"; tail -3 "$REPO/playground/gauge/identifiability_and_cramer_rao/logs/$C_QUEUE.log" 2>/dev/null || echo "  no queue log"
         ;;
     *)
-        sed -n '2,97p' "$0"; exit 1
+        sed -n '2,123p' "$0"; exit 1
         ;;
 esac

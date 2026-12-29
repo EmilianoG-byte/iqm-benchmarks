@@ -105,7 +105,9 @@ def analyse() -> dict:
     jamiolkowski = jamiolkowski_comparisons(operators, target_kraus)
     laptop_check = float(np.abs(jamiolkowski["estimate_truth"] - sdp_jamiolkowski["estimate_truth"]).max())
 
-    fidelity_gates = json.loads((figures.GENERATED_DIRECTORY / "fidelity_summary.json").read_text())["gates"]
+    fidelity_summary = json.loads((figures.GENERATED_DIRECTORY / "fidelity_summary.json").read_text())
+    fidelity_gates = fidelity_summary["gates"]
+    split = {name: {key: np.asarray(value) for key, value in fidelity_summary["split"][name].items()} for name in ("truth", "estimate")}
     truth_infidelity = np.asarray(fidelity_gates["truth"])
     relative_infidelity_error = np.asarray(fidelity_gates["relative_error"])
     infidelity_error = np.asarray(fidelity_gates["error"])
@@ -145,8 +147,13 @@ def analyse() -> dict:
         bootstrap_jamiolkowski_shifts=bootstrap_shifts,
         bootstrap_jamiolkowski_shift_mean=bootstrap_shifts.mean(axis=0),
         truth_entanglement_infidelity=entanglement_infidelity,
-        truth_jamiolkowski_over_infidelity=to_target["truth"] / entanglement_infidelity,
-        unitary_limit_over_infidelity=1 / np.sqrt(entanglement_infidelity),
+        truth_coherent_part=split["truth"]["coherent_part"],
+        truth_incoherent_weight=split["truth"]["incoherent_weight"],
+        truth_jamiolkowski_over_sqrt_coherent=to_target["truth"] / np.sqrt(split["truth"]["coherent_part"]),
+        truth_sqrt_coherent_over_incoherent=np.sqrt(split["truth"]["coherent_part"]) / split["truth"]["incoherent_weight"],
+        # fact 3 of the report: |d_J(Phi, T) - sqrt(eps)| <= w, for truth and estimate
+        jamiolkowski_bound_holds=bool(all(np.all(np.abs(to_target[name] - np.sqrt(split[name]["dominant_direction_infidelity"]))
+                                                 <= split[name]["incoherent_weight"] + 1e-12) for name in ("truth", "estimate"))),
         num_replicates=len(jamiolkowski["replicate_names"]),
     )
 
@@ -246,12 +253,17 @@ def write_macros(result, path: Path):
         "DiaJShiftTwo": f"{1e3 * result['jamiolkowski_shift'][two]:+.2f}",
         "DiaBootJShiftTwo": f"{1e3 * result['bootstrap_jamiolkowski_shift_mean'][two]:+.2f}",
         "DiaShiftTwo": f"{1e3 * result['shift'][two]:+.2f}",
-        "DiaTruthJOverInfOneMin": f"{result['truth_jamiolkowski_over_infidelity'][one].min():.1f}",
-        "DiaTruthJOverInfOneMax": f"{result['truth_jamiolkowski_over_infidelity'][one].max():.1f}",
-        "DiaTruthJOverInfTwo": f"{result['truth_jamiolkowski_over_infidelity'][two]:.1f}",
-        "DiaUnitaryLimitOneMin": f"{result['unitary_limit_over_infidelity'][one].min():.1f}",
-        "DiaUnitaryLimitOneMax": f"{result['unitary_limit_over_infidelity'][one].max():.1f}",
-        "DiaUnitaryLimitTwo": f"{result['unitary_limit_over_infidelity'][two]:.1f}",
+        "DiaJOverSqrtCohMin": f"{result['truth_jamiolkowski_over_sqrt_coherent'].min():.2f}",
+        "DiaJOverSqrtCohMax": f"{result['truth_jamiolkowski_over_sqrt_coherent'].max():.2f}",
+        "DiaSqrtCohOverIncOneMin": f"{result['truth_sqrt_coherent_over_incoherent'][one].min():.1f}",
+        "DiaSqrtCohOverIncOneMax": f"{result['truth_sqrt_coherent_over_incoherent'][one].max():.1f}",
+        "DiaSqrtCohOverIncTwo": f"{result['truth_sqrt_coherent_over_incoherent'][two]:.1f}",
+        "DiaExampleCoherent": f"{1e3 * result['truth_coherent_part'][0]:.2f}",
+        "DiaExampleSqrtCoherent": f"{1e3 * np.sqrt(result['truth_coherent_part'][0]):.0f}",
+        "DiaExampleIncoherent": f"{1e3 * result['truth_incoherent_weight'][0]:.2f}",
+        "DiaExampleJamiolkowski": f"{1e3 * result['jamiolkowski_truth_target'][0]:.0f}",
+        "DiaDeviceIncoherent": f"{1e3 * 0.5 * result['truth_incoherent_weight'][one].mean():.1f}",
+        "DiaDeviceCrossover": f"{1e6 * (0.5 * result['truth_incoherent_weight'][one].mean()) ** 2:.0f}",
         "DiaPrimalDualGap": latex_power(checks["max_primal_dual_gap"]),
         "DiaCertificateGap": latex_power(checks["max_certificate_gap"]),
         "DiaIterationsMin": f"{checks['iterations'][0]}", "DiaIterationsMax": f"{checks['iterations'][1]}",
@@ -273,6 +285,8 @@ def main():
     result = analyse()
     checks = result["checks"]
     print({key: value for key, value in checks.items()})
+    if not result["jamiolkowski_bound_holds"]:
+        raise SystemExit("the bound |d_J - sqrt(eps)| <= w fails for some gate")
     if checks["laptop_against_baldur_jamiolkowski"] > 1e-9:
         raise SystemExit("the laptop's gauge-fixed operators do not reproduce Baldur's Jamiolkowski distances")
     figures.FIGURE_DIRECTORY.mkdir(exist_ok=True)
@@ -286,7 +300,7 @@ def main():
               f"shift {1e3 * result['shift'][gate]:+.2f} ({100 * result['relative_shift'][gate]:+.2f} %)  "
               f"J(e,t)/RMS J(r,e) {result['jamiolkowski_ratio_to_bootstrap'][gate]:.2f}  "
               f"J shift {1e3 * result['jamiolkowski_shift'][gate]:+.2f} boot {1e3 * result['bootstrap_jamiolkowski_shift_mean'][gate]:+.2f}  "
-              f"J(t,T)/(1-F_e) {result['truth_jamiolkowski_over_infidelity'][gate]:.1f} (unitary limit {result['unitary_limit_over_infidelity'][gate]:.1f})")
+              f"J(t,T)/sqrt(c) {result['truth_jamiolkowski_over_sqrt_coherent'][gate]:.2f}, sqrt(c)/w {result['truth_sqrt_coherent_over_incoherent'][gate]:.1f}")
 
 
 if __name__ == "__main__":

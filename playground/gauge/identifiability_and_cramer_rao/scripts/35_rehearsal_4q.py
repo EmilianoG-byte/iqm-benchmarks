@@ -26,6 +26,13 @@ Modes:
                              --copy-truth-from the design seed may differ from the source folder's (the truth does not
                              depend on it); tau_0 is then that of the source's design seed. The fit mode compares with
                              widths of a points file only if that file was evaluated at the folder's design seed.
+             One option of the validation C (UNDERSTANDING_AND_ADDRESSING_THE_BIAS_4Q.md, 2026-12-29):
+             --truth-scale s  the truth is the prior at s x the calibration infidelities (same noise seed, so the same
+                             noise directions, other size) instead of x2; run.json records "truth_scale" and the fit and
+                             bootstrap modes then read priors/x<s>.npz. Build it with
+                                 python 34_device_design_4q.py prior --run-dir <rehearsal> --scale <s>
+                             Not combined with --copy-truth-from (which copies an x2 truth). The "design prior" widths
+                             in the fit JSON's predictions stay those of the x2 design prior.
 3. fit       one dataset (--dataset k, sampling seed 1000 + k) from the truth at the selected design, fitted with the
              device fit; saves the estimate, the trajectory, the deviances at the estimate and at the truth, and the
              errors of all gauge-fixed PTM elements against the truth -> <rehearsal>/fits/d<k>_<settings>.npz and .json.
@@ -123,6 +130,12 @@ def scale_label(scale: float) -> str:
     return f"x{scale:g}"
 
 
+def truth_path(rehearsal_dir: Path, settings: dict) -> Path:
+    """The rank-4 truth of a rehearsal folder: priors/x<s>.npz with s the run.json entry "truth_scale" (written by setup
+    --truth-scale), or TRUTH_SCALE (x2) for a folder without that entry, as all folders before 2026-12-29."""
+    return rehearsal_dir / "priors" / f"{scale_label(settings.get('truth_scale', TRUTH_SCALE))}.npz"
+
+
 def load_operators(path: Path):
     data = np.load(path)
     return data["kraus"], data["povm"], data["state"]
@@ -161,18 +174,21 @@ def save_record(path: Path, record, extra_arrays=None):
 # ---------------------------------------------------------------- truths outside the model (FOUR_QUBIT_DEVICE.md 7.9)
 
 TRUTH_CHOICES = ("model", "gates", "gates_spam")
-TRUTH_SCALE = 2.0                                # the rehearsal truth is the prior at 2x the calibration infidelities
+TRUTH_SCALE = 2.0                                # the rehearsal truth is the prior at 2x the calibration infidelities,
+                                                 # unless setup --truth-scale chose another scale (`truth_path`)
 
 
-def build_truth(rank4_truth, truth_choice, gate_rank, snapshot, qubits, seed):
+def build_truth(rank4_truth, truth_choice, gate_rank, snapshot, qubits, seed, truth_scale=TRUTH_SCALE):
     """The truth of a rehearsal fit.
 
     Args:
-        rank4_truth: (kraus, povm, state) of the rank-4 rehearsal truth (prior x2, noise seed 42).
+        rank4_truth: (kraus, povm, state) of the rank-4 rehearsal truth (prior x2 unless setup --truth-scale, noise seed 42).
         truth_choice: "model" (rank4_truth itself), "gates" (test A) or "gates_spam" (test B); module docstring.
         gate_rank: Kraus rank of every gate for "gates" and "gates_spam".
         snapshot, qubits: calibration snapshot and qubit order, for the product state and POVM of "gates_spam".
         seed: seed of the random isometry of `controlled_rank_gate_set` (the truth's noise seed).
+        truth_scale: scale of the calibration infidelities of the product state and POVM of "gates_spam" (the folder's
+            truth scale).
 
     Returns:
         (kraus, povm, state). For "gates" and "gates_spam" each gate keeps the unitary part and the incoherent weight
@@ -182,7 +198,7 @@ def build_truth(rank4_truth, truth_choice, gate_rank, snapshot, qubits, seed):
         return rank4_truth
     kraus, povm, state = ptm_design.controlled_rank_gate_set(rank4_truth, gate_rank, seed=seed)
     if truth_choice == "gates_spam":
-        povm, state = device_prior.product_spam_from_calibration(snapshot, qubits, scale=TRUTH_SCALE)
+        povm, state = device_prior.product_spam_from_calibration(snapshot, qubits, scale=truth_scale)
     return np.asarray(kraus), np.asarray(povm), np.asarray(state)
 
 
@@ -485,6 +501,9 @@ def mode_setup(arguments):
         raise SystemExit(f"{arguments.rehearsal_dir / 'run.json'} exists; use a new folder")
     settings = dict(design_settings, noise_seed=arguments.truth_seed, design_run_dir=str(arguments.design_run_dir.resolve()),
                     selection=selection, written_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+    truth_scale = TRUTH_SCALE if arguments.truth_scale is None else arguments.truth_scale
+    if truth_scale != TRUTH_SCALE:
+        settings["truth_scale"] = truth_scale       # only when it differs, so that x2 folders compare as before
     ignored_in_copy = ()
     if arguments.design_seed is not None:
         settings.update(design_seed=arguments.design_seed, design_seed_of_design_run=design_settings["design_seed"])
@@ -520,12 +539,12 @@ def mode_setup(arguments):
         if source.exists():
             (arguments.rehearsal_dir / name).write_text(source.read_text())
     reference = settings["reference"]
-    print(f"rehearsal folder written; truth = prior x2 with noise seed {arguments.truth_seed}; selected design N {selection['N']}, "
+    print(f"rehearsal folder written; truth = prior {scale_label(truth_scale)} with noise seed {arguments.truth_seed}; selected design N {selection['N']}, "
           f"L_max {selection['L_max']}, m_run {selection['m_run']}. Next:\n"
           + ("" if arguments.copy_truth_from is not None else
-             f"  python 34_device_design_4q.py prior --run-dir {arguments.rehearsal_dir} --scale 2\n"
-             f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {reference['N']} --L {reference['L']} --scale 2\n")
-          + f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {selection['N']} --L {selection['L_max']} --scale 2\n"
+             f"  python 34_device_design_4q.py prior --run-dir {arguments.rehearsal_dir} --scale {truth_scale:g}\n"
+             f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {reference['N']} --L {reference['L']} --scale {truth_scale:g}\n")
+          + f"  python 34_device_design_4q.py point --run-dir {arguments.rehearsal_dir} --N {selection['N']} --L {selection['L_max']} --scale {truth_scale:g}\n"
           f"  python 35_rehearsal_4q.py fit --rehearsal-dir {arguments.rehearsal_dir} --dataset 0   (and --dataset 1)")
 
 
@@ -558,9 +577,10 @@ def mode_fit(arguments):
     design_label = f"N{num_circuits}_L{L_max}_x2"
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
-    rank4_truth = load_operators(rehearsal_dir / "priors" / "x2.npz")
+    rank4_truth = load_operators(truth_path(rehearsal_dir, settings))
     snapshot = device_prior.load_calibration_snapshot(rehearsal_dir / "snapshot.json") if arguments.truth == "gates_spam" else None
-    truth = build_truth(rank4_truth, arguments.truth, arguments.truth_gate_rank, snapshot, settings["qubits"], settings["noise_seed"])
+    truth = build_truth(rank4_truth, arguments.truth, arguments.truth_gate_rank, snapshot, settings["qubits"], settings["noise_seed"],
+                        truth_scale=settings.get("truth_scale", TRUTH_SCALE))
     model_ranks = (settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
     rank_report = truth_rank_report(truth, target, *model_ranks)
     print(f"[fit {label}] truth ranks (Kraus, state, POVM) = ({rank_report['kraus_rank']}, {rank_report['state_rank']}, {rank_report['povm_rank']}); "
@@ -699,7 +719,7 @@ def mode_bootstrap(arguments):
     seed = bootstrap_seed(source_summary["dataset"], arguments.replicate, shot_factor)
     target = device_prior.target_gate_set(settings["gate_set"])
     num_gates = target["kraus"].shape[0]
-    truth = load_operators(rehearsal_dir / "priors" / "x2.npz")
+    truth = load_operators(truth_path(rehearsal_dir, settings))
     sequences = design_sequences_dict(num_gates, num_circuits, L_max, settings["design_seed"])
     frequencies, _ = device_fit.simulate_frequencies(source_estimate, sequences["gate_indices"], num_shots, seed)
     initial_point = device_fit.perturbed_target(target, settings["kraus_rank"], settings["state_rank"], settings["povm_rank"])
@@ -769,6 +789,8 @@ def main():
     setup.add_argument("--incoherent-scale", type=float,
                        help="A1: scale the incoherent part of every gate of the copied truth by this factor (needs --copy-truth-from)")
     setup.add_argument("--design-seed", type=int, help="A2: draw the circuits with this design seed instead of the design run's")
+    setup.add_argument("--truth-scale", type=float,
+                       help="C: the truth is the prior at this multiple of the calibration infidelities instead of 2 (same noise seed)")
     fit = sub.add_parser("fit", help="one rehearsal fit")
     fit.add_argument("--rehearsal-dir", type=Path, required=True)
     fit.add_argument("--dataset", type=int, required=True)
@@ -794,6 +816,8 @@ def main():
     arguments = parser.parse_args()
     if arguments.mode == "setup" and arguments.incoherent_scale is not None and (arguments.copy_truth_from is None or arguments.incoherent_scale <= 0):
         parser.error("--incoherent-scale needs --copy-truth-from (the truth to scale) and a positive factor")
+    if arguments.mode == "setup" and arguments.truth_scale is not None and (arguments.copy_truth_from is not None or arguments.truth_scale <= 0):
+        parser.error("--truth-scale needs a positive scale and is not combined with --copy-truth-from (which copies an x2 truth)")
     if arguments.mode == "fit" and (arguments.shot_factor < 1 or (arguments.exact and arguments.shot_factor != 1)):
         parser.error("--shot-factor must be a whole number >= 1, and is not combined with --exact (with exact data it "
                      "would only rescale the cost, and with it the stopping rule in nats)")

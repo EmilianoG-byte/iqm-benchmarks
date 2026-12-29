@@ -22,6 +22,7 @@
 
 \newcommand{\Lmax}{L_{\max}}
 \newcommand{\evtag}[1]{\textsf{\small[#1]}}
+\newcommand{\BiasDoc}{UNDERSTANDING\_\allowbreak AND\_\allowbreak ADDRESSING\_\allowbreak THE\_\allowbreak BIAS\_\allowbreak 4Q.md}
 \input{generated/macros.tex}
 \input{generated/fidelity_macros.tex}
 \input{generated/diamond_macros.tex}
@@ -29,7 +30,7 @@
 \title{\vspace{-6mm}\textbf{How large are the errors of a four-qubit gate-set estimate?}\\[2pt]
 \large Element-by-element comparison with the true gate set in the simulated rehearsal}
 \author{Emiliano Godinez}
-\date{23 December 2026}
+\date{28 December 2026}
 
 \setcounter{tocdepth}{1}
 \begin{document}
@@ -48,7 +49,7 @@
 \end{itemize}
 \textbf{Against the truth's own deviation from the target}, $D=R_t^\top R-I$ (Section~\ref{sec:relative}):
 \begin{itemize}
-  \item \textbf{The truth's off-diagonal part is large and structured.} Its RMS is $\OneQubitTruthRmsOffMin$--$\OneQubitTruthRmsOffMax\times10^{-3}$ for the one-qubit gates and $\TwoQubitTruthRmsOff\times10^{-3}$ for CZ--CZ. It is almost purely antisymmetric, as expected if coherent errors dominate.
+  \item \textbf{The truth's off-diagonal part is large and structured.} Its RMS is $\OneQubitTruthRmsOffMin$--$\OneQubitTruthRmsOffMax\times10^{-3}$ for the one-qubit gates and $\TwoQubitTruthRmsOff\times10^{-3}$ for CZ--CZ. It is almost purely antisymmetric, as expected if coherent errors dominate \emph{the off-diagonal entries}. This does not make the truth's infidelity coherent: the infidelity comes from the diagonal, and $\FidSplitIncShareMin$--$\FidSplitIncShareMax$\,\% of it is incoherent (Section~\ref{sec:split}).
   \item \textbf{Measured against it, the error is small in norm.} $\lVert E\rVert/\lVert D\rVert=\OneQubitRatioOffMin$--$\OneQubitRatioOffMax$ off the diagonal for the one-qubit gates and $\TwoQubitRatioOff$ for CZ--CZ.
   \item \textbf{The error is additive.} It does not grow with the size of the entry. The resolvable entries, $\OneQubitShareResolvedMin$--$\OneQubitShareResolvedMax$\,\% of the off-diagonal ones (CZ--CZ $\TwoQubitShareResolved$\,\%), are known to a median $\OneQubitMedianRelResolvedMin$--$\OneQubitMedianRelResolvedMax$\,\%. The many small entries are not resolved; among them is the one-qubit gates' non-unital column, where the error exceeds the truth ($\lVert E\rVert/\lVert D\rVert=\OneQubitRatioNonunitalMin$--$\OneQubitRatioNonunitalMax$).
   \item \textbf{The infidelities inherit the diagonal bias.} The relative infidelity error is $+\OneQubitRelInfidelityMin$ to $+\OneQubitRelInfidelityMax$\,\% for the one-qubit gates and $\TwoQubitRelInfidelity$\,\% for CZ--CZ. Within a gate the survival deficits scatter by only $\OneQubitSdRelDiagonalMin$--$\OneQubitSdRelDiagonalMax$\,\% around that shift.
@@ -56,13 +57,18 @@
 \textbf{Fidelities} (Section~\ref{sec:fidelities}):
 \begin{itemize}
   \item \textbf{Gates.} The average gate infidelities are off by $\FidRelOneMin$ to $\FidRelOneMax$\,\% (one-qubit) and $\FidRelTwo$\,\% (CZ--CZ). The predicted LAN widths, about $0.26\times10^{-3}$, cover $\FidCoveredLan$ of 9 gates; the vT widths cover $\FidCoveredVt$; the bootstrap SD covers $\FidCoveredSd$. The bootstrap RMSE covers $\FidCoveredRmse$ because it includes the bootstrap bias. That is preliminary, since it rests on $R=\FidNumReplicates$ replicates.
+  \item \textbf{All of the bias is in the incoherent part} (Section~\ref{sec:split}). Split each infidelity into an incoherent weight $w$ ($\FidSplitIncShareMin$--$\FidSplitIncShareMax$\,\% of the truth's infidelity) and a coherent part $c$.
+    \begin{itemize}
+      \item The coherent part is estimated to within $\FidSplitCohRelOneMin$ to $\FidSplitCohRelOneMax$\,\% for the one-qubit gates and $\FidSplitCohRelTwo$\,\% for CZ--CZ.
+      \item The incoherent weight is off by $\FidSplitIncRelOneMin$ to $\FidSplitIncRelOneMax$\,\% (one-qubit, mean $\FidSplitIncRelOneMean$\,\%) and $\FidSplitIncRelTwo$\,\% (CZ--CZ). It carries $\FidSplitIncErrorShareOne$\,\% and $\FidSplitIncErrorShareTwo$\,\% of the infidelity error.
+    \end{itemize}
   \item \textbf{SPAM.} The estimate's state and measurement look better than the truth's ($\FidStateRelError$\,\% and $\FidPovmRelError$\,\%). The bootstrap reproduces about 70\,\% of that bias.
 \end{itemize}
 \textbf{Diamond distances} (Section~\ref{sec:diamond}):
 \begin{itemize}
   \item \textbf{Estimate against truth.} $\DiaEstTruthOneMin$--$\DiaEstTruthOneMax\times10^{-3}$ for the one-qubit gates and $\DiaEstTruthTwo\times10^{-3}$ for CZ--CZ. That is $\DiaRatioMin$--$\DiaRatioMax$ of the truth's own distance from the target.
   \item \textbf{This is the statistical scale, and the bootstrap sees it.} On the Jamiołkowski distance, the replicates are as far from the estimate as the estimate is from the truth (ratio $\DiaBootRatioMin$--$\DiaBootRatioMax$).
-  \item \textbf{The reported distance to the target is nevertheless accurate.} It is off by $\DiaRelShiftOneMin$ to $\DiaRelShiftOneMax$\,\% (one-qubit) and $\DiaRelShiftTwo$\,\% (CZ--CZ), against $\FidRelOneMin$ to $\FidRelOneMax$\,\% and $\FidRelTwo$\,\% for the infidelities. The error is spread over many directions, and hardly any of it lies along the truth's own deviation.
+  \item \textbf{The reported distance to the target is nevertheless accurate.} It is off by $\DiaRelShiftOneMin$ to $\DiaRelShiftOneMax$\,\% (one-qubit) and $\DiaRelShiftTwo$\,\% (CZ--CZ), against $\FidRelOneMin$ to $\FidRelOneMax$\,\% and $\FidRelTwo$\,\% for the infidelities. The distance is set by the coherent part, through $\sqrt c$, and the coherent part is estimated to about 2\,\%. The biased incoherent part enters only as a correction.
 \end{itemize}
 Error generators split into Hamiltonian and dissipative parts will be added as a new section.
 \end{answer}
@@ -94,7 +100,7 @@ Error generators split into Hamiltonian and dissipative parts will be added as a
   \item truth: the $\times2$ truth, noise seed~42;
   \item fit settings T3, freeze~1.
 \end{itemize}
-This is the operating point of UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.1.
+This is the operating point of \BiasDoc{}, Section~1.1.
 
 \textbf{What is computed.} The fit file already stores the gauge-fixed element errors $\hat R-R$ for rows 1--255 of all nine gates. Row~0 is fixed to $(1,0,\dots,0)$ by trace preservation, so its error is zero. No new fit or gauge fixing is run. The figures and tables come from \texttt{estimate\_errors\_4q/make\_figures.py}, which takes a few seconds on the laptop.
 
@@ -144,7 +150,7 @@ $\lVert L\rVert$ is of the order of the infidelities, $10^{-2}$. To about 1\,\%,
 \begin{itemize}
   \item \textbf{Size.} The one-qubit gates have off-diagonal RMS $\OneQubitRmsMin$--$\OneQubitRmsMax\times10^{-3}$ and maxima of about $2\times10^{-3}$. CZ--CZ has RMS $\TwoQubitRms\times10^{-3}$ and the overall maximum, $\FitWorstError\times10^{-3}$. So CZ--CZ is about 1.4 times as uncertain per element. The fit's median $|\hat R-R|$ is $\FitMedianError\times10^{-3}$.
   \item \textbf{The diagonal shows wherever the shift is large.} It is clearly visible for Ry QB1, Ry QB5 and Rx QB2 (mean $-1.05$, $-0.78$ and $-0.67\times10^{-3}$). It is hardly visible for Rx QB4 ($-0.10\times10^{-3}$). For CZ--CZ it is positive ($\TwoQubitMeanDiagonal\times10^{-3}$, less decay than the truth), but it is harder to see on the clipped scale because the off-diagonal errors are larger.
-  \item \textbf{These diagonal means are the known infidelity biases.} By the identity above, Ry QB1's mean of $-1.05\times10^{-3}$ is an infidelity estimate higher by $1.04\times10^{-3}$. Against a truth of about $6.2\times10^{-3}$, that is $+17$\,\%: the top of the one-qubit range in UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.2.
+  \item \textbf{These diagonal means are the known infidelity biases.} By the identity above, Ry QB1's mean of $-1.05\times10^{-3}$ is an infidelity estimate higher by $1.04\times10^{-3}$. Against a truth of about $6.2\times10^{-3}$, that is $+17$\,\%: the top of the one-qubit range in \BiasDoc{}, Section~1.2.
 \end{itemize}
 
 \subsection{Errors in units of the predicted width}
@@ -261,7 +267,7 @@ An off-diagonal entry is called \textbf{resolvable} where $|D|>3\sigma$, with $\
   \item \textbf{Size.} The truth's off-diagonal entries have RMS $\OneQubitTruthRmsOffMin$--$\OneQubitTruthRmsOffMax\times10^{-3}$ for the one-qubit gates and $\TwoQubitTruthRmsOff\times10^{-3}$ for CZ--CZ. That is about eight times the RMS of the estimate's errors in Figure~\ref{fig:error-maps}.
   \item \textbf{Heavy tail.} The median $|D|$ off the diagonal is only $\OneQubitTruthMedianOffMin$--$\OneQubitTruthMedianOffMax\times10^{-3}$ ($\TwoQubitTruthMedianOff\times10^{-3}$ for CZ--CZ), while the largest entries reach $\OneQubitTruthMaxOffMin$--$\OneQubitTruthMaxOffMax\times10^{-3}$ ($\TwoQubitTruthMaxOff\times10^{-3}$). A minority of large entries carries most of the norm.
   \item \textbf{Structured, unlike the error maps.} The low weights show checkerboard blocks, and there are bands parallel to the diagonal.
-  \item \textbf{Almost purely antisymmetric off the diagonal.} The antisymmetric share is $\OneQubitTruthAntisymShareMin$--$\OneQubitTruthAntisymShareMax$ for the one-qubit gates and $\TwoQubitTruthAntisymShare$ for CZ--CZ (identity row and column removed). Hamiltonian terms enter only the antisymmetric part (Section~\ref{sec:elements}), so this is what a truth whose off-diagonal part is dominated by coherent errors looks like \evtag{Inferred}. By contrast, the estimate's errors are only $\OneQubitAntisymShareMin$--$\OneQubitAntisymShareMax$ antisymmetric. The error is therefore not a scaled copy of the truth's structure.
+  \item \textbf{Almost purely antisymmetric off the diagonal.} The antisymmetric share is $\OneQubitTruthAntisymShareMin$--$\OneQubitTruthAntisymShareMax$ for the one-qubit gates and $\TwoQubitTruthAntisymShare$ for CZ--CZ (identity row and column removed). Hamiltonian terms enter only the antisymmetric part (Section~\ref{sec:elements}), so this is what a truth whose off-diagonal part is dominated by coherent errors looks like \evtag{Inferred}. This concerns the off-diagonal entries only. The truth's infidelity comes from the diagonal, and it is mostly incoherent (Section~\ref{sec:split}). By contrast, the estimate's errors are only $\OneQubitAntisymShareMin$--$\OneQubitAntisymShareMax$ antisymmetric. The error is therefore not a scaled copy of the truth's structure.
 \end{itemize}
 
 \begin{table}[htbp]
@@ -334,7 +340,7 @@ An off-diagonal entry is called \textbf{resolvable} where $|D|>3\sigma$, with $\
 
 \textbf{Reading} \evtag{Numerical}, from Figure~\ref{fig:diagonal-relative} and Table~\ref{tab:relative}.
 \begin{itemize}
-  \item \textbf{Infidelities.} The relative infidelity error is $+\OneQubitRelInfidelityMin$ to $+\OneQubitRelInfidelityMax$\,\% for the one-qubit gates and $\TwoQubitRelInfidelity$\,\% for CZ--CZ. This is the range reported in UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.2 ($+1.5$ to $+17$\,\% and $-7$\,\%), now read off one figure.
+  \item \textbf{Infidelities.} The relative infidelity error is $+\OneQubitRelInfidelityMin$ to $+\OneQubitRelInfidelityMax$\,\% for the one-qubit gates and $\TwoQubitRelInfidelity$\,\% for CZ--CZ. This is the range reported in \BiasDoc{}, Section~1.2 ($+1.5$ to $+17$\,\% and $-7$\,\%), now read off one figure.
   \item \textbf{The per-gate shift dominates the diagonal.} Within a gate, the individual deficits scatter about the gate's shift with an SD of $\OneQubitSdRelDiagonalMin$--$\OneQubitSdRelDiagonalMax$\,\% ($\TwoQubitSdRelDiagonal$\,\% for CZ--CZ). For Ry QB1, Ry QB5, Rx QB2 and CZ--CZ the shift is more than twice that scatter, so nearly every deficit of those gates is off in the same direction.
   \item \textbf{Norm ratio.} In norm, $\lVert E\rVert/\lVert D\rVert$ on the diagonal is $\OneQubitRatioDiagMin$--$\OneQubitRatioDiagMax$ ($\TwoQubitRatioDiag$ for CZ--CZ). For the gates with a large shift, this is mostly the shift.
 \end{itemize}
@@ -412,7 +418,59 @@ In every case $z=(\hat r-r)/\text{width}$. The SPAM quantities have no LAN or vT
     \end{itemize}
   \item \textbf{Bootstrap RMSE covers $\FidCoveredRmse$ of 9}, with $z$ of $\FidZRmseOneMin$ to $\FidZRmseOneMax$ (one-qubit) and $\FidZRmseTwo$ (CZ--CZ). It covers because it includes the bootstrap bias, the mean of the replicates minus the estimate. That bias reproduces $\FidOneBiasShare$\,\% of the one-qubit gates' mean actual error and $\FidTwoBiasShare$\,\% of CZ--CZ's. Ry QB1 is the one gate it misses.
 \end{itemize}
-This is the picture of UNDERSTANDING\_AND\_ADDRESSING\_THE\_BIAS\_4Q.md, Section~1.2, now with every kind of width side by side. Since it rests on $R=4$ replicates, one truth and one dataset, the bootstrap columns are preliminary.
+This is the picture of \BiasDoc{}, Section~1.2, now with every kind of width side by side. Since it rests on $R=4$ replicates, one truth and one dataset, the bootstrap columns are preliminary.
+
+\subsection{Coherent and incoherent parts of the infidelity}
+\label{sec:split}
+
+\textbf{Definitions} \evtag{Derived}. Write a gate's normalized Choi state as $J=\sum_k\mu_k|v_k\rangle\langle v_k|$, with $\mu_1$ the largest eigenvalue. Let $\psi_T$ be the Choi state of the target unitary, so that $F_e=\langle\psi_T|J|\psi_T\rangle$. We split
+\[
+  1-F_e=w+c,\qquad w=1-\mu_1,\qquad c=\mu_1-\langle\psi_T|J|\psi_T\rangle .
+\]
+\begin{itemize}
+  \item \textbf{Incoherent weight $w$:} the weight of all Kraus operators other than the dominant one. It is zero exactly when the channel is unitary, since a trace-preserving channel with a single Kraus operator is a unitary channel. This is the incoherent weight of \BiasDoc{}.
+  \item \textbf{Coherent part $c$:} how far the dominant Kraus operator is rotated away from the target. Precisely, let $\varepsilon=1-|\langle\psi_T|v_1\rangle|^2$ be the infidelity of the dominant direction. Since $\langle\psi_T|J|\psi_T\rangle=\sum_k\mu_k|\langle\psi_T|v_k\rangle|^2$,
+  \[
+    c=\mu_1\varepsilon-\sum_{k\ge2}\mu_k|\langle\psi_T|v_k\rangle|^2 .
+  \]
+  The sum is non-negative and at most $\mu_2\sum_{k\ge2}|\langle\psi_T|v_k\rangle|^2=\mu_2\varepsilon\le w\varepsilon$. So $(1-2w)\,\varepsilon\le c\le(1-w)\,\varepsilon$: $c$ equals $\varepsilon$ to within a relative $2w$, about 1\,\% here. Numerically, $|c/\varepsilon-1|\le\FidSplitCohDominantGap$\,\% for truth, estimate and replicates.
+  \item The average gate infidelity splits the same way after multiplying by $16/17$. Shares and relative errors do not change.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering\small\setlength{\tabcolsep}{3.5pt}
+  \input{generated/infidelity_split.tex}
+  \caption{Entanglement infidelity $1-F_e=w+c$ of the truth, its incoherent weight $w$ and coherent part $c$, the share of $w$, the relative errors of the estimate, and the bootstrap SD ($R=\FidNumReplicates$) of $w$ and $c$ as a percentage of the truth's value.}
+  \label{tab:split}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/infidelity_split.png}
+  \caption{Relative error of the coherent part $c$, the incoherent weight $w$ and the total $1-F_e$, per gate. Bars: $\pm1.96$ bootstrap SD ($R=\FidNumReplicates$, preliminary; the bootstrap SD understates the per-gate noise of the infidelity by about 1.8, \BiasDoc{} 9.1, D1).}
+  \label{fig:split}
+\end{figure}
+
+\textbf{Reading} \evtag{Numerical}, from Table~\ref{tab:split} and Figure~\ref{fig:split}.
+\begin{itemize}
+  \item \textbf{The truth's infidelity is mostly incoherent.} $w$ is $\FidSplitIncShareMin$--$\FidSplitIncShareMax$\,\% of $1-F_e$ for every gate. For the one-qubit gates, $w=\FidSplitIncTruthOneMin$--$\FidSplitIncTruthOneMax\times10^{-3}$ and $c=\FidSplitCohTruthOneMin$--$\FidSplitCohTruthOneMax\times10^{-3}$.
+  \item \textbf{The coherent part is estimated accurately.}
+    \begin{itemize}
+      \item Its relative error is $\FidSplitCohRelOneMin$ to $\FidSplitCohRelOneMax$\,\% for the one-qubit gates and $\FidSplitCohRelTwo$\,\% for CZ--CZ, with both signs.
+      \item Its bootstrap SD is $\FidSplitCohSdOneMin$--$\FidSplitCohSdOneMax$\,\% (one-qubit), and no error exceeds 2.3 bootstrap SDs. Since the bootstrap SD understates the per-gate noise, these errors are consistent with noise. There is no sign of a bias in $c$ \evtag{Inferred}.
+    \end{itemize}
+  \item \textbf{All of the bias is in the incoherent weight.}
+    \begin{itemize}
+      \item $w$ is off by $\FidSplitIncRelOneMin$ to $\FidSplitIncRelOneMax$\,\% for the one-qubit gates (mean $\FidSplitIncRelOneMean$\,\%) and $\FidSplitIncRelTwo$\,\% for CZ--CZ.
+      \item Summed over the one-qubit gates, $w$ carries $\FidSplitIncErrorShareOne$\,\% of the infidelity error. For CZ--CZ it carries $\FidSplitIncErrorShareTwo$\,\%, while $c$ moves slightly the other way.
+    \end{itemize}
+  \item \textbf{What this means} \evtag{Inferred}.
+    \begin{itemize}
+      \item The estimator gets the coherent, unitary-like part of each gate right.
+      \item The bias of the infidelities (above) and of the survival entries (Section~\ref{sec:diagonal-relative}) is a bias of the incoherent rates, the small Choi eigenvalues. This agrees with \BiasDoc{}, Section~1.3.
+      \item For the error generators, expect the Hamiltonian parts to be about as accurate as $c$, and the stochastic rates to carry the bias of $w$. This is not checked here; it is the first thing to check once the generators are split (Section~\ref{sec:next}).
+    \end{itemize}
+\end{itemize}
 
 \subsection{SPAM}
 
@@ -465,11 +523,17 @@ maximized over states $\rho$ of the system and a $16$-dimensional reference. It 
 \begin{enumerate}
   \item \emph{Triangle inequality.} $|d_\diamond(\hat\Phi,T)-d_\diamond(\Phi,T)|\le d_\diamond(\hat\Phi,\Phi)$. The error of the reported distance to the target $T$ is at most the distance between estimate and truth.
   \item \emph{Unbiased noise still raises the distance to the target.} $\Phi\mapsto d_\diamond(\Phi,T)$ is convex, as a norm of an affine function of $\Phi$. By Jensen's inequality, $\mathbb E\,d_\diamond(\hat\Phi,T)\ge d_\diamond(\mathbb E\hat\Phi,T)$. If the estimator were unbiased, $\mathbb E\hat\Phi=\Phi$, so the reported distance would still be too large on average. The same holds for $d_J$.
-  \item \emph{How coherent the truth is, from $d_J$ and $F_e$.} Let $\psi_T$ be the (pure) Choi state of the target and $J$ that of the truth, so that $1-F_e=1-\langle\psi_T|J|\psi_T\rangle$.
+  \item \emph{The distance to the target is set by the coherent part.} Use $J$, $\mu_k$, $v_k$, $w$, $\varepsilon$ and $c$ as defined in Section~\ref{sec:split}.
     \begin{itemize}
-      \item \emph{Lower bound.} $d_J=\max_{0\le P\le 1}\operatorname{tr}P(\psi_T-J)$. Taking $P=|\psi_T\rangle\langle\psi_T|$ gives $d_J\ge1-F_e$.
-      \item \emph{Stochastic Pauli errors after the target.} $J=\sum_k p_k|\psi_k\rangle\langle\psi_k|$ with orthonormal $\psi_k$ and $\psi_0=\psi_T$. Then $d_J=\sum_{k\ne0}p_k=1-F_e$: the ratio $d_J/(1-F_e)$ is 1.
-      \item \emph{A purely unitary error.} $J$ is pure, and the trace distance of two pure states gives $d_J=\sqrt{1-F_e}$. The ratio is $1/\sqrt{1-F_e}$.
+      \item $J-|v_1\rangle\langle v_1|$ has eigenvalues $\mu_1-1$ and $\mu_k$ ($k\ge2$), so its trace distance from $J$ is $\tfrac12\big[(1-\mu_1)+\sum_{k\ge2}\mu_k\big]=w$.
+      \item Two pure states with overlap $|\langle\psi_T|v_1\rangle|$ are at trace distance $\sqrt{1-|\langle\psi_T|v_1\rangle|^2}=\sqrt\varepsilon$.
+      \item The triangle inequality, used both ways, gives $|d_J(\Phi,T)-\sqrt\varepsilon|\le w$. Since $c\approx\varepsilon$, $d_J\approx\sqrt c$ to within $w$.
+      \item So the coherent part enters the distance through its square root, and the incoherent weight only linearly. The incoherent part can dominate the distance only when $\sqrt c\lesssim w$, that is, $c\lesssim w^2$.
+      \item \emph{Purely stochastic limit.} For a stochastic Pauli error after the target, $\Phi=\sum_kp_k\,\mathcal P_k\circ\mathcal T$ with $p_0=F_e$, we have $d_\diamond(\Phi,T)=1-F_e$ exactly.
+        \begin{itemize}
+          \item Lower bound: $d_\diamond\ge d_J$, and $d_J=\max_{0\le P\le1}\operatorname{tr}P(\psi_T-J)\ge1-F_e$ by taking $P=|\psi_T\rangle\langle\psi_T|$.
+          \item Upper bound: $\Phi-\mathcal T=\sum_{k\ne0}p_k(\mathcal P_k\circ\mathcal T-\mathcal T)$, and each term has $\tfrac12\lVert\mathcal P_k\circ\mathcal T-\mathcal T\rVert_\diamond\le1$, so $d_\diamond\le\sum_{k\ne0}p_k=1-F_e$.
+        \end{itemize}
     \end{itemize}
 \end{enumerate}
 
@@ -532,11 +596,20 @@ maximized over states $\rho$ of the system and a $16$-dimensional reference. It 
   \item With $R=\DiaNumReplicates$ replicates these statements are preliminary.
 \end{itemize}
 
-\textbf{The truth's distance to the target is dominated by coherent error} \evtag{Numerical, with fact~3}.
+\textbf{The coherent part sets the distance to the target} \evtag{Numerical, with fact~3}.
 \begin{itemize}
-  \item For the truth, $d_J/(1-F_e)=\DiaTruthJOverInfOneMin$--$\DiaTruthJOverInfOneMax$ for the one-qubit gates. Stochastic Pauli errors would give 1, and a purely unitary error $1/\sqrt{1-F_e}=\DiaUnitaryLimitOneMin$--$\DiaUnitaryLimitOneMax$.
-  \item For CZ--CZ the ratio is $\DiaTruthJOverInfTwo$, against $\DiaUnitaryLimitTwo$ for a purely unitary error.
-  \item Both sit about halfway, on this scale, toward the coherent limit. This is why $d_\diamond$ is about ten times the infidelity here. It agrees with the almost purely antisymmetric truth of Section~\ref{sec:relative}.
+  \item \textbf{The truth's infidelity is mostly incoherent}: $w$ is $\FidSplitIncShareMin$--$\FidSplitIncShareMax$\,\% of $1-F_e$ (Section~\ref{sec:split}).
+  \item \textbf{Its distance to the target is set by the coherent part nevertheless.} $d_J(\Phi,T)/\sqrt c=\DiaJOverSqrtCohMin$--$\DiaJOverSqrtCohMax$ for every gate. The bound of fact~3 holds for truth and estimate (checked by \texttt{diamonds.py}).
+  \item \textbf{Example, Rx QB1.} $c=\DiaExampleCoherent\times10^{-3}$ is only 22\,\% of the infidelity, but $\sqrt c=\DiaExampleSqrtCoherent\times10^{-3}$, against $w=\DiaExampleIncoherent\times10^{-3}$; $d_J=\DiaExampleJamiolkowski\times10^{-3}$. Over the gates, $\sqrt c/w=\DiaSqrtCohOverIncOneMin$--$\DiaSqrtCohOverIncOneMax$ (one-qubit) and $\DiaSqrtCohOverIncTwo$ (CZ--CZ).
+  \item \textbf{This is why $d_\diamond$ is about ten times the infidelity here.} A small coherent part gives a large distance, because the distance grows as $\sqrt c$.
+  \item \textbf{It also explains why the reported distance is accurate} (previous paragraphs) \evtag{Inferred}. $c$ is estimated to within about 2\,\% (Section~\ref{sec:split}), and a square root halves a relative error. The biased $w$ enters only as a correction of size up to $w$.
+  \item \textbf{On the device} \evtag{Inferred}.
+    \begin{itemize}
+      \item The incoherent part would dominate the distance only if $\sqrt c\lesssim w$.
+      \item At about half the truth's incoherent noise (\BiasDoc{}, 9.1, A1), $w\approx\DiaDeviceIncoherent\times10^{-3}$ for a one-qubit gate. So $c$ would have to be below about $\DiaDeviceCrossover\times10^{-6}$, a coherent error almost fully calibrated away.
+      \item Short of that, the distance stays set by the coherent part and should stay accurate. In that limit it would inherit the bias of $w$ (the purely stochastic limit of fact~3).
+    \end{itemize}
+  \item \textbf{Correction.} The version of 23 December read the ratio $d_J/(1-F_e)$ as saying that the truth's error is dominated by coherent error. That holds for the distance to the target, not for the infidelity, which is $\FidSplitIncShareMin$--$\FidSplitIncShareMax$\,\% incoherent.
 \end{itemize}
 
 %======================================================================
@@ -546,7 +619,7 @@ maximized over states $\rho$ of the system and a $16$-dimensional reference. It 
 Candidates, each against the truth on the same fit:
 \begin{itemize}
   \item diamond distances of the bootstrap replicates (36 SDPs on Baldur, about 40 minutes): the direct check of the Jamiołkowski proxy of Section~\ref{sec:diamond};
-  \item error generators split into Hamiltonian and dissipative parts, which would settle the open point of Section~\ref{sec:elements} and check the coherent reading of the truth in Section~\ref{sec:relative};
+  \item error generators split into Hamiltonian and dissipative parts. This would settle the open point of Section~\ref{sec:elements}, and check whether the Hamiltonian parts are as accurate as the coherent part $c$ and the stochastic rates carry the bias of $w$ (Section~\ref{sec:split});
   \item Pauli decay rates per weight and support;
   \item SPAM errors.
 \end{itemize}
@@ -568,7 +641,7 @@ Candidates, each against the truth on the same fit:
   \item \textbf{Outputs.} The figures go to \texttt{estimate\_errors\_4q/figures/}. Tables, macros, \texttt{element\_summary.json} (Section~\ref{sec:elements} and the Pauli order) and \texttt{relative\_summary.json} (Section~\ref{sec:relative}) go to \texttt{estimate\_errors\_4q/generated/}.
   \item \textbf{Diamond SDPs.} On Baldur: \texttt{MAX\_CORES=8 playground/baldur/stage3\_rehearsal.sh diamond} (script~58), then on the laptop \texttt{BALDUR=qemigod@baldur playground/baldur/fetch.sh --light}. The 27 results are in \texttt{data/rehearsal\_4q/2026-12-10\_N2300\_L64/diamond/}. \texttt{diamonds.py} checks that its laptop Jamiołkowski distances match Baldur's; they agree to $10^{-16}$.
   \item \textbf{Cache.} The gauge-fixed truth is cached in \texttt{estimate\_errors\_4q/cache/truth\_elements.npz}. It is recomputed automatically, in about 10\,s, if the truth file changes.
-  \item \textbf{No hand-copied values.} The numbers in the summary box and in the tables are read from \texttt{generated/}. The numbers in the reading paragraphs were checked against the scripts' output on 23 December 2026.
+  \item \textbf{No hand-copied values.} The numbers in the summary box and in the tables are read from \texttt{generated/}. The numbers in the reading paragraphs were checked against the scripts' output on 28 December 2026.
   \item \textbf{Compile} this document in \texttt{estimate\_errors\_4q/} with \texttt{pdflatex estimate\_errors\_4q.tex}, run twice.
 \end{itemize}
 

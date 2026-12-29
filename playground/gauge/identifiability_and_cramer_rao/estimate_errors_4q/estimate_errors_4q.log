@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2024) (preloaded format=pdflatex 2024.10.21)  23 DEC 2026 14:54
+This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2024) (preloaded format=pdflatex 2024.10.21)  28 DEC 2026 14:38
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -856,7 +856,7 @@ Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
 \Hy@SectionHShift=\skip57
 ) (./generated/macros.tex) (./generated/fidelity_macros.tex)
 (./generated/diamond_macros.tex)
-LaTeX Font Info:    Trying to load font information for T1+lmr on input line 35
+LaTeX Font Info:    Trying to load font information for T1+lmr on input line 36
 .
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/t1lmr.fd
@@ -874,24 +874,24 @@ LaTeX Warning: Unused global option(s):
 (./estimate_errors_4q.aux)
 \openout1 = `estimate_errors_4q.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 35.
-LaTeX Font Info:    ... okay on input line 35.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 36.
+LaTeX Font Info:    ... okay on input line 36.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -949,19 +949,19 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-LaTeX Info: Redefining \microtypecontext on input line 35.
-Package microtype Info: Applying patch `item' on input line 35.
-Package microtype Info: Applying patch `toc' on input line 35.
-Package microtype Info: Applying patch `eqnum' on input line 35.
-Package microtype Info: Applying patch `footnote' on input line 35.
-Package microtype Info: Applying patch `verbatim' on input line 35.
+LaTeX Info: Redefining \microtypecontext on input line 36.
+Package microtype Info: Applying patch `item' on input line 36.
+Package microtype Info: Applying patch `toc' on input line 36.
+Package microtype Info: Applying patch `eqnum' on input line 36.
+Package microtype Info: Applying patch `footnote' on input line 36.
+Package microtype Info: Applying patch `verbatim' on input line 36.
 Package microtype Info: Generating PDF output.
 Package microtype Info: Character protrusion enabled (level 2).
 Package microtype Info: Using default protrusion set `alltext'.
 Package microtype Info: Automatic font expansion enabled (level 2),
 (microtype)             stretch: 20, shrink: 20, step: 1, non-selected.
 Package microtype Info: Using default expansion set `alltext-nott'.
-LaTeX Info: Redefining \showhyphens on input line 35.
+LaTeX Info: Redefining \showhyphens on input line 36.
 Package microtype Info: No adjustment of tracking.
 Package microtype Info: No adjustment of interword spacing.
 Package microtype Info: No adjustment of character kerning.
@@ -981,43 +981,43 @@ Package: inputenc 2021/02/14 v1.3d Input encoding file
 \inpenc@prehook=\toks47
 \inpenc@posthook=\toks48
 )
-Package hyperref Info: Link coloring ON on input line 35.
+Package hyperref Info: Link coloring ON on input line 36.
 
 (./estimate_errors_4q.out) (./estimate_errors_4q.out)
 \@outlinefile=\write4
 \openout4 = `estimate_errors_4q.out'.
 
 LaTeX Font Info:    Trying to load font information for OT1+lmr on input line 3
-7.
+8.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/ot1lmr.fd
 File: ot1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OML+lmm on input line 3
-7.
+8.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/omllmm.fd
 File: omllmm.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMS+lmsy on input line 
-37.
+38.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/omslmsy.fd
 File: omslmsy.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    Trying to load font information for OMX+lmex on input line 
-37.
+38.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/omxlmex.fd
 File: omxlmex.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <12> on input line 37.
+(Font)              <12> on input line 38.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <8> on input line 37.
+(Font)              <8> on input line 38.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <6> on input line 37.
-LaTeX Font Info:    Trying to load font information for U+msa on input line 37.
+(Font)              <6> on input line 38.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 38.
 
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/amsfonts/umsa.fd
@@ -1026,7 +1026,7 @@ File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 (/usr/local/texlive/2024/texmf-dist/tex/latex/microtype/mt-msa.cfg
 File: mt-msa.cfg 2006/02/04 v1.1 microtype config. file: AMS symbols (a) (RS)
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 37.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 38.
 
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/amsfonts/umsb.fd
@@ -1036,32 +1036,31 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
 )
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <9> on input line 40.
+(Font)              <9> on input line 41.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 40.
+(Font)              <5> on input line 41.
 LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 4
-4.
+5.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-)
-(./estimate_errors_4q.toc [1
+) [1
 
 {/usr/local/texlive/2024/texmf-var/fonts/map/pdftex/updmap/pdftex.map}{/usr/loc
-al/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}{/usr/local/texlive/202
-4/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/local/texlive/2024/texmf-dist/f
-onts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texlive/2024/texmf-dist/fonts/enc/d
-vips/lm/lm-ts1.enc}{/usr/local/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-ma
-thsy.enc}])
+al/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}] (./estimate_errors_4q
+.toc [2{/usr/local/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/usr/l
+ocal/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/local/texli
+ve/2024/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc}{/usr/local/texlive/2024/texmf
+-dist/fonts/enc/dvips/lm/lm-mathsy.enc}])
 \tf@toc=\write5
 \openout5 = `estimate_errors_4q.toc'.
 
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 78.
+(Font)              <10> on input line 84.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7> on input line 78.
+(Font)              <7> on input line 84.
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 8
-0.
+6.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -1070,8 +1069,8 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `lmtt' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
-LaTeX Font Info:    Trying to load font information for T1+lmss on input line 8
-7.
+LaTeX Font Info:    Trying to load font information for T1+lmss on input line 9
+3.
 
 (/usr/local/texlive/2024/texmf-dist/tex/latex/lm/t1lmss.fd
 File: t1lmss.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -1080,95 +1079,100 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `lmss' (encoding: T1).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
- [2{/usr/local/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
-<figures/ptm_error_maps.png, id=118, 580.569pt x 655.0071pt>
+ [3{/usr/local/texlive/2024/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
+<figures/ptm_error_maps.png, id=126, 580.569pt x 655.0071pt>
 File: figures/ptm_error_maps.png Graphic file (type png)
 <use figures/ptm_error_maps.png>
-Package pdftex.def Info: figures/ptm_error_maps.png  used on input line 131.
+Package pdftex.def Info: figures/ptm_error_maps.png  used on input line 137.
 (pdftex.def)             Requested size: 472.31595pt x 532.87158pt.
 
 (./generated/element_summary.tex)
-<figures/ptm_z_maps.png, id=122, 568.7649pt x 651.3936pt>
+<figures/ptm_z_maps.png, id=130, 568.7649pt x 651.3936pt>
 File: figures/ptm_z_maps.png Graphic file (type png)
 <use figures/ptm_z_maps.png>
-Package pdftex.def Info: figures/ptm_z_maps.png  used on input line 154.
+Package pdftex.def Info: figures/ptm_z_maps.png  used on input line 160.
 (pdftex.def)             Requested size: 472.31595pt x 540.9448pt.
-<figures/ptm_block_rms.png, id=125, 510.9489pt x 469.0323pt>
+<figures/ptm_block_rms.png, id=133, 510.9489pt x 469.0323pt>
 File: figures/ptm_block_rms.png Graphic file (type png)
 <use figures/ptm_block_rms.png>
-Package pdftex.def Info: figures/ptm_block_rms.png  used on input line 171.
+Package pdftex.def Info: figures/ptm_block_rms.png  used on input line 177.
 (pdftex.def)             Requested size: 406.192pt x 372.87175pt.
- [3] [4 <./figures/ptm_error_maps.png>]
-[5 <./figures/ptm_z_maps.png>]
-<figures/ptm_error_zoom.png, id=147, 774.0117pt x 443.256pt>
+ [4] [5 <./figures/ptm_error_maps.png>]
+[6 <./figures/ptm_z_maps.png>] [7 <./figures/ptm_block_rms.png>]
+<figures/ptm_error_zoom.png, id=163, 774.0117pt x 443.256pt>
 File: figures/ptm_error_zoom.png Graphic file (type png)
 <use figures/ptm_error_zoom.png>
-Package pdftex.def Info: figures/ptm_error_zoom.png  used on input line 188.
+Package pdftex.def Info: figures/ptm_error_zoom.png  used on input line 194.
 (pdftex.def)             Requested size: 472.31595pt x 270.48045pt.
- (./generated/structure_summary.tex) [6 <./figures/ptm_block_rms.png>] [7 <./fi
-gures/ptm_error_zoom.png>]
-<figures/truth_deviation_maps.png, id=168, 600.0819pt x 653.8026pt>
+
+(./generated/structure_summary.tex) [8 <./figures/ptm_error_zoom.png>]
+<figures/truth_deviation_maps.png, id=176, 600.0819pt x 653.8026pt>
 File: figures/truth_deviation_maps.png Graphic file (type png)
 <use figures/truth_deviation_maps.png>
 Package pdftex.def Info: figures/truth_deviation_maps.png  used on input line 2
-54.
+60.
 (pdftex.def)             Requested size: 472.31595pt x 514.61288pt.
- [8] [9 <./figures/truth_deviation_maps.png>] (./generated/relative_summary.tex
-)
-<figures/error_against_truth.png, id=189, 645.1302pt x 333.1647pt>
+ [9]
+[10 <./figures/truth_deviation_maps.png>] (./generated/relative_summary.tex)
+<figures/error_against_truth.png, id=196, 645.1302pt x 333.1647pt>
 File: figures/error_against_truth.png Graphic file (type png)
 <use figures/error_against_truth.png>
-Package pdftex.def Info: figures/error_against_truth.png  used on input line 27
-8.
+Package pdftex.def Info: figures/error_against_truth.png  used on input line 28
+4.
 (pdftex.def)             Requested size: 472.31595pt x 243.91483pt.
- [10 <./figures/error_against_truth.png>]
-<figures/relative_error_maps.png, id=201, 575.9919pt x 652.1163pt>
+<figures/relative_error_maps.png, id=200, 575.9919pt x 652.1163pt>
 File: figures/relative_error_maps.png Graphic file (type png)
 <use figures/relative_error_maps.png>
-Package pdftex.def Info: figures/relative_error_maps.png  used on input line 29
-7.
+Package pdftex.def Info: figures/relative_error_maps.png  used on input line 30
+3.
 (pdftex.def)             Requested size: 472.31595pt x 534.74878pt.
- [11 <./figures/relative_error_maps.png>]
-<figures/relative_block_ratio.png, id=213, 510.9489pt x 467.5869pt>
+<figures/relative_block_ratio.png, id=204, 510.9489pt x 467.5869pt>
 File: figures/relative_block_ratio.png Graphic file (type png)
 <use figures/relative_block_ratio.png>
 Package pdftex.def Info: figures/relative_block_ratio.png  used on input line 3
-13.
+19.
 (pdftex.def)             Requested size: 406.192pt x 371.72267pt.
-<figures/diagonal_relative_errors.png, id=215, 509.0217pt x 253.9086pt>
+
+[11]
+<figures/diagonal_relative_errors.png, id=220, 509.0217pt x 253.9086pt>
 File: figures/diagonal_relative_errors.png Graphic file (type png)
 <use figures/diagonal_relative_errors.png>
 Package pdftex.def Info: figures/diagonal_relative_errors.png  used on input li
-ne 330.
+ne 336.
 (pdftex.def)             Requested size: 425.08147pt x 212.04585pt.
- [12 <./figures/relative_block_ratio.png>] [13 <./figures/diagonal_relative_err
-ors.png>]
-(./generated/fidelity_gates.tex)
-<figures/fidelity_gates.png, id=237, 555.0336pt x 416.9979pt>
+ [12 <./figures/error_against_truth.png>] [13 <./figures/relative_error_maps.pn
+g>] [14 <./figures/relative_block_ratio.png> <./figures/diagonal_relative_error
+s.png>] (./generated/fidelity_gates.tex)
+<figures/fidelity_gates.png, id=245, 555.0336pt x 416.9979pt>
 File: figures/fidelity_gates.png Graphic file (type png)
 <use figures/fidelity_gates.png>
-Package pdftex.def Info: figures/fidelity_gates.png  used on input line 392.
+Package pdftex.def Info: figures/fidelity_gates.png  used on input line 398.
 (pdftex.def)             Requested size: 472.31595pt x 354.85074pt.
- [14] [15 <./figures/fidelity_gates.png>]
-(./generated/fidelity_spam.tex)
-Overfull \hbox (2.62578pt too wide) in paragraph at lines 1--422
+ [15] [16 <./figures/fidelity_gates.png>] (./generated/infidelity_split.tex)
+<figures/infidelity_split.png, id=263, 555.0336pt x 255.5949pt>
+File: figures/infidelity_split.png Graphic file (type png)
+<use figures/infidelity_split.png>
+Package pdftex.def Info: figures/infidelity_split.png  used on input line 449.
+(pdftex.def)             Requested size: 472.31595pt x 217.50238pt.
+ [17] [18 <./figures/infidelity_split.png>] (./generated/fidelity_spam.tex)
+Overfull \hbox (2.62578pt too wide) in paragraph at lines 1--480
  [][] 
  []
 
-[16] (./generated/diamond_table.tex)
-<figures/diamond_distances.png, id=264, 557.6835pt x 438.438pt>
+[19] (./generated/diamond_table.tex)
+<figures/diamond_distances.png, id=291, 557.6835pt x 438.438pt>
 File: figures/diamond_distances.png Graphic file (type png)
 <use figures/diamond_distances.png>
-Package pdftex.def Info: figures/diamond_distances.png  used on input line 489.
+Package pdftex.def Info: figures/diamond_distances.png  used on input line 553.
 
 (pdftex.def)             Requested size: 472.31595pt x 371.33604pt.
- [17] [18 <./figures/diamond_distances.png>]
-Underfull \hbox (badness 10000) in paragraph at lines 568--569
+ [20] [21 <./figures/diamond_distances.png>] [22]
+Underfull \hbox (badness 10000) in paragraph at lines 641--642
 \T1/lmr/m/n/10 (+20) (Sec-tion [][]2[][] and the Pauli or-der) and \T1/lmtt/m/n
 /10 relative_summary.json \T1/lmr/m/n/10 (+20) (Sec-tion [][]3[][]) go to
  []
 
-[19] [20] (./estimate_errors_4q.aux)
+[23] (./estimate_errors_4q.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-02-20>
@@ -1177,13 +1181,13 @@ Package rerunfilecheck Info: File `estimate_errors_4q.out' has not changed.
 (rerunfilecheck)             Checksum: 4784492A76774F6A41B34834FE8CD4E8;1077.
  ) 
 Here is how much of TeX's memory you used:
- 32349 strings out of 474116
- 640137 string characters out of 5743681
- 1957187 words of memory out of 5000000
- 53728 multiletter control sequences out of 15000+600000
- 654190 words of font info for 269 fonts, out of 8000000 for 9000
+ 32411 strings out of 474116
+ 641323 string characters out of 5743681
+ 1960187 words of memory out of 5000000
+ 53767 multiletter control sequences out of 15000+600000
+ 654749 words of font info for 276 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 93i,18n,99p,1015b,692s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 93i,18n,99p,1015b,716s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/local/texlive/2024/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/lo
 cal/texlive/2024/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texliv
 e/2024/texmf-dist/fonts/type1/public/lm/lmbx9.pfb></usr/local/texlive/2024/texm
@@ -1205,10 +1209,10 @@ xlive/2024/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2024
 /lmtt10.pfb></usr/local/texlive/2024/texmf-dist/fonts/type1/public/amsfonts/sym
 bols/msam10.pfb></usr/local/texlive/2024/texmf-dist/fonts/type1/public/amsfonts
 /symbols/msbm10.pfb>
-Output written on estimate_errors_4q.pdf (20 pages, 7572950 bytes).
+Output written on estimate_errors_4q.pdf (23 pages, 7655134 bytes).
 PDF statistics:
- 436 PDF objects out of 1000 (max. 8388607)
- 308 compressed objects within 4 object streams
- 65 named destinations out of 1000 (max. 500000)
- 51980 words of extra memory for PDF output out of 61914 (max. 10000000)
+ 463 PDF objects out of 1000 (max. 8388607)
+ 330 compressed objects within 4 object streams
+ 71 named destinations out of 1000 (max. 500000)
+ 51985 words of extra memory for PDF output out of 61914 (max. 10000000)
 
