@@ -1,0 +1,57 @@
+[2026-12-29T02:07:00+0200] queue c_queue: 4 slots of 2 cores from core 0; jobs from /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/c_queue.jobs
+started boot64_r4 on cores 0-1 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r4.log
+[2026-12-29T02:07:00+0200] started boot64_r4 on cores 0-1 (slot 0)
+started boot64_r5 on cores 2-3 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r5.log
+[2026-12-29T02:07:05+0200] started boot64_r5 on cores 2-3 (slot 1)
+started boot64_r6 on cores 4-5 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r6.log
+[2026-12-29T02:07:10+0200] started boot64_r6 on cores 4-5 (slot 2)
+started boot64_r7 on cores 6-7 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r7.log
+[2026-12-29T02:07:15+0200] started boot64_r7 on cores 6-7 (slot 3)
+[2026-12-29T09:19:32+0200] finished boot64_r4: finished: 2026-12-29T09:19:25+02:00, exit code 0
+started boot64_r8 on cores 0-1 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r8.log
+[2026-12-29T09:19:32+0200] started boot64_r8 on cores 0-1 (slot 0)
+[2026-12-29T09:21:37+0200] finished boot64_r5: finished: 2026-12-29T09:20:13+02:00, exit code 0
+started boot64_r9 on cores 2-3 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r9.log
+[2026-12-29T09:21:38+0200] started boot64_r9 on cores 2-3 (slot 1)
+[2026-12-29T09:23:43+0200] finished boot64_r6: finished: 2026-12-29T09:23:24+02:00, exit code 0
+[2026-12-29T09:23:43+0200] finished boot64_r7: finished: 2026-12-29T09:22:46+02:00, exit code 0
+started boot64_r10 on cores 4-5 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r10.log
+[2026-12-29T09:23:43+0200] started boot64_r10 on cores 4-5 (slot 2)
+started boot64_r11 on cores 6-7 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r11.log
+[2026-12-29T09:23:48+0200] started boot64_r11 on cores 6-7 (slot 3)
+[2026-12-29T16:38:05+0200] finished boot64_r8: finished: 2026-12-29T16:36:52+02:00, exit code 0
+started boot64_r12 on cores 0-1 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r12.log
+[2026-12-29T16:38:05+0200] started boot64_r12 on cores 0-1 (slot 0)
+[2026-12-29T16:40:10+0200] finished boot64_r9: finished: 2026-12-29T16:38:49+02:00, exit code 0
+started boot64_r13 on cores 2-3 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r13.log
+[2026-12-29T16:40:10+0200] started boot64_r13 on cores 2-3 (slot 1)
+[2026-12-29T16:42:15+0200] finished boot64_r10: finished: 2026-12-29T16:42:00+02:00, exit code 0
+[2026-12-29T16:42:15+0200] finished boot64_r11: finished: 2026-12-29T16:41:30+02:00, exit code 0
+started boot64_r14 on cores 4-5 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r14.log
+[2026-12-29T16:42:15+0200] started boot64_r14 on cores 4-5 (slot 2)
+started boot64_r15 on cores 6-7 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r15.log
+[2026-12-29T16:42:20+0200] started boot64_r15 on cores 6-7 (slot 3)
+[2026-12-29T23:54:37+0200] finished boot64_r12: finished: 2026-12-29T23:52:38+02:00, exit code 0
+started boot64_r16 on cores 0-1 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r16.log
+[2026-12-29T23:54:38+0200] started boot64_r16 on cores 0-1 (slot 0)
+[2026-12-29T23:58:43+0200] finished boot64_r13: finished: 2026-12-29T23:57:14+02:00, exit code 0
+[2026-12-29T23:58:43+0200] finished boot64_r15: finished: 2026-12-29T23:58:40+02:00, exit code 0
+started boot64_r17 on cores 2-3 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r17.log
+[2026-12-29T23:58:43+0200] started boot64_r17 on cores 2-3 (slot 1)
+started boot64_r18 on cores 6-7 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r18.log
+[2026-12-29T23:58:48+0200] started boot64_r18 on cores 6-7 (slot 3)
+[2026-12-30T00:02:53+0200] finished boot64_r14: finished: 2026-12-30T00:01:31+02:00, exit code 0
+started boot64_r19 on cores 4-5 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/boot64_r19.log
+[2026-12-30T00:02:53+0200] started boot64_r19 on cores 4-5 (slot 2)
+[2026-12-30T07:13:10+0200] finished boot64_r16: finished: 2026-12-30T07:11:15+02:00, exit code 0
+[2026-12-30T07:13:10+0200] finished boot64_r17: finished: 2026-12-30T07:11:21+02:00, exit code 0
+[2026-12-30T07:13:10+0200] finished boot64_r18: finished: 2026-12-30T07:12:30+02:00, exit code 0
+started c_x2_d1 on cores 0-1 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/c_x2_d1.log
+[2026-12-30T07:13:10+0200] started c_x2_d1 on cores 0-1 (slot 0)
+started c_x2_d2 on cores 2-3 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/c_x2_d2.log
+[2026-12-30T07:13:15+0200] started c_x2_d2 on cores 2-3 (slot 1)
+started c_x2_d3 on cores 6-7 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/c_x2_d3.log
+[2026-12-30T07:13:20+0200] started c_x2_d3 on cores 6-7 (slot 3)
+[2026-12-30T07:17:25+0200] finished boot64_r19: finished: 2026-12-30T07:15:50+02:00, exit code 0
+started c_x2_d4 on cores 4-5 (2 threads); log: /home/qemigod/iqm-benchmarks/playground/gauge/identifiability_and_cramer_rao/logs/c_x2_d4.log
+[2026-12-30T07:17:26+0200] started c_x2_d4 on cores 4-5 (slot 2)
